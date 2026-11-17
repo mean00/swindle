@@ -59,6 +59,8 @@ pub const BOOTROM_VERSION_SHIFT: u32 = 24;
 
 /// Where the QSPI flash is mapped (C `RP2350_XIP_FLASH_BASE`).
 pub const XIP_FLASH_BASE: u32 = 0x1000_0000;
+/// Uncached, non-allocating alias of the QSPI flash window (datasheet 2.2.1).
+pub const XIP_NOCACHE_BASE: u32 = 0x1400_0000;
 /// The XIP cache control window (C `RP2350_XIP_CACHE_BASE`).
 pub const XIP_CACHE_BASE: u32 = 0x1800_0000;
 /// Largest flash window the XIP block decodes (C `RP2350_XIP_FLASH_SIZE`).

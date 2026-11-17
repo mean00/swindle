@@ -91,6 +91,14 @@ pub fn crc32(cm: &CortexMAccess, addr: u32, len: usize) -> Option<u32> {
     // Step 2: upload the stub just past the word the DMA writes into.
     cm.mem_write(CRC_STUB_ADDR + 4, RP2350_CRC32_ARM_BIN);
 
+    // Read XIP flash through the uncached alias so DMA never sees stale cache lines
+    // and never evicts application lines from the XIP cache.
+    let dma_addr = if addr >= XIP_FLASH_BASE && addr < XIP_FLASH_BASE + XIP_FLASH_SIZE as u32 {
+        addr - XIP_FLASH_BASE + XIP_NOCACHE_BASE
+    } else {
+        addr
+    };
+
     // Step 3: run it with a known stack top within our saved window.
     // It takes (length, address, scratch, scratch) and returns the checksum in `r1`, which
     // the runner only hands out after a successful exit.
@@ -102,7 +110,7 @@ pub fn crc32(cm: &CortexMAccess, addr: u32, len: usize) -> Option<u32> {
             stack_top,
             RESULT_REG,
             len as u32,
-            addr,
+            dma_addr,
             CRC_STUB_ADDR,
             CRC_STUB_ADDR,
         )

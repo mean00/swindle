@@ -287,11 +287,7 @@ impl RustArmTargetDriver for Rp2350Driver {
         }
     }
 
-    fn crc32(&mut self, _cm: &mut CortexMAccess, _addr: u32, _len: u32) -> Option<u32> {
-        // Fall back to Swindle's verified do_local_crc32 to match GDB compare-sections.
-        // `crate::crc32` is kept working against the stub (which now publishes the common exit
-        // code, `bkpt #1`); enabling it is a matter of returning its result here once the
-        // hardware run has been validated.
-        None
+    fn crc32(&mut self, cm: &mut CortexMAccess, addr: u32, len: u32) -> Option<u32> {
+        crate::crc32::crc32(cm, addr, len as usize)
     }
 }
