@@ -29,6 +29,12 @@ typedef struct {
 #define QMI_DIRECT_TX_NOPUSH_RX     (1U << 20)
 #define QMI_DIRECT_TX_DATA_16BIT    (1U << 18)
 
+// XIP cache maintenance (RP2350 Section 4.4.1.1)
+#define RP2350_XIP_CACHE_BASE                  0x18000000U
+#define RP2350_XIP_CACHE_INVALIDATE_BY_ADDRESS 2U
+#define RP2350_XIP_CACHE_LINE_SIZE             8U
+#define RP2350_XIP_OFFSET_MASK               0x03ffffffU
+
 // SPI Flash Commands
 #define SPI_CMD_WRITE_ENABLE        0x06U
 #define SPI_CMD_PAGE_PROGRAM        0x02U
@@ -45,7 +51,7 @@ static inline void qmi_cs_deassert(void)
     QMI_CLR->direct_csr = QMI_DIRECT_CSR_ASSERT_CS0N;
 }
 
-static void qmi_wait_not_busy(void)
+__attribute__((noinline)) static void qmi_wait_not_busy(void)
 {
     while ((QMI->direct_csr & QMI_DIRECT_CSR_TXEMPTY) == 0)
         continue;
@@ -53,7 +59,7 @@ static void qmi_wait_not_busy(void)
         continue;
 }
 
-static void qmi_tx(uint32_t val)
+__attribute__((noinline)) static void qmi_tx(uint32_t val)
 {
     while (QMI->direct_csr & QMI_DIRECT_CSR_TXFULL)
         continue;

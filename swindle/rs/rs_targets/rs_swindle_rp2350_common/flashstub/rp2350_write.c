@@ -51,12 +51,13 @@ int rp2350_flash_write(uint32_t dest, uint32_t src, uint32_t len)
         remaining -= chunk;
     }
 
-    // Invalidate XIP cache lines for the programmed range (0x18000000 + 2 = Invalidate by address, 8B lines)
-    uint32_t inv_start = dest & 0x03fffff8U;
-    uint32_t inv_end = ((dest & 0x03ffffffU) + len + 7U) & ~7U;
-    for (uint32_t off = inv_start; off < inv_end; off += 8U)
+    // Invalidate XIP cache lines for the programmed range
+    const uint32_t line_mask = RP2350_XIP_CACHE_LINE_SIZE - 1U;
+    uint32_t inv_start = (dest & RP2350_XIP_OFFSET_MASK) & ~line_mask;
+    uint32_t inv_end = ((dest & RP2350_XIP_OFFSET_MASK) + len + line_mask) & ~line_mask;
+    for (uint32_t off = inv_start; off < inv_end; off += RP2350_XIP_CACHE_LINE_SIZE)
     {
-        *(volatile uint32_t *)(0x18000002U + off) = 0;
+        *(volatile uint32_t *)(RP2350_XIP_CACHE_BASE + RP2350_XIP_CACHE_INVALIDATE_BY_ADDRESS + off) = 0;
     }
 
     return 1;
