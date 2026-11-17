@@ -164,7 +164,6 @@ void platform_delay(uint32_t ms);
 const char *platform_target_voltage(void);
 void platform_nrst_set_val(bool assert);
 bool platform_nrst_get_val(void);
-void platform_target_clk_output_enable(bool enable);
 
 /* --- Debug output + core helpers (former general.h) ---------------------- */
 

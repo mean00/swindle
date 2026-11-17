@@ -54,7 +54,10 @@ fn hosted_assert0() -> ! {
 /// The C++ stubs printed the function name before asserting.
 fn unimplemented(name: &'static [u8]) -> ! {
     unsafe {
-        printf(b"UNIMPLEMENTED :%s\n\0".as_ptr() as *const c_char, name.as_ptr() as *const c_char);
+        printf(
+            b"UNIMPLEMENTED :%s\n\0".as_ptr() as *const c_char,
+            name.as_ptr() as *const c_char,
+        );
     }
     hosted_assert0()
 }
@@ -145,11 +148,6 @@ pub extern "C" fn platform_target_voltage() -> *const c_char {
 }
 
 #[unsafe(no_mangle)]
-pub extern "C" fn platform_target_clk_output_enable(enable: bool) {
-    crate::hosted::rpc_host_generated::remote_gen_target_clk_oe(enable);
-}
-
-#[unsafe(no_mangle)]
 pub static mut ln_swd_tx_count: u32 = 0;
 
 #[unsafe(no_mangle)]
@@ -174,24 +172,6 @@ pub extern "C" fn bmp_mem_counts_reset_c() {
         ln_rv_tx_count = 0;
     }
 }
-
-#[unsafe(no_mangle)]
-pub extern "C" fn min_free_heap_c() -> usize {
-    2
-}
-
-#[unsafe(no_mangle)]
-pub extern "C" fn free_heap_c() -> usize {
-    33
-}
-
-#[unsafe(no_mangle)]
-pub extern "C" fn bmp_raise_exception_c() -> ! {
-    panic!("BMP exception");
-}
-
-#[unsafe(no_mangle)]
-pub extern "C" fn bmp_tweak_options(_opt: *mut u32) {}
 
 #[unsafe(no_mangle)]
 pub extern "C" fn bmp_get_temporary_buffer(asked: u32) -> *mut c_void {
@@ -239,7 +219,6 @@ pub extern "C" fn bmp_get_wait_state_c() -> u32 {
     ws
 }
 
-
 // -- ADIv5 SWD tap ---------------------------------------------------------
 
 #[unsafe(no_mangle)]
@@ -255,11 +234,6 @@ pub extern "C" fn adiv5_swd_read_no_check(_addr: u16) -> u32 {
 #[unsafe(no_mangle)]
 pub extern "C" fn swdptap_init() {
     crate::hosted::rpc_host_generated::remote_swdp_init();
-}
-
-#[unsafe(no_mangle)]
-pub extern "C" fn list_enabled_boards() -> *const c_char {
-    c"CH32F1, RP2040, RP2350, STM32F1, STM32F4, STM32G0".as_ptr()
 }
 
 #[unsafe(no_mangle)]

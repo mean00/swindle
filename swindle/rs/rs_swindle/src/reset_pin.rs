@@ -3,9 +3,9 @@
 //! Two halves:
 //!
 //!   * the hardware half is the probe board's — which pin, which polarity, and the
-//!     GPIO write through the esprit `GpioPin` trait — in `rs_swindle_board`
-//!     (`ln::reset_pin` for the GD32/CH32 probes, `rp2xxx::reset_pin` for the
-//!     RP2040/RP2350 ones): no C++ layer between a reset and the GPIO any more;
+//!     GPIO write through the esprit `Gpio` trait — in `rs_swindle_board::reset_pin`
+//!     (one implementation for every family; only the pin type differs):
+//!     no C++ layer between a reset and the GPIO any more;
 //!   * the policy half is here: `mon enable_reset_pin`, the pulse / hold-off
 //!     delays, the public `ResetPin` API and the C ABI the firmware calls.
 //!

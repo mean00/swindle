@@ -13,8 +13,9 @@ edition.workspace = true
 # `bmp_pinout_board.h` by swindle/tools/gen_board_header so the C side keeps
 # compile-time pin constants: there is one source of truth, in Rust. That tool
 # `include!`s `board_desc.rs` and the selected board file into a dependency-free
-# binary, so those two must stay plain data — the per-target code (today
-# `ln/reset_pin.rs`) lives beside them but is only part of the crate.
+# binary, so those two must stay plain data — the code that drives the board's
+# own signals (`reset_pin.rs`, one implementation for every family) lives beside
+# them but is only part of the crate.
 #
 # Exactly one of these must be enabled when the crate is built for a probe.
 [features]
@@ -30,7 +31,7 @@ nrst_inverted = []
 rp_carrier = ["rust_esprit/rp2xxx"]
 
 [dependencies]
-# GPIO access of the board's own signals (ln/reset_pin.rs). `default-features` is
+# GPIO access of the board's own signals (reset_pin.rs). `default-features` is
 # already off in the workspace dependency: the platform backend is chosen by the
 # board feature above, so the pin table and the backend cannot disagree.
 rust_esprit = { workspace = true }

@@ -13,8 +13,6 @@ bool rv_dm_probe(uint32_t *chip_id); // C++
 // C
 extern "C"
 {
-    extern "C" size_t xPortGetFreeHeapSize(void);
-    extern "C" size_t xPortGetMinimumEverFreeHeapSize(void);
     extern "C" void poll_rtt(target_s *const cur_target);
     extern "C" void swindle_enable_rtt(bool);
     extern "C" void bmp_gpio_reset();
@@ -102,19 +100,6 @@ extern "C" bool parse_enable_or_disable(const char *value, bool *out)
         return false;
     }
     return true;
-}
-
-/**
- */
-extern "C" uint32_t free_heap_c()
-{
-    return (uint32_t)xPortGetFreeHeapSize();
-}
-/**
- */
-extern "C" uint32_t min_free_heap_c()
-{
-    return (uint32_t)xPortGetMinimumEverFreeHeapSize();
 }
 
 /*

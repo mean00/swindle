@@ -22,12 +22,7 @@ mod c {
 }
 
 unsafe extern "C" {
-    fn bmp_crc32_c(address: u32, length: u32, crc: *mut u32) -> bool;
-    fn list_enabled_boards() -> *const c_char;
     fn bmp_get_version_string() -> *const c_char;
-    fn free_heap_c() -> u32;
-    fn min_free_heap_c() -> u32;
-    fn bmp_raise_exception_c();
     fn bmp_enable_reset_pin_c(enabled: bool);
     fn bmp_mem_counts_c(swd: *mut c_uint, rv: *mut c_uint);
     fn bmp_mem_counts_reset_c();
@@ -391,61 +386,6 @@ pub fn bmp_flash_complete() -> bool {
     flash_engine::target_flash_complete(cur as *mut _)
 }
 
-/// Compute CRC32 of target memory (BMP internal implementation).
-pub fn _bmp_crc32(address: u32, length: u32) -> Option<u32> {
-    unsafe {
-        let mut crc: u32 = 0;
-        if bmp_crc32_c(address, length, &mut crc) {
-            return Some(crc);
-        }
-        None
-    }
-}
-
-/// Read target memory into a raw pointer.
-pub fn bmp_read_mem_ptr(address: u32, size: u32, data: *mut u8) -> bool {
-    if data.is_null() {
-        return false;
-    }
-    let slice = unsafe { core::slice::from_raw_parts_mut(data, size as usize) };
-    bmp_read_mem(address, slice)
-}
-
-/// Ask the target whether memory access requires halting the CPU first.
-pub fn bmp_mem_access_needs_halt() -> bool {
-    if let Some(driver) = target_adapter::current_driver() {
-        driver.needs_halt_for_mem()
-    } else {
-        true
-    }
-}
-
-/// Read target memory without halting the CPU.
-pub fn bmp_mem_read_nostop(address: u32, size: u32, data: *mut u8) -> bool {
-    if data.is_null() {
-        return false;
-    }
-    if let Some(driver) = target_adapter::current_driver() {
-        let slice = unsafe { core::slice::from_raw_parts_mut(data, size as usize) };
-        driver.mem_read_nostop(slice, address).unwrap_or(false)
-    } else {
-        false
-    }
-}
-
-/// Write target memory without halting the CPU.
-pub fn bmp_mem_write_nostop(address: u32, size: u32, data: *const u8) -> bool {
-    if data.is_null() {
-        return false;
-    }
-    if let Some(driver) = target_adapter::current_driver() {
-        let slice = unsafe { core::slice::from_raw_parts(data, size as usize) };
-        driver.mem_write_nostop(address, slice).unwrap_or(false)
-    } else {
-        false
-    }
-}
-
 /// Read target memory into a byte slice.
 pub fn bmp_read_mem(address: u32, data: &mut [u8]) -> bool {
     let Some(driver) = target_adapter::current_driver() else {
@@ -560,12 +500,21 @@ pub fn bmp_poll() -> HaltState {
 #[cfg(not(feature = "hosted"))]
 pub use crate::native::bmp_native::*;
 
-/// Get a list of supported target boards.
+/// Colon-separated list of the target boards this build can probe
+/// (`mon boards` prints one entry per name).
+///
+/// The native list is the `LN_BOARDS_ENABLED` CMake variable, which corrosion
+/// hands to this crate as a compile-time env var (the C++ build gets the same
+/// string as a `-D` macro).  A hosted build has no board table of its own: it
+/// reports the probe families its RPC half knows.
+#[cfg(not(feature = "hosted"))]
 pub fn bmp_supported_boards() -> &'static str {
-    unsafe {
-        let boards = list_enabled_boards();
-        core::str::from_utf8_unchecked(CStr::from_ptr(boards).to_bytes())
-    }
+    option_env!("LN_BOARDS_ENABLED").unwrap_or("")
+}
+
+#[cfg(feature = "hosted")]
+pub fn bmp_supported_boards() -> &'static str {
+    "CH32F1:RP2040:RP2350:STM32F1:STM32F4:STM32G0"
 }
 
 /// Get the BMP firmware version string.
@@ -576,21 +525,6 @@ pub fn bmp_get_version() -> &'static str {
 /// Execute a BMP monitor command.
 pub fn bmp_mon(_input_as_string: &str) -> bool {
     false
-}
-
-/// Get the current free heap size in bytes.
-pub fn free_heap() -> u32 {
-    unsafe { free_heap_c() }
-}
-
-/// Get the minimum free heap size since boot (watermark).
-pub fn min_free_heap() -> u32 {
-    unsafe { min_free_heap_c() }
-}
-
-/// Get heap statistics as (min_free, current_free).
-pub fn get_heap_stats() -> (u32, u32) {
-    (min_free_heap(), free_heap())
 }
 
 /// Check if the attached target is a RISC-V core.
@@ -626,13 +560,6 @@ pub fn bmp_custom_crc32(address: u32, size_in_bytes: u32) -> (bool, u32) {
         };
     }
     (false, 0)
-}
-
-/// Raise a simulated exception for GDB.
-pub fn bmp_raise_exception() {
-    unsafe {
-        bmp_raise_exception_c();
-    }
 }
 
 #[allow(dead_code)]

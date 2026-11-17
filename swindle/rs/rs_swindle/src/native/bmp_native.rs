@@ -6,7 +6,6 @@ use crate::platform::wire_error::{WireError, WireResult};
 
 unsafe extern "C" {
     fn swindleRedirectLog_c(onoff: bool);
-    fn platform_target_clk_output_enable(enable: bool);
     fn rv_dm_start_c();
     fn bmp_rv_dm_read_status_c(adr: u8, value: *mut u32) -> u8;
     fn bmp_rv_dm_write_status_c(adr: u8, value: u32) -> u8;
@@ -27,7 +26,7 @@ pub fn bmp_platform_nrst_get_val() -> bool {
 }
 
 pub fn bmp_platform_target_clk_output_enable(enable: bool) {
-    unsafe { platform_target_clk_output_enable(enable) }
+    crate::target::platform_target_clk_output_enable(enable)
 }
 
 /// Read an AP register.

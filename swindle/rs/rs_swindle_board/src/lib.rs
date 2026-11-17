@@ -39,14 +39,13 @@ compile_error!(
     "exactly one board feature must be enabled (ln48, ln64, rp_carrier) — see swindle/board.cmake"
 );
 
-/// LN target code (GD32F303 / CH32V307): how this board drives its own signals, and
-/// the pin encoding its tables are written with.
+/// The LN probes' (GD32F303 / CH32V307) pin encoding.
 #[cfg(any(feature = "ln48", feature = "ln64"))]
-pub mod bluepill;
+mod bluepill;
 
-/// RP2040 / RP2350 target code, same idea.
+/// The RP2040 / RP2350 pin encoding.
 #[cfg(feature = "rp_carrier")]
-pub mod rp2xxx;
+mod rp2xxx;
 
 /// The pin encoding of the selected family, under one name: a board file writes
 /// `crate::pins::pa(3)` (bluepill) or `crate::pins::gpio(11)` (RP) and compiles
@@ -57,11 +56,32 @@ pub(crate) use bluepill::pins;
 #[cfg(feature = "rp_carrier")]
 pub(crate) use rp2xxx::pins;
 
-/// The selected board's own code under one path, whatever the target is: this is
-/// what `rs_swindle::reset_pin` drives.
+/// The board table's nRST number as the selected family's pin, and that pin type:
+/// the same `cfg` that picked the board file above, so the pin type and the table
+/// cannot disagree. This is what `reset_pin` drives.
 #[cfg(any(feature = "ln48", feature = "ln64"))]
-pub use bluepill::reset_pin;
+pub(crate) use bluepill::{Pin, nrst_pin};
 #[cfg(feature = "rp_carrier")]
-pub use rp2xxx::reset_pin;
+pub(crate) use rp2xxx::{Pin, nrst_pin};
+
+/// How the selected board drives its target nRST line: one implementation, with
+/// the per-family pin type / pin-number mapping at the top of the file.
+#[cfg(any(feature = "ln48", feature = "ln64", feature = "rp_carrier"))]
+pub mod reset_pin;
 
 pub use board::BOARD;
+
+/// Pin the target voltage is sensed on, in the family's pin encoding.
+///
+/// `0` means the selected board does not sense it (the `#ifdef
+/// PIN_ADC_NRESET_DIV_BY_TWO` / `return 0` of the C++ `bridge.cpp`, and what
+/// `bmp_pinout_board.h` renders as `PIN_ADC_NRESET`).
+pub fn adc_nreset_pin() -> u32 {
+    BOARD.adc_nreset.unwrap_or(0) as u32
+}
+
+/// Scale applied to that measurement (`PIN_ADC_NRESET_MULTIPLIER`: 2.0 when the
+/// board divides the sense input by two).
+pub fn adc_nreset_multiplier() -> f32 {
+    BOARD.adc_multiplier
+}

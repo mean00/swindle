@@ -82,16 +82,5 @@ extern "C"
             return true;
         return false;
     }
-    /**
-     * @brief Enable/disable the target clock output (SWO trace pin).
-     *
-     * Moved here from bmp_gpio.cpp: every platform ignores it (no probe drives a
-     * trace clock yet), but the GDB `mon` path still calls it. bmp_gpio.cpp's
-     * remaining two functions were `xAssert(0)` with no caller.
-     */
-    void platform_target_clk_output_enable(bool enable)
-    {
-        (void)enable;
-    }
 } // extern "C"
 // EOF

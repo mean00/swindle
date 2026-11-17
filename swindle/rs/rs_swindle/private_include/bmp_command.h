@@ -43,8 +43,6 @@ float bmp_get_target_voltage_c();
 
 bool bmp_mem_read_c(const unsigned int addr, const unsigned int length, uint8_t *data);
 
-bool bmp_crc32_c(const unsigned int address, unsigned int length, unsigned int *crc);
-
 bool bmp_reset_target_c();
 void rv_dm_start_c();
 bool bmp_target_halt_resume_c(bool step);
@@ -55,10 +53,6 @@ unsigned int bmp_poll_target_c(unsigned int *watchpoint);
 bool bmp_mem_read_c(uint32_t address, uint32_t len, uint8_t *data);
 bool bmp_mem_write_c(uint32_t address, uint32_t len, const uint8_t *data);
 // Non-halting memory I/O (used by RTT): perform reads/writes while the CPU runs.
-bool bmp_mem_read_nostop_c(uint32_t address, uint32_t len, uint8_t *data);
-bool bmp_mem_write_nostop_c(uint32_t address, uint32_t len, const uint8_t *data);
-// Generic capability query: does memory access require halting the CPU first?
-bool bmp_mem_access_needs_halt_c();
 // Phase 0 instrumentation: memory-access wire-transaction counters/logging
 void bmp_set_mem_log_c(bool enable);
 void bmp_mem_counts_c(uint32_t *swd, uint32_t *rv);
@@ -72,7 +66,6 @@ void platform_nrst_set_val_internal(bool assert);
 void platform_nrst_set_val(bool assert);
 bool platform_nrst_get_val();
 const unsigned char *platform_target_voltage(void);
-void platform_target_clk_output_enable(bool enable);
 
 //
 void Logger2(int n, const unsigned char *fmt);
@@ -86,8 +79,6 @@ void bmp_test();
 const unsigned char *bmp_get_version_string(void);
 //
 bool bmp_mon_c(const unsigned char *str);
-uint32_t free_heap_c();
-uint32_t min_free_heap_c();
 
 //
 bool bmp_rv_dm_read_c(uint8_t adr, uint32_t *value);

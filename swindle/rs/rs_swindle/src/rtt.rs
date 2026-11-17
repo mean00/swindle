@@ -16,6 +16,7 @@
 use crate::SyncCell;
 use crate::bmp;
 use crate::commands::run::HaltState;
+use crate::target::{self, driver::TargetDriver};
 //use crate::gdb_print;
 use crate::setting_keys::{RTT_PERIOD_KEY, RTT_SETTING_KEY};
 use crate::settings;
@@ -88,7 +89,7 @@ const HEADER_SIZE: u32 = core::mem::size_of::<RttControlBlock>() as u32;
 /// can perform memory I/O while the CPU keeps running (eg. a RISC-V hart with a
 /// verified system bus), so RTT never needs to know which chip it is attached to.
 fn get_stop_flag() -> bool {
-    bmp::bmp_mem_access_needs_halt()
+    target::current_driver().map_or(true, |drv| drv.needs_halt_for_mem())
 }
 
 /// Read target memory, using the non-halting path when the target supports it.
@@ -96,23 +97,28 @@ fn get_stop_flag() -> bool {
 /// Returns `true` on success. When the target advertised non-halting I/O but the
 /// access fails, this reports the failure rather than falling back to the halting
 /// path: the next access will re-evaluate and halt if necessary.
-fn rtt_mem_read_ptr(address: u32, size: u32, data: *mut u8) -> bool {
-    if !get_stop_flag() {
-        return bmp::bmp_mem_read_nostop(address, size, data);
+fn rtt_mem_read(address: u32, data: &mut [u8]) -> bool {
+    let Some(drv) = target::current_driver() else {
+        return false;
+    };
+    if !drv.needs_halt_for_mem() {
+        return drv.mem_read_nostop(data, address).unwrap_or(false);
     }
-    bmp::bmp_read_mem_ptr(address, size, data)
+    bmp::bmp_read_mem(address, data)
 }
 
 /// Write target memory, using the non-halting path when the target supports it.
 fn rtt_mem_write32(address: u32, data: &[u32]) -> bool {
-    if !get_stop_flag() {
-        return bmp::bmp_mem_write_nostop(
-            address,
-            (data.len() as u32) * 4,
-            data.as_ptr() as *const u8,
-        );
+    let bytes = unsafe {
+        core::slice::from_raw_parts(data.as_ptr() as *const u8, core::mem::size_of_val(data))
+    };
+    let Some(drv) = target::current_driver() else {
+        return false;
+    };
+    if !drv.needs_halt_for_mem() {
+        return drv.mem_write_nostop(address, bytes).unwrap_or(false);
     }
-    bmp::bmp_write_mem32(address, data)
+    bmp::bmp_mem_write(address, bytes)
 }
 
 /// Result of attempting to halt the target for RTT access.
@@ -214,7 +220,7 @@ impl RttControlBlock {
         };
         let halted = swindle_rtt_access_to_target();
         if halted != RttHalt::Failure {
-            rtt_mem_read_ptr(address, HEADER_SIZE, &mut block as *mut _ as *mut u8);
+            rtt_mem_read(address, as_bytes_mut(&mut block));
             swindle_rtt_release_target(halted);
         }
         block
@@ -238,10 +244,22 @@ struct SeggerRTT {
     last_time: u32,
     write_room: [u32; 4],
 }
-static RTT_BUFFER: SyncCell<[u32; TRANSFER_BUFFER_SIZE / 4 + 1]> =
-    SyncCell::new([0; TRANSFER_BUFFER_SIZE / 4 + 1]);
-fn get_transfer_buffer() -> *mut u8 {
-    RTT_BUFFER.as_ptr() as *mut u8
+const TRANSFER_BUFFER_WORDS: usize = TRANSFER_BUFFER_SIZE / 4 + 1;
+static RTT_BUFFER: SyncCell<[u32; TRANSFER_BUFFER_WORDS]> = SyncCell::new([0; TRANSFER_BUFFER_WORDS]);
+/// Raw byte view of the static transfer buffer. One word larger than
+/// `TRANSFER_BUFFER_SIZE` so the word-aligned over-read always fits.
+fn get_transfer_buffer() -> &'static mut [u8] {
+    unsafe {
+        core::slice::from_raw_parts_mut(
+            RTT_BUFFER.as_ptr() as *mut u8,
+            TRANSFER_BUFFER_WORDS * core::mem::size_of::<u32>(),
+        )
+    }
+}
+
+/// Raw byte view of a plain-old-data RTT struct (all of them are `repr(C)` u32 fields).
+fn as_bytes_mut<T>(value: &mut T) -> &mut [u8] {
+    unsafe { core::slice::from_raw_parts_mut(value as *mut T as *mut u8, core::mem::size_of::<T>()) }
 }
 
 static RTT: SyncCell<SeggerRTT> = SyncCell::new(SeggerRTT {
@@ -479,12 +497,8 @@ pub extern "C" fn swindle_read_rtt_channel(
         return false;
     }
 
-    rtt_mem_read_ptr(
-        // Read aligned ..
-        extra_address,
-        extra_chunk,
-        get_transfer_buffer(),
-    );
+    let transfer = get_transfer_buffer();
+    rtt_mem_read(extra_address, &mut transfer[..extra_chunk as usize]);
     let mut new_read = buffer.read_offset + chunk;
     if new_read == buffer.size {
         new_read = 0;
@@ -496,8 +510,7 @@ pub extern "C" fn swindle_read_rtt_channel(
     swindle_rtt_release_target(halted);
     // do something with it
     let offset: usize = extra as usize;
-    let slice = unsafe { core::slice::from_raw_parts(get_transfer_buffer().add(offset), chunk as usize) };
-    rtt_send_data_to_host(index as u32, slice);
+    rtt_send_data_to_host(index as u32, &transfer[offset..offset + chunk as usize]);
     // the usable part is RTT_BUFFER[ extra, (extra+chunk)]
     // TODO
     true
@@ -575,7 +588,7 @@ impl SeggerRTT {
             gdb_print!("Failed to access target for RTT read!\n");
             return false;
         }
-        let r = rtt_mem_read_ptr(address, BUFFER_SIZE, buffer as *mut _ as *mut u8);
+        let r = rtt_mem_read(address, as_bytes_mut(buffer));
         swindle_rtt_release_target(halted);
         r
     }

@@ -521,9 +521,7 @@ pub fn swd_scan_targetid(targetid: u32) -> bool {
         }
 
         if dpidr == 0 {
-            unsafe {
-                platform_target_clk_output_enable(false);
-            }
+            platform_target_clk_output_enable(false);
             return false;
         }
 
@@ -657,9 +655,7 @@ pub fn swd_scan_targetid(targetid: u32) -> bool {
     crate::platform::swd::clear_fault();
     let found = unsafe { !target_list.is_null() };
     if !found {
-        unsafe {
-            platform_target_clk_output_enable(false);
-        }
+        platform_target_clk_output_enable(false);
     }
     found
 }

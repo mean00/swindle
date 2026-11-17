@@ -26,10 +26,24 @@ pub fn measure_voltage<A: Adc>(adc: &mut A, multiplier: f32) -> f32 {
     (avg * 3.3 * multiplier) / 4095.0
 }
 
-#[cfg(feature = "native")]
-unsafe extern "C" {
-    fn platform_get_adc_nreset_pin() -> u32;
-    fn platform_get_adc_nreset_multiplier() -> f32;
+// The sense input is the selected board's (`rs_swindle_board`); a native build
+// without a board table (esp32) has none wired, which `target_voltage_volts()`
+// reads as pin 0 / scale 1.0 -- the values the old C stub returned.
+cfg_if::cfg_if! {
+    if #[cfg(all(
+        feature = "native",
+        any(feature = "bluepill48", feature = "bluepill64", feature = "rp_carrier")
+    ))] {
+        use rs_swindle_board::{adc_nreset_multiplier, adc_nreset_pin};
+    } else if #[cfg(feature = "native")] {
+        fn adc_nreset_pin() -> u32 {
+            0
+        }
+
+        fn adc_nreset_multiplier() -> f32 {
+            1.0
+        }
+    }
 }
 
 /// Read target voltage in Volts (C ABI).
@@ -43,11 +57,11 @@ pub extern "C" fn bmp_get_target_voltage_c() -> f32 {
 pub fn target_voltage_volts() -> f32 {
     #[cfg(feature = "native")]
     {
-        let pin = unsafe { platform_get_adc_nreset_pin() };
+        let pin = adc_nreset_pin();
         if pin == 0 {
             return 0.0;
         }
-        let mult = unsafe { platform_get_adc_nreset_multiplier() };
+        let mult = adc_nreset_multiplier();
         let mut adc = rust_esprit::AdcDriver::new(0, pin);
         // The sense divider is high impedance: the longest acquisition window the
         // backend can give us, and the averaging of `measure_voltage` on top.

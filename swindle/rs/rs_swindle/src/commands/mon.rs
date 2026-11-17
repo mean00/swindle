@@ -71,6 +71,15 @@ use rust_esprit::delay_ms;
 #[cfg(feature = "hosted")]
 fn delay_ms(_a: u32) {}
 
+// `mon ram` asks the probe's own kernel through `rs_rtos::heap`; a hosted build
+// runs no FreeRTOS, so its `c_stubs` placeholders stand in.
+#[cfg(feature = "hosted")]
+use crate::hosted::c_stubs::{
+    xPortGetFreeHeapSize as free_bytes, xPortGetMinimumEverFreeHeapSize as min_free_bytes,
+};
+#[cfg(not(feature = "hosted"))]
+use rust_esprit::heap::{free_bytes, min_free_bytes};
+
 //
 setup_log!(false);
 crate::gdb_print_init!();
@@ -710,7 +719,7 @@ fn _fos(_command: &str, args: &[&str]) -> bool {
  *
  */
 fn _ram(_command: &str, _args: &[&str]) -> bool {
-    let (min_heap, heap) = bmp::get_heap_stats();
+    let (min_heap, heap) = (min_free_bytes(), free_bytes());
     gdb_print!(
         "Min Free Heap\t: ",
         min_heap >> 10,
@@ -1014,10 +1023,14 @@ fn _mon_test2(_command: &str, _args: &[&str]) -> bool {
 
 //
 fn _boards(_command: &str, _args: &[&str]) -> bool {
-    gdb_print!("Support enabled for :\n");
-    let boards = bmp::bmp_supported_boards();
-    for i in boards.split(':') {
-        gdb_println!("\t", i);
+    gdb_println!("Support enabled for :");
+    // The build's list is `MCU1:MCU2:…` (swindle/boards.cmake): print one board
+    // per line, so the ':' separators become line breaks in the GDB console.
+    for board in bmp::bmp_supported_boards()
+        .split(':')
+        .filter(|b| !b.is_empty())
+    {
+        gdb_println!(board);
     }
     encoder::reply_ok();
     true
@@ -1399,8 +1412,7 @@ fn _xml(_command: &str, args: &[&str]) -> bool {
  *
  */
 fn _crash(_command: &str, _args: &[&str]) -> bool {
-    bmp::bmp_raise_exception();
-    false
+    panic!("oops");
 }
 
 /*
@@ -1479,12 +1491,7 @@ pub fn _stub_stats(_command: &str, args: &[&str]) -> bool {
         " repairs=",
         s[2]
     );
-    gdb_println!(
-        "stub stats : wait_ms=",
-        s[3],
-        " hold_ms=",
-        s[4]
-    );
+    gdb_println!("stub stats : wait_ms=", s[3], " hold_ms=", s[4]);
     if s[0] != s[1] {
         gdb_println!(
             "stub stats : last unruly run pc=0x",

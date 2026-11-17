@@ -32,7 +32,6 @@ pub type PrivFreeHook = unsafe fn(priv_: *mut c_void);
 pub type TargetMassErase = unsafe fn(target: *mut Target, context: *mut c_void) -> bool;
 
 unsafe extern "C" {
-    pub fn platform_target_clk_output_enable(enable: bool);
     pub fn bmp_get_temporary_buffer(asked: u32) -> *mut c_void;
     fn platform_delay(ms: u32);
 }
@@ -40,6 +39,20 @@ unsafe extern "C" {
 /// Busy-wait `ms` milliseconds on the probe (platform_delay).
 pub fn delay_ms(ms: u32) {
     unsafe { platform_delay(ms) }
+}
+
+/// Enable/disable the target clock output (the SWO trace pin).
+///
+/// No probe drives a trace clock yet, so on the probe this is a no-op: it used
+/// to be the empty C `platform_target_clk_output_enable()` of `bridge.cpp`, now
+/// a plain Rust function the callers below reach directly.  A hosted build does
+/// not own the hardware, so there it asks the probe over the RPC.
+#[cfg(not(feature = "hosted"))]
+pub fn platform_target_clk_output_enable(_enable: bool) {}
+
+#[cfg(feature = "hosted")]
+pub fn platform_target_clk_output_enable(enable: bool) {
+    crate::hosted::rpc_host_generated::remote_gen_target_clk_oe(enable);
 }
 
 const TOPT_ARCH_SHIFT: u32 = 28;

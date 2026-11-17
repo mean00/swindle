@@ -80,11 +80,15 @@ mod packet_symbols;
 pub mod format_util;
 pub mod parsing_util;
 // The SDI (WCH CH32V0xx single-wire) support is optional and sits behind this
+// The SDI (WCH CH32V0xx single-wire) support is optional and sits behind this
 // seam: see swindle/include/bmp_riscv_extra.h for the C half. With the `sdi`
 // cargo feature on (CMake: SWINDLE_WITH_SDI, wired in swindle/rs/CMakeLists.txt)
-// riscv_extra_sdi.rs is the whole SDI implementation; with it off the stubs in
+// riscv_extra_sdi.rs is the SDI implementation — itself split into
+// riscv_extra_sdi_native.rs (the probe's C transport) and
+// riscv_extra_sdi_hosted.rs (the same scan over the class-I SDI RPC), chosen by
+// one `hosted` test; with the feature off the stubs in
 // riscv_extra_sdi_stubs.rs answer for it, so the firmware is a plain SWD/RVSWD
-// probe. A hosted build always takes the real file: its C side
+// probe. A hosted build always takes the real module: its C side
 // (blackmagic_addon/hosted/remote_sdi_protocol.c) always links the native leg.
 #[cfg(not(any(feature = "sdi", feature = "hosted")))]
 #[path = "riscv_extra_sdi_stubs.rs"]

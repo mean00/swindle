@@ -1,11 +1,17 @@
-//! The target nRST line of the RP2040 / RP2350 probes — which pin, which
-//! polarity, and the GPIO write itself.
+//! The target nRST line of the probe board — which pin, which polarity, and the
+//! GPIO write itself.
 //!
-//! Same split as the LN half (`../../ln/reset_pin.rs`): the pin is the board
-//! table's (`BOARD.dev[DEV_NRST]`) and the access is the esprit `GpioPin` trait,
-//! here implemented by `rs_gpio_rp2xxx` straight on SIO / IO_BANK0 / PADS_BANK0.
-//! Nothing of the C++ `SwdReset` (`swindle/src/bmp_reset*.cpp`) is on the path any
-//! more for these boards.
+//! The pin is the board table's (`BOARD.dev[DEV_NRST]`) and the access goes
+//! through the esprit `Gpio` trait, so there is no C++ layer between a reset and
+//! the GPIO register any more (it used to be `bmp_reset.cpp` / `bmp_reset_inv.cpp`
+//! under `swindle/src`).
+//!
+//! One implementation for every board and family — the only `cfg`s left in this
+//! file are the polarity pair below: which pin is the board table's
+//! (`BOARD.dev[DEV_NRST]`), and the number → pin mapping is the family module's
+//! (`crate::nrst_pin` — `lnPin` on the LN probes, GD32F303 / CH32V307;
+//! `rust_esprit::gpio_rp2xxx::Pin` on the RP2040 / RP2350, i.e. SIO / IO_BANK0 /
+//! PADS_BANK0). The pin itself is data and stays in the board file.
 //!
 //! Polarity is the `nrst_inverted` feature, the same switch that used to pick
 //! `bmp_reset_inv.cpp` over `bmp_reset.cpp` (`USE_INVERTED_NRST`, a MOSFET on the
@@ -14,13 +20,13 @@
 //!   * `nrst_inverted` off : open drain, assert = pull the line low, release = Hi-Z
 //!   * `nrst_inverted` on  : push-pull, assert = drive the line high, release = drive low
 //!
-//! The policy (`mon enable_reset_pin`, the delays, the C ABI) stays in
-//! `rs_swindle::reset_pin`.
+//! Only the hardware half lives here: `mon enable_reset_pin`, the pulse / hold-off
+//! delays and the C ABI stay in `rs_swindle::reset_pin`, which decides *when* the
+//! line moves. Every call is a single GPIO write, so nothing is inlined.
 
-use crate::BOARD;
-use crate::board_desc::DEV_NRST;
+use crate::Pin;
+use crate::nrst_pin;
 use core::sync::atomic::{AtomicBool, Ordering};
-use rust_esprit::gpio_rp2xxx::Pin;
 use rust_esprit::{Gpio as HalGpio, PinMode};
 
 /// Pin mode of the line, and how one level maps onto "asserted".
@@ -49,27 +55,16 @@ mod polarity {
     }
 }
 
-/// Last commanded state; the line is not readable through the level shifter.
+/// Last commanded state. The line itself is not readable through the level
+/// shifter, so `is_asserted()` answers from here (what the C++ `SwdReset::_state`
+/// memoised before).
 static ASSERTED: AtomicBool = AtomicBool::new(false);
 
-/// The board table stores pins as plain numbers, so the mapping to a [`Pin`] is
-/// checked: a number that names no pad (negative, or past `GPIO29` — the last one
-/// on both the RP2040 and the RP2350) fails the build here instead of building an
-/// invalid `#[repr(i32)]` enum.
-const NRST_PIN: Pin = match Pin::from_number(BOARD.dev[DEV_NRST] as u32) {
-    Some(pin) => pin,
-    None => panic!("BOARD.dev[DEV_NRST] is not a real RP2xxx pad"),
-};
-
-/// The target nRST line of the board this firmware was built for.
-fn pin() -> Pin {
-    NRST_PIN
-}
-
-/// Boot-time setup: released level first, then the pin becomes an output (the
-/// latch/SIO state must not be able to glitch the line while the mode changes).
+/// Boot-time setup: put the released level in the latch, then make the pin an
+/// output. Same order as the C++ (the latch holds the port's reset value until it
+/// is written, so the mode has to come last).
 pub fn init() {
-    let mut pin = pin();
+    let mut pin = nrst_pin();
     polarity::drive(&mut pin, false);
     let _ = HalGpio::set_mode(&mut pin, polarity::MODE);
     ASSERTED.store(false, Ordering::Relaxed);
@@ -77,7 +72,7 @@ pub fn init() {
 
 /// Drive the line to the requested state (no timing, no policy).
 pub fn set(asserted: bool) {
-    let mut pin = pin();
+    let mut pin = nrst_pin();
     polarity::drive(&mut pin, asserted);
     ASSERTED.store(asserted, Ordering::Relaxed);
 }
