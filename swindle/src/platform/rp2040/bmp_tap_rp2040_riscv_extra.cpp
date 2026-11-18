@@ -33,14 +33,14 @@ extern rpPIO_SM *xsm;
  * from PIO function so they do not float while the SWDIO pad stays on PIO.
  */
 /* Requested SDI state-machine clock. rpPIO_SM::setSpeed() floors the divider
- * (intdiv = clk_sys / fq, see ln_rp_pio.cpp), so with clk_sys = 125 MHz
- * (LN_MCU_SPEED) this request for 16 MHz yields CLKDIV = 7 -> 17.857 MHz
- * (56 ns/cycle). That is what the sdi.pio bit schedule depends on: its 4-cycle
- * logic-1 low comes out at 224 ns, just under the fast-1x ceiling of 2T = 250 ns
- * (a /8 divider, 15.625 MHz, would stretch it to 256 ns and break the window).
- * Do not round this request up or change clk_sys without re-checking sdi.pio,
- * which carries the window table and the ~17-26 MHz valid band. */
-#define SDI_PIO_FREQUENCY_HZ 16000000U
+ * (intdiv = clk_sys / fq, see ln_rp_pio.cpp):
+ *   - RP2040 (clk_sys = 125 MHz): 125 / 17.5 -> CLKDIV = 7 -> 17.857 MHz
+ *     (56 ns/cycle; 4-cycle logic-1 low = 224 ns, under the 2T = 250 ns ceiling).
+ *   - RP2350 (clk_sys = 150 MHz): 150 / 17.5 -> CLKDIV = 8 -> 18.750 MHz
+ *     (53.33 ns/cycle; 4-cycle logic-1 low = 213 ns, 13-cycle logic-0 low = 693 ns).
+ * Previously 16 MHz gave CLKDIV = 9 (16.667 MHz, 60 ns/cycle, 240 ns logic-1 low)
+ * on RP2350, below the ~17-26 MHz valid band in sdi.pio. */
+#define SDI_PIO_FREQUENCY_HZ 17500000U
 static void setupSDI()
 {
     lnPin pin_sdi = _mapping[TSWDIO_PIN];
