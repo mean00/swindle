@@ -45,6 +45,8 @@ use super::rv_csr::*;
 use super::triggers::TriggerUnit;
 use crate::reset_pin;
 use crate::target::driver::{HaltReason, TargetError};
+use crate::target::reg_id::resolve_in_slice;
+use crate::target::RegId;
 
 /// How long `reset()` waits for the Debug Module to report that the reset reached the hart.
 ///
@@ -306,61 +308,62 @@ impl RiscvHart {
         self.csr_write(RV_CSR_DPC, val)
     }
 
-    /// Read a single register by GDB register number into `buf`.
-    pub fn reg_read(&mut self, reg: u32, buf: &mut [u8]) -> Result<usize, TargetError> {
+    /// Resolve a [`RegId`] to a RISC-V DMI abstract register selector (`regno`), or
+    /// `Err(TargetError::Unsupported)` if the register is absent on this ISA.
+    pub fn resolve_reg(isa: HartIsa, id: RegId) -> Result<u16, TargetError> {
+        let gpr_count = isa.gpr_count();
+        let canonical = match id {
+            RegId::Gpr(1) => RegId::RetAddr,
+            RegId::Gpr(2) => RegId::Sp,
+            RegId::Arg(n) if n < 4 => RegId::Gpr(10 + n),
+            RegId::Status => RegId::Riscv(RiscvRegId::Csr(RV_CSR_MSTATUS)),
+            other => other,
+        };
+
+        if let Some(sel) = resolve_in_slice(&RISCV_GPRS[..gpr_count], canonical, 0) {
+            return Ok(sel);
+        }
+        if let Some(sel) = resolve_in_slice(&[RISCV_PC_DESC], canonical, gpr_count as u32) {
+            return Ok(sel);
+        }
+        if isa.has_single_fpu() {
+            if let Some(sel) = resolve_in_slice(&RISCV_FPU_REGS, canonical, 0) {
+                return Ok(sel);
+            }
+        }
+        match canonical {
+            RegId::Riscv(RiscvRegId::Csr(csr)) if csr <= 0xfff => Ok(csr),
+            RegId::Gdb(reg) if reg >= RV_CSR_GDB_OFFSET => {
+                let csr = reg - RV_CSR_GDB_OFFSET;
+                if csr <= 0xfff {
+                    Ok(csr as u16)
+                } else {
+                    Err(TargetError::Unsupported)
+                }
+            }
+            _ => Err(TargetError::Unsupported),
+        }
+    }
+
+    /// Read a single register by [`RegId`] into `buf`.
+    pub fn reg_read(&mut self, reg: RegId, buf: &mut [u8]) -> Result<usize, TargetError> {
         if buf.len() < 4 {
             return Err(TargetError::InternalError);
         }
-        let gprs_count = self.isa.gpr_count() as u32;
-
-        let val = if reg < gprs_count {
-            self.gpr_read(reg as u8).map_err(|_| TargetError::AccessFault)?
-        } else if reg == gprs_count {
-            self.pc_read().map_err(|_| TargetError::AccessFault)?
-        } else if self.isa.has_single_fpu() && (RV_FPU_GDB_OFFSET..=64).contains(&reg) {
-            // f0..f31 single-precision FPRs (0x1020..0x103f)
-            let fpr = (reg - RV_FPU_GDB_OFFSET) as u16;
-            self.csr_read(RV_REG_FPR_BASE + fpr).map_err(|_| TargetError::AccessFault)?
-        } else if self.isa.has_single_fpu() && (RV_FPU_GDB_CSR_OFFSET..=68).contains(&reg) {
-            // fflags (0x001), frm (0x002), fcsr (0x003)
-            let csr = (reg - RV_FPU_GDB_CSR_OFFSET + 1) as u16;
-            self.csr_read(csr).map_err(|_| TargetError::AccessFault)?
-        } else if reg >= RV_CSR_GDB_OFFSET {
-            let csr = (reg - RV_CSR_GDB_OFFSET) as u16;
-            self.csr_read(csr).map_err(|_| TargetError::AccessFault)?
-        } else {
-            return Err(TargetError::Unsupported);
-        };
-
+        let regno = Self::resolve_reg(self.isa, reg)?;
+        let val = self.csr_read(regno).map_err(|_| TargetError::AccessFault)?;
         buf[..4].copy_from_slice(&val.to_le_bytes());
         Ok(4)
     }
 
-    /// Write a single register by GDB register number from `data`.
-    pub fn reg_write(&mut self, reg: u32, data: &[u8]) -> Result<usize, TargetError> {
+    /// Write a single register by [`RegId`] from `data`.
+    pub fn reg_write(&mut self, reg: RegId, data: &[u8]) -> Result<usize, TargetError> {
         if data.len() < 4 {
             return Err(TargetError::InternalError);
         }
+        let regno = Self::resolve_reg(self.isa, reg)?;
         let val = u32::from_le_bytes(data[..4].try_into().unwrap());
-        let gprs_count = self.isa.gpr_count() as u32;
-
-        if reg < gprs_count {
-            self.gpr_write(reg as u8, val).map_err(|_| TargetError::AccessFault)?;
-        } else if reg == gprs_count {
-            self.pc_write(val).map_err(|_| TargetError::AccessFault)?;
-        } else if self.isa.has_single_fpu() && (RV_FPU_GDB_OFFSET..=64).contains(&reg) {
-            let fpr = (reg - RV_FPU_GDB_OFFSET) as u16;
-            self.csr_write(RV_REG_FPR_BASE + fpr, val).map_err(|_| TargetError::AccessFault)?;
-        } else if self.isa.has_single_fpu() && (RV_FPU_GDB_CSR_OFFSET..=68).contains(&reg) {
-            let csr = (reg - RV_FPU_GDB_CSR_OFFSET + 1) as u16;
-            self.csr_write(csr, val).map_err(|_| TargetError::AccessFault)?;
-        } else if reg >= RV_CSR_GDB_OFFSET {
-            let csr = (reg - RV_CSR_GDB_OFFSET) as u16;
-            self.csr_write(csr, val).map_err(|_| TargetError::AccessFault)?;
-        } else {
-            return Err(TargetError::Unsupported);
-        }
-
+        self.csr_write(regno, val).map_err(|_| TargetError::AccessFault)?;
         Ok(4)
     }
 
@@ -757,7 +760,7 @@ impl RiscvHart {
 
 #[cfg(test)]
 mod tests {
-    use super::MemoryAccessMethod;
+    use super::*;
 
     /// The `method` byte of `RV.MEM_READ` / `RV.MEM_WRITE` is a wire value: it has
     /// to survive the round trip and stay stable (a probe and a host from
@@ -782,5 +785,32 @@ mod tests {
         assert_eq!(MemoryAccessMethod::Sysbus.wire_id(), 3);
         // An unknown id is rejected instead of silently mapping onto one of ours.
         assert_eq!(MemoryAccessMethod::from_wire_id(4), None);
+    }
+
+    #[test]
+    fn rv32e_and_rv32i_pc_and_gpr_bounds() {
+        assert_eq!(RiscvHart::resolve_reg(HartIsa::Rv32e, RegId::Pc), Ok(RV_CSR_DPC));
+        assert_eq!(RiscvHart::resolve_reg(HartIsa::Rv32e, RegId::Gdb(16)), Ok(RV_CSR_DPC));
+        assert_eq!(RiscvHart::resolve_reg(HartIsa::Rv32e, RegId::Gpr(16)), Err(TargetError::Unsupported));
+        assert_eq!(RiscvHart::resolve_reg(HartIsa::Rv32e, RegId::Gdb(32)), Err(TargetError::Unsupported));
+
+        assert_eq!(RiscvHart::resolve_reg(HartIsa::Rv32i, RegId::Gpr(16)), Ok(RV_REG_GPR_BASE + 16));
+        assert_eq!(RiscvHart::resolve_reg(HartIsa::Rv32i, RegId::Gdb(32)), Ok(RV_CSR_DPC));
+    }
+
+    #[test]
+    fn riscv_fpu_and_csr_resolution() {
+        assert_eq!(RiscvHart::resolve_reg(HartIsa::Rv32i, RegId::Fpr(0)), Err(TargetError::Unsupported));
+        assert_eq!(RiscvHart::resolve_reg(HartIsa::Rv32i, RegId::Gdb(33)), Err(TargetError::Unsupported));
+        assert_eq!(RiscvHart::resolve_reg(HartIsa::Rv32iSingleFpu, RegId::Fpr(0)), Ok(RV_REG_FPR_BASE));
+        assert_eq!(RiscvHart::resolve_reg(HartIsa::Rv32iSingleFpu, RegId::Gdb(33)), Ok(RV_REG_FPR_BASE));
+        assert_eq!(RiscvHart::resolve_reg(HartIsa::Rv32iSingleFpu, RegId::Gdb(68)), Ok(RV_CSR_FCSR));
+
+        assert_eq!(RiscvHart::resolve_reg(HartIsa::Rv32e, RegId::Status), Ok(RV_CSR_MSTATUS));
+        assert_eq!(
+            RiscvHart::resolve_reg(HartIsa::Rv32e, RegId::Gdb(RV_CSR_GDB_OFFSET + RV_CSR_MSTATUS as u32)),
+            Ok(RV_CSR_MSTATUS)
+        );
+        assert_eq!(RiscvHart::resolve_reg(HartIsa::Rv32e, RegId::Arm(crate::arm::ArmRegId::Msp)), Err(TargetError::Unsupported));
     }
 }

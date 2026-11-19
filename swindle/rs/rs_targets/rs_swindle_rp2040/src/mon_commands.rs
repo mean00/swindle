@@ -156,7 +156,7 @@ pub fn _reset_usb_boot(_command: &str, args: &[&str]) -> bool {
     }
 
     let cm = CortexMAccess::new(get_cur_target());
-    if !cm.regs_write(&data) {
+    if cm.regs_write(&data).is_err() {
         return false;
     }
     // The routine never returns, so just resume the core.

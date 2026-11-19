@@ -10,6 +10,7 @@ use crate::encoder::encoder;
 use crate::parsing_util::{ascii_string_hex_to_u32, ascii_string_hex_to_u32_le};
 
 use crate::bmp;
+use crate::target::RegId;
 
 setup_log!(false);
 
@@ -17,15 +18,15 @@ setup_log!(false);
 pub fn _P(_command: &str, args: &[&str]) -> bool {
     let reg: u32 = ascii_string_hex_to_u32(args[0]);
     let val: u32 = ascii_string_hex_to_u32_le(args[1]);
-    encoder::reply_bool(bmp::bmp_write_register(reg, val));
+    encoder::reply_bool(bmp::bmp_write_register(RegId::Gdb(reg), val).is_ok());
     true
 }
 /// Handle `pN` — read a single register.
 pub fn _p(_command: &str, args: &[&str]) -> bool {
     let reg: u32 = ascii_string_hex_to_u32(args[0]);
-    match bmp::bmp_read_register(reg) {
-        Some(x) => encoder::simple_send_u32_le(x),
-        _ => encoder::reply_e01(),
+    match bmp::bmp_read_register(RegId::Gdb(reg)) {
+        Ok(x) => encoder::simple_send_u32_le(x),
+        Err(_) => encoder::reply_e01(),
     }
     true
 }

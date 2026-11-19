@@ -183,41 +183,53 @@ impl CortexMAccess {
         crate::arm::cortexm::check_error(self.target)
     }
 
-    /// Read `buf.len()` bytes of core register `reg` (`target_s::reg_read`), which is how
-    /// a stub run reads its result back; `false` if it could not be read.
-    pub fn reg_read(&self, reg: u32, buf: &mut [u8]) -> bool {
-        if self.target.is_null() || buf.is_empty() {
-            return false;
-        }
-        crate::arm::cortexm::reg_read(self.target, reg, buf.as_mut_ptr().cast(), buf.len()) == buf.len()
+    /// Whether the target implements the ARMv8-M TrustZone security extension.
+    pub fn has_trustzone(&self) -> bool {
+        !self.target.is_null()
+            && (TargetView::new(self.target).options() & crate::arm::cortex::CORTEXM_TOPT_TRUSTZONE)
+                != 0
     }
 
-    /// Write `buf.len()` bytes to core register `reg` (`target_s::reg_write`);
-    /// `false` if it could not be written.
-    pub fn reg_write(&self, reg: u32, buf: &[u8]) -> bool {
-        if self.target.is_null() || buf.is_empty() {
-            return false;
+    /// Read `buf.len()` bytes of core register `reg` (`target_s::reg_read`), which is how
+    /// a stub run reads its result back.
+    pub fn reg_read(
+        &self,
+        reg: impl Into<crate::target::RegId>,
+        buf: &mut [u8],
+    ) -> Result<usize, crate::target::TargetError> {
+        if self.target.is_null() {
+            return Err(crate::target::TargetError::NotAttached);
         }
-        crate::arm::cortexm::reg_write(self.target, reg, buf.as_ptr().cast(), buf.len()) == buf.len()
+        crate::arm::cortexm::reg_read(self.target, reg.into(), buf.as_mut_ptr().cast(), buf.len())
+    }
+
+    /// Write `buf.len()` bytes to core register `reg` (`target_s::reg_write`).
+    pub fn reg_write(
+        &self,
+        reg: impl Into<crate::target::RegId>,
+        buf: &[u8],
+    ) -> Result<usize, crate::target::TargetError> {
+        if self.target.is_null() {
+            return Err(crate::target::TargetError::NotAttached);
+        }
+        crate::arm::cortexm::reg_write(self.target, reg.into(), buf.as_ptr().cast(), buf.len())
     }
 
     /// Read the whole register file in one go (`target_regs_read()`).
-    pub fn regs_read(&self, data: &mut [u8]) -> bool {
-        if self.target.is_null() || data.is_empty() {
-            return false;
+    pub fn regs_read(&self, data: &mut [u8]) -> Result<(), crate::target::TargetError> {
+        if self.target.is_null() {
+            return Err(crate::target::TargetError::NotAttached);
         }
-        crate::arm::cortexm::regs_read_hook(self.target, data.as_mut_ptr().cast());
-        true
+        crate::arm::cortexm::regs_read(self.target, data)
     }
 
     /// Write the whole register file in one go (`target_regs_write()`), the layout being
     /// the Cortex-M one (`r0..r12`, `sp`, `lr`, `pc`, `xpsr`, `msp`).
-    pub fn regs_write(&self, data: &[u8]) -> bool {
-        if self.target.is_null() || data.is_empty() {
-            return false;
+    pub fn regs_write(&self, data: &[u8]) -> Result<(), crate::target::TargetError> {
+        if self.target.is_null() {
+            return Err(crate::target::TargetError::NotAttached);
         }
-        crate::arm::cortexm::regs_write_hook(self.target, data.as_ptr().cast());
-        true
+        crate::arm::cortexm::regs_write(self.target, data)
     }
 
     /// Whether the core is halted (`target_s::halt_poll`).
@@ -305,13 +317,13 @@ impl CortexMAccess {
     pub fn run_stub_result(
         &self,
         loadaddr: u32,
-        result_reg: u32,
+        result_reg: impl Into<crate::target::RegId>,
         r0: u32,
         r1: u32,
         r2: u32,
         r3: u32,
     ) -> Option<u32> {
-        crate::arm::stub::run_stub_result(self, loadaddr, result_reg, r0, r1, r2, r3)
+        crate::arm::stub::run_stub_result(self, loadaddr, result_reg.into(), r0, r1, r2, r3)
     }
 
     /// Run a Cortex-M stub with an explicit stack pointer and return its result register.
@@ -319,13 +331,13 @@ impl CortexMAccess {
         &self,
         loadaddr: u32,
         stack: u32,
-        result_reg: u32,
+        result_reg: impl Into<crate::target::RegId>,
         r0: u32,
         r1: u32,
         r2: u32,
         r3: u32,
     ) -> Option<u32> {
-        crate::arm::stub::run_stub_with_stack_result(self, loadaddr, stack, result_reg, r0, r1, r2, r3)
+        crate::arm::stub::run_stub_with_stack_result(self, loadaddr, stack, result_reg.into(), r0, r1, r2, r3)
     }
 
     /// Reset the target (`target_s::reset`).

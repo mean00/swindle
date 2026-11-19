@@ -9,6 +9,7 @@ pub mod jep106;
 pub mod memory;
 pub mod memory_map;
 pub mod part_descriptor;
+pub mod reg_id;
 pub mod registry;
 pub mod target;
 pub mod c_adapter;
@@ -50,6 +51,7 @@ pub struct FlashDesc {
 }
 
 pub use driver::{BreakwatchType, HaltReason, TargetDriver, TargetError};
+pub use reg_id::{RegDesc, RegId, XmlRegKind};
 pub use breakwatch::{Breakwatch, BreakwatchTable, MAX_BREAKWATCHES};
 pub use memory::{read_u16, read_u32, read_u8, write_u16, write_u32, write_u8, RamRegion};
 pub use registry::{
@@ -113,14 +115,14 @@ impl TargetDriver for TargetDriverRef {
         }
     }
 
-    fn reg_read(&self, reg: u32, buf: &mut [u8]) -> Result<usize, TargetError> {
+    fn reg_read(&self, reg: RegId, buf: &mut [u8]) -> Result<usize, TargetError> {
         match self {
             Self::Riscv(d) => d.reg_read(reg, buf),
             Self::CortexM(d) => d.reg_read(reg, buf),
         }
     }
 
-    fn reg_write(&self, reg: u32, data: &[u8]) -> Result<usize, TargetError> {
+    fn reg_write(&self, reg: RegId, data: &[u8]) -> Result<usize, TargetError> {
         match self {
             Self::Riscv(d) => d.reg_write(reg, data),
             Self::CortexM(d) => d.reg_write(reg, data),

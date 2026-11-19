@@ -1,6 +1,7 @@
 //! Target driver trait and core execution / control types.
 
 use super::breakwatch::Breakwatch;
+use super::reg_id::RegId;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 #[repr(u32)]
@@ -89,11 +90,11 @@ pub trait TargetDriver {
     /// Query whether memory access requires halting the CPU.
     fn needs_halt_for_mem(&self) -> bool;
 
-    /// Read a single register by index. Returns number of bytes read.
-    fn reg_read(&self, reg: u32, buf: &mut [u8]) -> Result<usize, TargetError>;
+    /// Read a single register by [`RegId`]. Returns number of bytes read.
+    fn reg_read(&self, reg: RegId, buf: &mut [u8]) -> Result<usize, TargetError>;
 
-    /// Write a single register by index. Returns number of bytes written.
-    fn reg_write(&self, reg: u32, data: &[u8]) -> Result<usize, TargetError>;
+    /// Write a single register by [`RegId`]. Returns number of bytes written.
+    fn reg_write(&self, reg: RegId, data: &[u8]) -> Result<usize, TargetError>;
 
     /// Read all target general registers into buffer.
     fn regs_read(&self, buf: &mut [u8]) -> Result<(), TargetError>;

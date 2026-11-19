@@ -54,13 +54,13 @@
 
 use crate::registers::*;
 use rs_swindle_rp_common::flashstub_crc32::{RP2040_CRC32_BIN, RP2040_CRC32_BIN_LEN};
-use rsbmp::target::{CortexMAccess, temporary_buffer};
+use rsbmp::target::{CortexMAccess, RegId, temporary_buffer};
 
 /// Shortest range worth a stub round trip: below this the plain debug-link CRC wins.
 const MIN_SIZE: usize = 100;
 
 /// Register the stub leaves the checksum in (C `target->reg_read(target, 1, ...)`).
-const RESULT_REG: u32 = 1;
+const RESULT_REG: RegId = RegId::Arg(1);
 
 /// Words of SRAM the stub works in: itself, plus the word the DMA writes through
 /// (C `RP_CRC_STUB_ADDR` .. `+ RP2040_CRC32_BIN_LEN + 4`).

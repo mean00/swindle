@@ -9,6 +9,7 @@ crate::gdb_print_init!();
 
 use crate::bmp::{bmp_read_mem32, bmp_write_mem32};
 use crate::bmp::{bmp_read_registers, bmp_write_register};
+use crate::target::RegId;
 
 const CORTEXM_GPR_REG_COUNT: usize = 17; // r00..r15+xpr = 17 reg
 /// Internal cache for the 17 ARM Cortex-M general purpose registers and PSR.
@@ -32,8 +33,13 @@ impl freertos_cortexm_core {
     
     /// Flushes the internally cached registers out to the physical hardware registers.
     pub fn write_current_gpr_registers(&self) -> bool {
-        for i in 0..CORTEXM_GPR_REG_COUNT {
-            if !bmp_write_register(i as u32, self.registers[i]) {
+        for (i, &val) in self.registers.iter().enumerate() {
+            let id = if i == 16 {
+                RegId::Status
+            } else {
+                RegId::Gpr(i as u8)
+            };
+            if bmp_write_register(id, val).is_err() {
                 bmpwarning!("write_current_gpr_registers: failed to write register {}\n", i);
                 return false;
             }

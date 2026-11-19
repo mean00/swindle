@@ -63,7 +63,7 @@ pub(crate) use super::cortexm_memaccess::{
     mem_read, mem_write, mem_write_aligned,
 };
 pub(crate) use super::cortex::check_error;
-pub(crate) use super::cortexm_regs::{reg_read, reg_write, regs_read_hook, regs_write_hook};
+pub(crate) use super::cortexm_regs::{reg_read, reg_write, regs_read, regs_write};
 
 /// The Cortex-M private state: C `cortexm_priv_s`.
 ///
@@ -580,34 +580,32 @@ impl crate::target::TargetDriver for CortexMTargetDriver {
         TargetView::new(self.target).options() & crate::target::TOPT_NON_HALTING_MEM_IO == 0
     }
 
-    fn reg_read(&self, reg: u32, buf: &mut [u8]) -> Result<usize, TargetError> {
+    fn reg_read(&self, reg: crate::target::RegId, buf: &mut [u8]) -> Result<usize, TargetError> {
         if self.target.is_null() {
             return Err(TargetError::NotAttached);
         }
-        Ok(reg_read(self.target, reg, buf.as_mut_ptr().cast(), buf.len()))
+        reg_read(self.target, reg, buf.as_mut_ptr().cast(), buf.len())
     }
 
-    fn reg_write(&self, reg: u32, data: &[u8]) -> Result<usize, TargetError> {
+    fn reg_write(&self, reg: crate::target::RegId, data: &[u8]) -> Result<usize, TargetError> {
         if self.target.is_null() {
             return Err(TargetError::NotAttached);
         }
-        Ok(reg_write(self.target, reg, data.as_ptr().cast(), data.len()))
+        reg_write(self.target, reg, data.as_ptr().cast(), data.len())
     }
 
     fn regs_read(&self, buf: &mut [u8]) -> Result<(), TargetError> {
         if self.target.is_null() {
             return Err(TargetError::NotAttached);
         }
-        regs_read_hook(self.target, buf.as_mut_ptr().cast());
-        Ok(())
+        regs_read(self.target, buf)
     }
 
     fn regs_write(&self, data: &[u8]) -> Result<(), TargetError> {
         if self.target.is_null() {
             return Err(TargetError::NotAttached);
         }
-        regs_write_hook(self.target, data.as_ptr().cast());
-        Ok(())
+        regs_write(self.target, data)
     }
 
     fn regs_size(&self) -> usize {

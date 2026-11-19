@@ -445,7 +445,10 @@ pub extern "C" fn rngdb_send_data_c(size: u32, ptr: *const u8) {
         return;
     }
     let data = unsafe { core::slice::from_raw_parts(ptr, size as usize) };
-    unsafe { gdb_decode_outgoing_c(data.as_ptr(), size) };
+    #[cfg(not(test))]
+    unsafe {
+        gdb_decode_outgoing_c(data.as_ptr(), size)
+    };
     stage_output(data);
 }
 

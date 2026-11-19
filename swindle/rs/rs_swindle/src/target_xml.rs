@@ -18,12 +18,13 @@
 //! </target>
 //! ```
 
+use crate::arm::cortexm_registers::{
+    CORTEXM_BASE_REGS, CORTEXM_FPU_REGS, CORTEXM_SYS_REGS, CORTEXM_TRUSTZONE_REGS,
+};
 use crate::bmp::{self, bmp_arch};
 use crate::encoder::encoder;
-use crate::riscv::{
-    RV_CSR_GDB_OFFSET, RV_CSR_MCAUSE, RV_CSR_MEPC, RV_CSR_MIE, RV_CSR_MIP, RV_CSR_MISA,
-    RV_CSR_MSCRATCH, RV_CSR_MSTATUS, RV_CSR_MTVAL, RV_CSR_MTVEC,
-};
+use crate::riscv::{RISCV_CSR_REGS, RISCV_FPU_REGS, RISCV_GPRS, RISCV_PC_DESC};
+use crate::target::{RegDesc, XmlRegKind};
 
 // CORTEXM target option flags (from cortex_internal.h)
 pub const CORTEXM_TOPT_FLAVOUR_V6M: u32 = 1 << 1;
@@ -90,6 +91,8 @@ pub(crate) enum XmlSink<'a> {
     },
     /// Print the document to the console, starting a new line after each tag close.
     Console,
+    #[cfg(test)]
+    Buffer(std::string::String),
 }
 
 impl<'a> XmlSink<'a> {
@@ -121,6 +124,10 @@ impl<'a> XmlSink<'a> {
                 if chunk.ends_with('>') {
                     crate::bmplogger::G::print_str("\n");
                 }
+            }
+            #[cfg(test)]
+            XmlSink::Buffer(buf) => {
+                buf.push_str(chunk);
             }
         }
     }
@@ -156,6 +163,53 @@ fn emit_reg(sink: &mut XmlSink, name: &str, suffix: &str, tail: &str) {
     sink.write(tail);
 }
 
+/// Emit one `<reg .../>` tag from a [`RegDesc`] entry.
+#[inline(never)]
+fn emit_reg_desc(sink: &mut XmlSink, desc: &RegDesc) {
+    match desc.xml_kind {
+        XmlRegKind::OmitFromXml => return,
+        XmlRegKind::Bits32 => emit_reg(sink, desc.xml_name, "", BIT32_CLOSE),
+        XmlRegKind::DataPtr => emit_reg(sink, desc.xml_name, "", BIT32_DATA_PTR),
+        XmlRegKind::CodePtr => emit_reg(sink, desc.xml_name, "", BIT32_CODE_PTR),
+        XmlRegKind::SaveRestoreNo => emit_reg(sink, desc.xml_name, "", BIT32_SR_NO),
+        XmlRegKind::SaveRestoreNoDataPtr => emit_reg(sink, desc.xml_name, "", BIT32_SR_NO_DATA_PTR),
+        XmlRegKind::Bits32ExplicitRegnum => {
+            sink.write(REG_HEAD);
+            sink.write(desc.xml_name);
+            sink.write("\" bitsize=\"32\" regnum=\"");
+            sink.write_u32(desc.gdb_regnum);
+            sink.write("\"/>");
+        }
+        XmlRegKind::RiscvFpuSingle => {
+            sink.write(REG_HEAD);
+            sink.write(desc.xml_name);
+            sink.write("\" bitsize=\"32\" type=\"ieee_single\" regnum=\"");
+            sink.write_u32(desc.gdb_regnum);
+            sink.write("\" group=\"float\"/>");
+        }
+        XmlRegKind::RiscvFpuCsr => {
+            sink.write(REG_HEAD);
+            sink.write(desc.xml_name);
+            sink.write("\" bitsize=\"32\" type=\"int\" regnum=\"");
+            sink.write_u32(desc.gdb_regnum);
+            sink.write("\" group=\"float\" save-restore=\"no\"/>");
+        }
+        XmlRegKind::RiscvCsr => {
+            sink.write(REG_HEAD);
+            sink.write(desc.xml_name);
+            sink.write("\" bitsize=\"32\" regnum=\"");
+            sink.write_u32(desc.gdb_regnum);
+            sink.write("\"  save-restore=\"no\"/>");
+        }
+    }
+}
+
+fn emit_reg_slice(sink: &mut XmlSink, slice: &[RegDesc]) {
+    for desc in slice {
+        emit_reg_desc(sink, desc);
+    }
+}
+
 /// Helper to transition between features or open a new feature block:
 /// If `is_first` is false: `</feature><feature name="org.gnu.gdb.{feature_subname}">`
 /// If `is_first` is true:  ` <feature name="org.gnu.gdb.{feature_subname}">`
@@ -177,85 +231,25 @@ fn emit_feature_open(sink: &mut XmlSink, feature_subname: &str, is_first: bool) 
 //   3. org.gnu.gdb.arm.m-secext  : (optional TrustZone) msp_ns, psp_ns, msplim_ns, psplim_ns, state_ns, ..._s
 //   4. org.gnu.gdb.arm.vfp       : (optional FPU) fpscr, d0..d15 (64-bit float registers)
 fn for_each_cortexm_features(target_options: u32, sink: &mut XmlSink) {
-    // Feature 1: org.gnu.gdb.arm.m-profile
-    // Example: <feature name="org.gnu.gdb.arm.m-profile"><reg name="r0" bitsize="32"/>...</feature>
     emit_feature_open(sink, "arm.m-profile", true);
+    emit_reg_slice(sink, &CORTEXM_BASE_REGS);
 
-    // r0..r12 -> `<reg name="r{0..12}" bitsize="32"/>`
-    for i in 0..=12 {
-        emit_reg(sink, "r", DEC_STR[i], BIT32_CLOSE);
-    }
-
-    // sp, lr, pc, xpsr:
-    // `<reg name="sp" bitsize="32" type="data_ptr"/>`
-    // `<reg name="lr" bitsize="32" type="code_ptr"/>`
-    // `<reg name="pc" bitsize="32" type="code_ptr"/>`
-    // `<reg name="xpsr" bitsize="32" regnum="25"/>`
-    emit_reg(sink, "sp", "", BIT32_DATA_PTR);
-    emit_reg(sink, "lr", "", BIT32_CODE_PTR);
-    emit_reg(sink, "pc", "", BIT32_CODE_PTR);
-    emit_reg(sink, "xpsr", "", "\" bitsize=\"32\" regnum=\"25\"/>");
-
-    // Feature 2: org.gnu.gdb.arm.m-system
-    // Example: </feature><feature name="org.gnu.gdb.arm.m-system"><reg name="msp" ...
     emit_feature_open(sink, "arm.m-system", false);
-    emit_reg(sink, "msp", "", BIT32_SR_NO_DATA_PTR);
-    emit_reg(sink, "psp", "", BIT32_SR_NO_DATA_PTR);
-    emit_reg(sink, "state", "", BIT32_SR_NO);
+    emit_reg_slice(sink, &CORTEXM_SYS_REGS);
 
-    // Feature 3: org.gnu.gdb.arm.m-secext (TrustZone)
-    // Non-secure bank (_ns) first, then secure bank (_s)
-    // Example: `<reg name="msp_ns" bitsize="32" save-restore="no" type="data_ptr"/>`
     if (target_options & CORTEXM_TOPT_TRUSTZONE) != 0 {
         emit_feature_open(sink, "arm.m-secext", false);
-        for mode in &["_ns", "_s"] {
-            for reg in &["msp", "psp", "msplim", "psplim"] {
-                emit_reg(sink, reg, mode, BIT32_SR_NO_DATA_PTR);
-            }
-            emit_reg(sink, "state", mode, BIT32_SR_NO);
-        }
+        emit_reg_slice(sink, &CORTEXM_TRUSTZONE_REGS);
     }
 
-    // Feature 4: org.gnu.gdb.arm.vfp (FPU)
-    // Cortex-M4F/M7 FPUs: fpscr (32-bit) followed by d0..d15 (64-bit float)
-    // Example: `<reg name="fpscr" bitsize="32"/><reg name="d0" bitsize="64" type="float"/>`
     if (target_options & CORTEXM_TOPT_FLAVOUR_FLOAT) != 0 {
         emit_feature_open(sink, "arm.vfp", false);
-        emit_reg(sink, "fpscr", "", BIT32_CLOSE);
+        emit_reg_slice(sink, &CORTEXM_FPU_REGS);
         for i in 0..16 {
             emit_reg(sink, "d", DEC_STR[i], "\" bitsize=\"64\" type=\"float\"/>");
         }
     }
 }
-
-// --- RISC-V GPRs table ---
-const RISCV_GPR_NAMES: [&str; 32] = [
-    "zero", "ra", "sp", "gp", "tp", "t0", "t1", "t2",
-    "fp", "s1", "a0", "a1", "a2", "a3", "a4", "a5",
-    "a6", "a7", "s2", "s3", "s4", "s5", "s6", "s7",
-    "s8", "s9", "s10", "s11", "t3", "t4", "t5", "t6",
-];
-
-const RISCV_FPU_GROUPS: [(&str, u8, u32); 4] = [
-    ("ft", 8, 33),  // ft0..ft7 -> regnum 33..40
-    ("fs", 2, 41),  // fs0..fs1 -> regnum 41..42
-    ("fa", 8, 43),  // fa0..fa7 -> regnum 43..50
-    ("fs", 10, 51), // fs2..fs11 -> regnum 51..60
-];
-
-/// CSRs exposed to GDB in `org.gnu.gdb.riscv.csr`, with their CSR numbers.
-/// The emitted GDB register number is `RV_CSR_GDB_OFFSET + <csr number>`.
-const RISCV_CSRS: [(&str, u16); 9] = [
-    ("mstatus", RV_CSR_MSTATUS),
-    ("misa", RV_CSR_MISA),
-    ("mie", RV_CSR_MIE),
-    ("mtvec", RV_CSR_MTVEC),
-    ("mscratch", RV_CSR_MSCRATCH),
-    ("mepc", RV_CSR_MEPC),
-    ("mcause", RV_CSR_MCAUSE),
-    ("mtval", RV_CSR_MTVAL),
-    ("mip", RV_CSR_MIP),
-];
 
 /// Emits the RISC-V ISA architecture string (e.g. "riscv:rv32imac" or "riscv:rv32ec")
 fn emit_riscv_arch(extensions: u32, sink: &mut XmlSink) {
@@ -297,67 +291,19 @@ fn emit_riscv_arch(extensions: u32, sink: &mut XmlSink) {
 //   2. org.gnu.gdb.riscv.fpu : (optional) ft0..ft7, fs0..fs1, fa0..fa7, fs2..fs11, ft8..ft11, fflags, frm, fcsr
 //   3. org.gnu.gdb.riscv.csr : mstatus (896), misa (897), mie (900), mtvec (901), ...
 fn for_each_riscv_features(extensions: u32, sink: &mut XmlSink) {
-    // Feature 1: org.gnu.gdb.riscv.cpu
-    // Example: <feature name="org.gnu.gdb.riscv.cpu"><reg name="zero" bitsize="32" regnum="0"/>...
     emit_feature_open(sink, "riscv.cpu", true);
 
-    // 16 GPRs (RV32E) or 32 GPRs (RV32I)
     let gprs_count = if (extensions & RV_ISA_EXT_EMBEDDED) != 0 { 16 } else { 32 };
-    for i in 0..gprs_count {
-        let name = RISCV_GPR_NAMES[i];
-        let tail = match i {
-            0 => "\" bitsize=\"32\" regnum=\"0\"/>",
-            1 => BIT32_CODE_PTR,
-            2 | 3 | 4 | 8 => BIT32_DATA_PTR,
-            _ => BIT32_CLOSE,
-        };
-        emit_reg(sink, name, "", tail);
-    }
+    emit_reg_slice(sink, &RISCV_GPRS[..gprs_count]);
+    emit_reg_desc(sink, &RISCV_PC_DESC);
 
-    emit_reg(sink, "pc", "", BIT32_CODE_PTR);
-
-    // Feature 2: org.gnu.gdb.riscv.fpu (Single float extension)
-    // Emits registers: ft0..ft7, fs0..fs1, fa0..fa7, fs2..fs11, ft8..ft11 with explicit regnum:
-    // Example: `<reg name="ft0" bitsize="32"  regnum="33"/>`
     if (extensions & RV_ISA_EXT_SINGLE_FLOAT) != 0 {
         emit_feature_open(sink, "riscv.fpu", false);
-        for &(pfx, count, start_regnum) in &RISCV_FPU_GROUPS {
-            let start_idx = if pfx == "fs" && count == 10 { 2 } else { 0 };
-            for i in 0..count {
-                let reg_num = start_idx + i as u32;
-                let regnum = start_regnum + i as u32;
-                sink.write(REG_HEAD);
-                sink.write(pfx);
-                sink.write_u32(reg_num);
-                sink.write("\" bitsize=\"32\" type=\"ieee_single\" regnum=\"");
-                sink.write_u32(regnum);
-                sink.write("\" group=\"float\"/>");
-            }
-        }
-        // ft8..ft11 -> regnum 61..64
-        for i in 0..4u32 {
-            sink.write(REG_HEAD);
-            sink.write("ft");
-            sink.write_u32(8 + i);
-            sink.write("\" bitsize=\"32\" type=\"ieee_single\" regnum=\"");
-            sink.write_u32(61 + i);
-            sink.write("\" group=\"float\"/>");
-        }
-        emit_reg(sink, "fflags", "", "\" bitsize=\"32\" type=\"int\" regnum=\"66\" group=\"float\" save-restore=\"no\"/>");
-        emit_reg(sink, "frm", "", "\" bitsize=\"32\" type=\"int\" regnum=\"67\" group=\"float\" save-restore=\"no\"/>");
-        emit_reg(sink, "fcsr", "", "\" bitsize=\"32\" type=\"int\" regnum=\"68\" group=\"float\" save-restore=\"no\"/>");
+        emit_reg_slice(sink, &RISCV_FPU_REGS);
     }
 
-    // Feature 3: org.gnu.gdb.riscv.csr
-    // Example: `<reg name="mstatus" bitsize="32" regnum="896"  save-restore="no"/>`
     emit_feature_open(sink, "riscv.csr", false);
-    for &(name, csr) in &RISCV_CSRS {
-        sink.write(REG_HEAD);
-        sink.write(name);
-        sink.write("\" bitsize=\"32\" regnum=\"");
-        sink.write_u32(RV_CSR_GDB_OFFSET + csr as u32);
-        sink.write("\"  save-restore=\"no\"/>");
-    }
+    emit_reg_slice(sink, &RISCV_CSR_REGS);
 }
 
 /// Unified document generator:
@@ -417,4 +363,40 @@ pub fn send_target_xml_chunk(e: &mut encoder, start_address: usize, length: usiz
 /// about) to the GDB console, one tag per line. Backs `mon xml reg`.
 pub fn dump_target_xml() {
     for_each_target_xml_chunk(&mut XmlSink::Console);
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn cortexm_xml_includes_expected_features_and_regnums() {
+        let mut sink = XmlSink::Buffer(std::string::String::new());
+        for_each_cortexm_features(CORTEXM_TOPT_TRUSTZONE | CORTEXM_TOPT_FLAVOUR_FLOAT, &mut sink);
+        let XmlSink::Buffer(xml) = sink else { unreachable!() };
+        assert!(xml.contains("<reg name=\"xpsr\" bitsize=\"32\" regnum=\"25\"/>"));
+        assert!(xml.contains("<reg name=\"msp_ns\" bitsize=\"32\" save-restore=\"no\" type=\"data_ptr\"/>"));
+        assert!(xml.contains("<reg name=\"fpscr\" bitsize=\"32\"/>"));
+        assert!(xml.contains("<reg name=\"d15\" bitsize=\"64\" type=\"float\"/>"));
+        assert!(!xml.contains("name=\"s0\""));
+    }
+
+    #[test]
+    fn riscv_xml_matches_rv32e_and_rv32if_layouts() {
+        let mut sink_e = XmlSink::Buffer(std::string::String::new());
+        for_each_riscv_features(RV_ISA_EXT_EMBEDDED | RV_ISA_EXT_COMPRESSED, &mut sink_e);
+        let XmlSink::Buffer(xml_e) = sink_e else { unreachable!() };
+        assert!(xml_e.contains("<reg name=\"zero\" bitsize=\"32\" regnum=\"0\"/>"));
+        assert!(xml_e.contains("<reg name=\"a5\" bitsize=\"32\"/>"));
+        assert!(!xml_e.contains("name=\"a6\""));
+        assert!(!xml_e.contains("riscv.fpu"));
+        assert!(xml_e.contains("<reg name=\"mstatus\" bitsize=\"32\" regnum=\"896\"  save-restore=\"no\"/>"));
+
+        let mut sink_f = XmlSink::Buffer(std::string::String::new());
+        for_each_riscv_features(RV_ISA_EXT_INTEGER | RV_ISA_EXT_SINGLE_FLOAT, &mut sink_f);
+        let XmlSink::Buffer(xml_f) = sink_f else { unreachable!() };
+        assert!(xml_f.contains("name=\"a6\""));
+        assert!(xml_f.contains("<reg name=\"ft0\" bitsize=\"32\" type=\"ieee_single\" regnum=\"33\" group=\"float\"/>"));
+        assert!(xml_f.contains("<reg name=\"fcsr\" bitsize=\"32\" type=\"int\" regnum=\"68\" group=\"float\" save-restore=\"no\"/>"));
+    }
 }

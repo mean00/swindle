@@ -94,18 +94,14 @@ impl TargetDriver for RiscvTargetDriver {
         (opts & (1 << 30)) == 0
     }
 
-    fn reg_read(&self, reg: u32, buf: &mut [u8]) -> Result<usize, TargetError> {
+    fn reg_read(&self, reg: crate::target::RegId, buf: &mut [u8]) -> Result<usize, TargetError> {
         let ctx = self.ctx();
-        ctx.hart
-            .reg_read(reg, buf)
-            .map_err(|_| TargetError::AccessFault)
+        ctx.hart.reg_read(reg, buf)
     }
 
-    fn reg_write(&self, reg: u32, data: &[u8]) -> Result<usize, TargetError> {
+    fn reg_write(&self, reg: crate::target::RegId, data: &[u8]) -> Result<usize, TargetError> {
         let ctx = self.ctx();
-        ctx.hart
-            .reg_write(reg, data)
-            .map_err(|_| TargetError::AccessFault)
+        ctx.hart.reg_write(reg, data)
     }
 
     fn regs_read(&self, buf: &mut [u8]) -> Result<(), TargetError> {

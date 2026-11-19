@@ -65,3 +65,4 @@ pub mod driver_registry;
 pub use stub::*;
 pub use driver_registry::*;
 pub use cortexm::CortexMTargetDriver;
+pub use cortexm_registers::ArmRegId;

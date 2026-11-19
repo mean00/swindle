@@ -34,218 +34,272 @@ use super::c_seam::{debug_access_setup, dp_reg_read, dp_reg_write};
 use super::cortex::{AccessPort, CORTEXM_TOPT_FLAVOUR_FLOAT, CORTEXM_TOPT_TRUSTZONE};
 use super::cortexm::ap_of;
 use super::cortexm_registers::*;
-use crate::target::{Target, TargetView};
+use crate::target::reg_id::resolve_in_slice;
+use crate::target::{RegDesc, RegId, Target, TargetError, TargetView};
 
 /// Wait until DHCSR.S_REGRDY is set (register transfer complete).
-fn wait_regrdy(ap: *mut AccessPort) {
+fn wait_regrdy(ap: *mut AccessPort) -> Result<(), TargetError> {
     for _ in 0..100 {
-        if let Ok(dhcsr) = dp_reg_read(ap, DB_DHCSR) {
-            if (dhcsr & CORTEXM_DHCSR_S_REGRDY) != 0 {
-                return;
-            }
+        let dhcsr = dp_reg_read(ap, DB_DHCSR).map_err(|_| TargetError::AccessFault)?;
+        if (dhcsr & CORTEXM_DHCSR_S_REGRDY) != 0 {
+            return Ok(());
         }
     }
+    Err(TargetError::Timeout)
+}
+
+/// Read one register through DCRSR/DCRDR.
+fn read_one_reg(ap: *mut AccessPort, selector: u16) -> Result<u32, TargetError> {
+    dp_reg_write(ap, DB_DCRSR, u32::from(selector)).map_err(|_| TargetError::AccessFault)?;
+    wait_regrdy(ap)?;
+    dp_reg_read(ap, DB_DCRDR).map_err(|_| TargetError::AccessFault)
+}
+
+/// Write one register through DCRDR/DCRSR.
+fn write_one_reg(ap: *mut AccessPort, selector: u16, value: u32) -> Result<(), TargetError> {
+    dp_reg_write(ap, DB_DCRDR, value).map_err(|_| TargetError::AccessFault)?;
+    dp_reg_write(ap, DB_DCRSR, CORTEXM_DCRSR_REG_WRITE | u32::from(selector))
+        .map_err(|_| TargetError::AccessFault)?;
+    wait_regrdy(ap)
 }
 
 /// Read the program counter through banked DCRSR/DCRDR (C `cortexm_pc_read()`).
-pub(super) fn pc_read(target: *mut Target) -> u32 {
+pub(super) fn pc_read(target: *mut Target) -> Result<u32, TargetError> {
     let ap = ap_of(target);
-    let _ = debug_access_setup(ap);
-    let mut value = [0u32; 1];
-    read_reg_sequence(ap, &[0x0f], &mut value);
-    value[0]
+    debug_access_setup(ap).map_err(|_| TargetError::AccessFault)?;
+    let selector = resolve_reg(TargetView::new(target).options(), RegId::Pc)?;
+    read_one_reg(ap, selector)
 }
 
 /// Write the program counter through banked DCRDR/DCRSR (C `cortexm_pc_write()`).
-pub(super) fn pc_write(target: *mut Target, pc: u32) {
+pub(super) fn pc_write(target: *mut Target, pc: u32) -> Result<(), TargetError> {
     let ap = ap_of(target);
-    let _ = debug_access_setup(ap);
-    write_reg_sequence(ap, &[0x0f], &[pc]);
+    debug_access_setup(ap).map_err(|_| TargetError::AccessFault)?;
+    let selector = resolve_reg(TargetView::new(target).options(), RegId::Pc)?;
+    write_one_reg(ap, selector, pc)
 }
 
 /// How many 32-bit registers the file holds for a target with `options` (C `regs_size` / 4).
 fn reg_count(options: u32) -> usize {
-    let mut count = REGNUM_CORTEX_M_GP.len() + REGNUM_CORTEX_M_SP.len() + REGNUM_CORTEX_M_SYS.len();
+    let mut count = CORTEXM_BASE_REGS.len() + CORTEXM_SYS_REGS.len();
     if options & CORTEXM_TOPT_TRUSTZONE != 0 {
-        count += REGNUM_CORTEX_M_TRUSTZONE.len();
+        count += CORTEXM_TRUSTZONE_REGS.len();
     }
     if options & CORTEXM_TOPT_FLAVOUR_FLOAT != 0 {
-        count += REGNUM_CORTEX_MF.len();
+        count += CORTEXM_FPU_REGS.len();
     }
     count
 }
 
-/// Read one register through DCRSR/DCRDR (C `cortexm_read_reg_sequence()`).
-fn read_reg_sequence(ap: *mut AccessPort, map: &[u8], values: &mut [u32]) {
-    for (selector, value) in map.iter().zip(values.iter_mut()) {
-        let _ = dp_reg_write(ap, DB_DCRSR, u32::from(*selector));
-        wait_regrdy(ap);
-        *value = dp_reg_read(ap, DB_DCRDR).unwrap_or(0);
+fn read_desc_sequence(ap: *mut AccessPort, slice: &[RegDesc], values: &mut [u32]) -> Result<(), TargetError> {
+    for (desc, value) in slice.iter().filter(|d| d.in_g_packet).zip(values.iter_mut()) {
+        *value = read_one_reg(ap, desc.hw_selector)?;
     }
+    Ok(())
 }
 
-/// Write one register through DCRDR/DCRSR (C `cortexm_write_reg_sequence()`).
-fn write_reg_sequence(ap: *mut AccessPort, map: &[u8], values: &[u32]) {
-    for (selector, value) in map.iter().zip(values.iter()) {
-        let _ = dp_reg_write(ap, DB_DCRDR, *value);
-        let _ = dp_reg_write(ap, DB_DCRSR, CORTEXM_DCRSR_REG_WRITE | u32::from(*selector));
-        wait_regrdy(ap);
+fn write_desc_sequence(ap: *mut AccessPort, slice: &[RegDesc], values: &[u32]) -> Result<(), TargetError> {
+    for (desc, value) in slice.iter().filter(|d| d.in_g_packet).zip(values.iter()) {
+        write_one_reg(ap, desc.hw_selector, *value)?;
     }
+    Ok(())
 }
 
 /// Walk every register table, reading into `regs` (C `regs_read_hook()`).
-fn regs_read_into(target: *mut Target, regs: &mut [u32]) {
+pub(super) fn regs_read_into(target: *mut Target, regs: &mut [u32]) -> Result<(), TargetError> {
     let ap = ap_of(target);
     let options = TargetView::new(target).options();
-    let _ = debug_access_setup(ap);
+    debug_access_setup(ap).map_err(|_| TargetError::AccessFault)?;
     let mut offset = 0;
-    for table in [&REGNUM_CORTEX_M_GP[..], &REGNUM_CORTEX_M_SP[..], &REGNUM_CORTEX_M_SYS[..]] {
+    for table in [&CORTEXM_BASE_REGS[..], &CORTEXM_SYS_REGS[..]] {
         let end = (offset + table.len()).min(regs.len());
         if offset >= end {
-            return;
+            return Ok(());
         }
-        read_reg_sequence(ap, table, &mut regs[offset..end]);
+        read_desc_sequence(ap, table, &mut regs[offset..end])?;
         offset = end;
     }
     if options & CORTEXM_TOPT_TRUSTZONE != 0 {
-        let end = (offset + REGNUM_CORTEX_M_TRUSTZONE.len()).min(regs.len());
+        let end = (offset + CORTEXM_TRUSTZONE_REGS.len()).min(regs.len());
         if offset < end {
-            read_reg_sequence(ap, &REGNUM_CORTEX_M_TRUSTZONE, &mut regs[offset..end]);
+            read_desc_sequence(ap, &CORTEXM_TRUSTZONE_REGS, &mut regs[offset..end])?;
             offset = end;
         }
     }
     if options & CORTEXM_TOPT_FLAVOUR_FLOAT != 0 {
-        let end = (offset + REGNUM_CORTEX_MF.len()).min(regs.len());
+        let end = (offset + CORTEXM_FPU_REGS.len()).min(regs.len());
         if offset < end {
-            read_reg_sequence(ap, &REGNUM_CORTEX_MF, &mut regs[offset..end]);
+            read_desc_sequence(ap, &CORTEXM_FPU_REGS, &mut regs[offset..end])?;
         }
     }
+    Ok(())
 }
 
 /// Walk every register table, writing from `regs` (C `regs_write_hook()`).
-fn regs_write_from(target: *mut Target, regs: &[u32]) {
+pub(super) fn regs_write_from(target: *mut Target, regs: &[u32]) -> Result<(), TargetError> {
     let ap = ap_of(target);
     let options = TargetView::new(target).options();
-    let _ = debug_access_setup(ap);
+    debug_access_setup(ap).map_err(|_| TargetError::AccessFault)?;
     let mut offset = 0;
-    for table in [&REGNUM_CORTEX_M_GP[..], &REGNUM_CORTEX_M_SP[..], &REGNUM_CORTEX_M_SYS[..]] {
+    for table in [&CORTEXM_BASE_REGS[..], &CORTEXM_SYS_REGS[..]] {
         let end = (offset + table.len()).min(regs.len());
         if offset >= end {
-            return;
+            return Ok(());
         }
-        write_reg_sequence(ap, table, &regs[offset..end]);
+        write_desc_sequence(ap, table, &regs[offset..end])?;
         offset = end;
     }
     if options & CORTEXM_TOPT_TRUSTZONE != 0 {
-        let end = (offset + REGNUM_CORTEX_M_TRUSTZONE.len()).min(regs.len());
+        let end = (offset + CORTEXM_TRUSTZONE_REGS.len()).min(regs.len());
         if offset < end {
-            write_reg_sequence(ap, &REGNUM_CORTEX_M_TRUSTZONE, &regs[offset..end]);
+            write_desc_sequence(ap, &CORTEXM_TRUSTZONE_REGS, &regs[offset..end])?;
             offset = end;
         }
     }
     if options & CORTEXM_TOPT_FLAVOUR_FLOAT != 0 {
-        let end = (offset + REGNUM_CORTEX_MF.len()).min(regs.len());
+        let end = (offset + CORTEXM_FPU_REGS.len()).min(regs.len());
         if offset < end {
-            write_reg_sequence(ap, &REGNUM_CORTEX_MF, &regs[offset..end]);
+            write_desc_sequence(ap, &CORTEXM_FPU_REGS, &regs[offset..end])?;
         }
     }
+    Ok(())
 }
 
-/// Read the whole register file into `dest` (C `cortexm_regs_read` hook).
-pub(crate) fn regs_read_hook(target: *mut Target, dest: *mut c_void) {
-    if dest.is_null() {
-        return;
-    }
+/// Read the whole register file into `dest` (`g` packet layout).
+pub(crate) fn regs_read(target: *mut Target, dest: &mut [u8]) -> Result<(), TargetError> {
     let count = reg_count(TargetView::new(target).options());
-    let regs = unsafe { core::slice::from_raw_parts_mut(dest.cast::<u32>(), count) };
-    regs_read_into(target, regs);
+    if dest.len() < count * core::mem::size_of::<u32>() {
+        return Err(TargetError::InternalError);
+    }
+    let mut regs = [0u32; CORTEXM_MAX_REG_COUNT];
+    regs_read_into(target, &mut regs[..count])?;
+    for (word, chunk) in regs[..count].iter().zip(dest.chunks_exact_mut(4)) {
+        chunk.copy_from_slice(&word.to_le_bytes());
+    }
+    Ok(())
 }
 
-/// Write the whole register file from `data` (C `cortexm_regs_write` hook).
-pub(crate) fn regs_write_hook(target: *mut Target, data: *const c_void) {
-    if data.is_null() {
-        return;
-    }
+/// Write the whole register file from `data` (`G` packet layout).
+pub(crate) fn regs_write(target: *mut Target, data: &[u8]) -> Result<(), TargetError> {
     let count = reg_count(TargetView::new(target).options());
-    let regs = unsafe { core::slice::from_raw_parts(data.cast::<u32>(), count) };
-    regs_write_from(target, regs);
+    if data.len() < count * core::mem::size_of::<u32>() {
+        return Err(TargetError::InternalError);
+    }
+    let mut regs = [0u32; CORTEXM_MAX_REG_COUNT];
+    for (word, chunk) in regs[..count].iter_mut().zip(data.chunks_exact(4)) {
+        *word = u32::from_le_bytes([chunk[0], chunk[1], chunk[2], chunk[3]]);
+    }
+    regs_write_from(target, &regs[..count])
 }
 
-/// GDB register number to DCRSR selector (C `dcrsr_regnum()`): -1 when the register is
-/// not part of the file. The `xpsr` gap is why register 25 is expected to be `xpsr`.
-fn dcrsr_regnum(target: *mut Target, gdb_reg: u32) -> i32 {
-    let mut reg = gdb_reg;
-    if reg >= CORTEXM_XPSR_NEW_REGNUM {
-        reg = reg + CORTEXM_XPSR_ORIGINAL_REGNUM - CORTEXM_XPSR_NEW_REGNUM;
+/// Resolve a [`RegId`] to a Cortex-M `DCRSR` selector for `options`, or `Err(TargetError::Unsupported)`.
+pub(crate) fn resolve_reg(options: u32, id: RegId) -> Result<u16, TargetError> {
+    let canonical = match id {
+        RegId::Arg(n) if n < 4 => RegId::Gpr(n),
+        RegId::Gpr(13) => RegId::Sp,
+        RegId::Gpr(14) => RegId::RetAddr,
+        RegId::Gpr(15) => RegId::Pc,
+        other => other,
+    };
+
+    if let Some(sel) = resolve_in_slice(&CORTEXM_BASE_REGS, canonical, 0)
+        .or_else(|| resolve_in_slice(&CORTEXM_SYS_REGS, canonical, 0))
+    {
+        return Ok(sel);
     }
 
-    for table in [&REGNUM_CORTEX_M_GP[..], &REGNUM_CORTEX_M_SP[..], &REGNUM_CORTEX_M_SYS[..]] {
-        if (reg as usize) < table.len() {
-            return i32::from(table[reg as usize]);
+    let has_tz = (options & CORTEXM_TOPT_TRUSTZONE) != 0;
+    if has_tz {
+        if let Some(sel) = resolve_in_slice(&CORTEXM_TRUSTZONE_REGS, canonical, 0) {
+            return Ok(sel);
         }
-        reg -= table.len() as u32;
     }
 
-    let options = TargetView::new(target).options();
-    if options & CORTEXM_TOPT_TRUSTZONE != 0 {
-        if (reg as usize) < REGNUM_CORTEX_M_TRUSTZONE.len() {
-            return i32::from(REGNUM_CORTEX_M_TRUSTZONE[reg as usize]);
-        }
-        reg -= REGNUM_CORTEX_M_TRUSTZONE.len() as u32;
-    }
-    if options & CORTEXM_TOPT_FLAVOUR_FLOAT != 0 {
-        if (reg as usize) < REGNUM_CORTEX_MF.len() {
-            return i32::from(REGNUM_CORTEX_MF[reg as usize]);
+    if (options & CORTEXM_TOPT_FLAVOUR_FLOAT) != 0 {
+        let fpu_gdb_base = 29 + if has_tz { CORTEXM_TRUSTZONE_REGS.len() as u32 } else { 0 };
+        if let Some(sel) = resolve_in_slice(&CORTEXM_FPU_REGS, canonical, fpu_gdb_base) {
+            return Ok(sel);
         }
     }
-    -1
+
+    Err(TargetError::Unsupported)
 }
 
-/// Read one GDB register (C `cortexm_reg_read` hook).
+/// Read one register by [`RegId`] (C `cortexm_reg_read` hook).
 pub(crate) fn reg_read(
     target: *mut Target,
-    reg: u32,
+    reg: RegId,
     data: *mut c_void,
     max: usize,
-) -> usize {
+) -> Result<usize, TargetError> {
     if data.is_null() || max < core::mem::size_of::<u32>() {
-        return 0;
+        return Err(TargetError::InternalError);
     }
-    let r = dcrsr_regnum(target, reg);
-    if r < 0 {
-        return 0;
-    }
+    let selector = resolve_reg(TargetView::new(target).options(), reg)?;
     let ap = ap_of(target);
+    debug_access_setup(ap).map_err(|_| TargetError::AccessFault)?;
+    let value = read_one_reg(ap, selector)?;
     unsafe {
-        let _ = debug_access_setup(ap);
-        let selector = r as u8;
-        let mut value = [0u32; 1];
-        read_reg_sequence(ap, &[selector], &mut value);
-        data.cast::<u32>().write_unaligned(value[0]);
+        data.cast::<u32>().write_unaligned(value);
     }
-    core::mem::size_of::<u32>()
+    Ok(core::mem::size_of::<u32>())
 }
 
-/// Write one GDB register (C `cortexm_reg_write` hook).
+/// Write one register by [`RegId`] (C `cortexm_reg_write` hook).
 pub(crate) fn reg_write(
     target: *mut Target,
-    reg: u32,
+    reg: RegId,
     data: *const c_void,
     max: usize,
-) -> usize {
+) -> Result<usize, TargetError> {
     if data.is_null() || max < core::mem::size_of::<u32>() {
-        return 0;
+        return Err(TargetError::InternalError);
     }
-    let r = dcrsr_regnum(target, reg);
-    if r < 0 {
-        return 0;
-    }
+    let selector = resolve_reg(TargetView::new(target).options(), reg)?;
     let ap = ap_of(target);
-    unsafe {
-        let _ = debug_access_setup(ap);
-        let selector = r as u8;
-        let value = data.cast::<u32>().read_unaligned();
-        write_reg_sequence(ap, &[selector], &[value]);
+    debug_access_setup(ap).map_err(|_| TargetError::AccessFault)?;
+    let value = unsafe { data.cast::<u32>().read_unaligned() };
+    write_one_reg(ap, selector, value)?;
+    Ok(core::mem::size_of::<u32>())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn xpsr_maps_to_selector_16_at_gdb_25_and_bulk_16() {
+        assert_eq!(CORTEXM_BASE_REGS[16].id, RegId::Status);
+        assert_eq!(resolve_reg(0, RegId::Status), Ok(0x10));
+        assert_eq!(resolve_reg(0, RegId::Gdb(25)), Ok(0x10));
     }
-    core::mem::size_of::<u32>()
+
+    #[test]
+    fn gdb_gap_16_through_24_is_unsupported() {
+        for reg in 16..=24 {
+            assert_eq!(resolve_reg(0, RegId::Gdb(reg)), Err(TargetError::Unsupported));
+        }
+    }
+
+    #[test]
+    fn absent_optional_features_return_unsupported() {
+        assert_eq!(resolve_reg(0, ArmRegId::Fpscr.into()), Err(TargetError::Unsupported));
+        assert_eq!(resolve_reg(0, RegId::Fpr(0)), Err(TargetError::Unsupported));
+        assert_eq!(resolve_reg(0, ArmRegId::MspNs.into()), Err(TargetError::Unsupported));
+        assert_eq!(
+            resolve_reg(0, crate::riscv::RiscvRegId::Csr(0x300).into()),
+            Err(TargetError::Unsupported)
+        );
+    }
+
+    #[test]
+    fn fpu_and_trustzone_gdb_offsets_compose() {
+        assert_eq!(resolve_reg(CORTEXM_TOPT_FLAVOUR_FLOAT, RegId::Gdb(29)), Ok(0x21));
+        assert_eq!(resolve_reg(CORTEXM_TOPT_FLAVOUR_FLOAT, RegId::Gdb(30)), Ok(0x40));
+        let both = CORTEXM_TOPT_TRUSTZONE | CORTEXM_TOPT_FLAVOUR_FLOAT;
+        assert_eq!(resolve_reg(both, ArmRegId::MspNs.into()), Ok(0x18));
+        assert_eq!(resolve_reg(both, RegId::Gdb(29)), Ok(0x18));
+        assert_eq!(resolve_reg(both, RegId::Gdb(39)), Ok(0x21));
+        assert_eq!(resolve_reg(both, RegId::Gdb(40)), Ok(0x40));
+    }
 }

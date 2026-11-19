@@ -12,7 +12,6 @@ use crate::freertos::freertos_symbols::{
     LAYOUT_CH32, LAYOUT_RV_STD, LAYOUT_RV_STD_FPU, get_symbols,
 };
 use crate::freertos::freertos_trait::freertos_switch_handler;
-use crate::riscv::{RV_CSR_GDB_OFFSET, RV_CSR_MSTATUS};
 
 use super::freertos_riscv_rv32_std::FreeRTOSSwitchHandlerRV32Std;
 use super::freertos_riscv_rv32_wch::FreeRTOSSwitchHandlerCH32;
@@ -87,12 +86,14 @@ impl rv32_gprs {
     /// Pushes the cached internal state (`gprs`, `mstatus`, `pc`) back into physical hardware.
     pub fn write_cur_registers(&self) -> bool {
         for i in 1..32 {
-            crate::bmp::bmp_write_register(i as u32, self.gprs[i]);
+            if crate::bmp::bmp_write_register(crate::target::RegId::Gpr(i as u8), self.gprs[i])
+                .is_err()
+            {
+                return false;
+            }
         }
-        // mstatus is CSR 0x300, which GDB numbers as RV_CSR_GDB_OFFSET + 0x300.
-        crate::bmp::bmp_write_register(RV_CSR_GDB_OFFSET + RV_CSR_MSTATUS as u32, self.mstatus);
-        crate::bmp::bmp_write_register(32, self.pc);
-        true
+        crate::bmp::bmp_write_register(crate::target::RegId::Status, self.mstatus).is_ok()
+            && crate::bmp::bmp_write_register(crate::target::RegId::Pc, self.pc).is_ok()
     }
 
     /// Reads the physical hardware state (`gprs`, `mstatus`, `pc`) and caches it internally.
@@ -106,12 +107,7 @@ impl rv32_gprs {
         self.sp = regs[2];
         self.pc = regs[32];
 
-        // mstatus is CSR 0x300, which GDB numbers as RV_CSR_GDB_OFFSET + 0x300.
-        if let Some(ms) = crate::bmp::bmp_read_register(RV_CSR_GDB_OFFSET + RV_CSR_MSTATUS as u32) {
-            self.mstatus = ms;
-        } else {
-            self.mstatus = 0;
-        }
+        self.mstatus = crate::bmp::bmp_read_register(crate::target::RegId::Status).unwrap_or(0);
         true
     }
 

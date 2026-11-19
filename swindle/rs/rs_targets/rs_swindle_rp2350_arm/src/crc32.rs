@@ -45,13 +45,13 @@
 
 use rs_swindle_rp2350_common::flashstub::{RP2350_CRC32_ARM_BIN, RP2350_CRC32_ARM_BIN_LEN};
 use rs_swindle_rp2350_common::registers::*;
-use rsbmp::target::{CortexMAccess, temporary_buffer};
+use rsbmp::target::{CortexMAccess, RegId, temporary_buffer};
 
 /// Below this the software CRC is cheaper than a stub round trip (C `RP2350_CRC_MIN_SIZE`).
 const MIN_SIZE: usize = 300;
 
 /// Register the stub leaves the checksum in.
-const RESULT_REG: u32 = 1;
+const RESULT_REG: RegId = RegId::Arg(1);
 
 /// Stack allocated within the saved SRAM window for the stub.
 const STUB_STACK_SIZE: usize = 64;

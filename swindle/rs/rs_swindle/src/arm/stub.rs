@@ -32,7 +32,8 @@
 //! completion through the `bkpt` instruction the stub traps on.
 
 use crate::stub_exit::{STUB_EXIT_OK, STUB_TIMEOUT_MS};
-use crate::target::{CortexMAccess, HaltReason};
+use crate::arm::ArmRegId;
+use crate::target::{CortexMAccess, HaltReason, RegId};
 
 #[cfg(not(feature = "hosted"))]
 use rust_esprit::delay_ms;
@@ -42,32 +43,6 @@ fn delay_ms(_a: u32) {
 }
 
 /// Index of `r0` in the Cortex-M register file (C `CORTEX_REG_R0`); the stub arguments
-/// follow in `r1..r3`.
-const CORTEX_REG_R0: usize = 0;
-/// Index of `sp` in the register file (C `CORTEX_REG_SP`).
-const CORTEX_REG_SP: usize = 13;
-/// Index of `pc` in the register file (C `CORTEX_REG_PC`).
-const CORTEX_REG_PC: usize = 15;
-/// Index of `xpsr` in the register file (C `CORTEX_REG_XPSR`).
-const CORTEX_REG_XPSR: usize = 16;
-/// Index of `msp` in the register file (C `CORTEX_REG_MSP`).
-const CORTEX_REG_MSP: usize = 17;
-/// Index of the packed `control`/`faultmask`/`basepri`/`primask` register (C `CORTEX_REG_SPECIAL`).
-const CORTEX_REG_SPECIAL: usize = 19;
-/// Indices for TrustZone banked stack and stack-limit registers in `REGNUM_CORTEX_M_TRUSTZONE`.
-/// In Cortex-M33 / ARMv8-M, hardware stack limits (MSPLIM/PSPLIM) must be cleared to 0
-/// when running stubs in scratch SRAM to prevent stack limit UsageFaults.
-const CORTEX_REG_MSP_NS: usize = 20;
-#[allow(dead_code)]
-const CORTEX_REG_PSP_NS: usize = 21;
-const CORTEX_REG_MSPLIM_NS: usize = 22;
-const CORTEX_REG_PSPLIM_NS: usize = 23;
-const CORTEX_REG_MSP_S: usize = 25;
-#[allow(dead_code)]
-const CORTEX_REG_PSP_S: usize = 26;
-const CORTEX_REG_MSPLIM_S: usize = 27;
-const CORTEX_REG_PSPLIM_S: usize = 28;
-
 /// `xPSR.T`: the stub is Thumb code, so the core must resume in Thumb state.
 const CORTEXM_XPSR_THUMB: u32 = 1 << 24;
 /// Value written to the special register before a stub runs. Kept verbatim from the C runner
@@ -81,11 +56,7 @@ const CORTEX_THUMB_BKPT: u16 = 0xbe00;
 /// Read the program counter (C `cortexm_pc_read()`): `DCRSR` selector `0x0f` through `DCRDR`,
 /// which is what a core register read of register 15 does.
 fn pc_read(cm: &CortexMAccess) -> Option<u32> {
-    let mut buf = [0u8; 4];
-    if !cm.reg_read(CORTEX_REG_PC as u32, &mut buf) {
-        return None;
-    }
-    Some(u32::from_le_bytes(buf))
+    reg_read_u32(cm, RegId::Pc)
 }
 
 /// Run the stub at `loadaddr` with `r0..r3` and report whether it succeeded.
@@ -113,7 +84,7 @@ pub fn run_stub_with_stack(
 
 /// Register a stub publishes a computed result in, unless the stub documents another one
 /// (`r1` in every stub Swindle ships, matching the C drivers' `target_reg_read(target, 1U, ...)`).
-pub const STUB_RESULT_REG: u32 = 1;
+pub const STUB_RESULT_REG: RegId = RegId::Arg(1);
 
 /// Run the stub at `loadaddr` with `r0..r3` and return the value it left in `result_reg`.
 ///
@@ -122,7 +93,7 @@ pub const STUB_RESULT_REG: u32 = 1;
 pub fn run_stub_result(
     cm: &CortexMAccess,
     loadaddr: u32,
-    result_reg: u32,
+    result_reg: RegId,
     r0: u32,
     r1: u32,
     r2: u32,
@@ -140,7 +111,7 @@ pub fn run_stub_with_stack_result(
     cm: &CortexMAccess,
     loadaddr: u32,
     stack: u32,
-    result_reg: u32,
+    result_reg: RegId,
     r0: u32,
     r1: u32,
     r2: u32,
@@ -153,11 +124,9 @@ pub fn run_stub_with_stack_result(
 }
 
 /// Read one register as a `u32` (`target_reg_read()`), `None` on a read error.
-fn reg_read_u32(cm: &CortexMAccess, reg: u32) -> Option<u32> {
+fn reg_read_u32(cm: &CortexMAccess, reg: RegId) -> Option<u32> {
     let mut buf = [0u8; 4];
-    if !cm.reg_read(reg, &mut buf) {
-        return None;
-    }
+    cm.reg_read(reg, &mut buf).ok()?;
     Some(u32::from_le_bytes(buf))
 }
 
@@ -196,12 +165,12 @@ fn report_stub_fault(cm: &CortexMAccess, what: &str, loadaddr: u32) {
     use crate::arm::cortexm_registers::{CORTEXM_BFAR, CORTEXM_CFSR, CORTEXM_HFSR, CORTEXM_MMFAR};
     let pc = pc_read(cm).unwrap_or(0);
     let (r0, r1, r2, r3) = (
-        reg_read_u32(cm, 0).unwrap_or(0),
-        reg_read_u32(cm, 1).unwrap_or(0),
-        reg_read_u32(cm, 2).unwrap_or(0),
-        reg_read_u32(cm, 3).unwrap_or(0),
+        reg_read_u32(cm, RegId::Arg(0)).unwrap_or(0),
+        reg_read_u32(cm, RegId::Arg(1)).unwrap_or(0),
+        reg_read_u32(cm, RegId::Arg(2)).unwrap_or(0),
+        reg_read_u32(cm, RegId::Arg(3)).unwrap_or(0),
     );
-    let lr = reg_read_u32(cm, 14).unwrap_or(0);
+    let lr = reg_read_u32(cm, RegId::RetAddr).unwrap_or(0);
     let cfsr = cm.read32(CORTEXM_CFSR);
     let hfsr = cm.read32(CORTEXM_HFSR);
     let bfar = cm.read32(CORTEXM_BFAR);
@@ -241,26 +210,28 @@ fn run_stub_ret_internal(
     }
 
     // Set argument registers r0..r3 directly
-    cm.reg_write(CORTEX_REG_R0 as u32, &r0.to_le_bytes());
-    cm.reg_write((CORTEX_REG_R0 + 1) as u32, &r1.to_le_bytes());
-    cm.reg_write((CORTEX_REG_R0 + 2) as u32, &r2.to_le_bytes());
-    cm.reg_write((CORTEX_REG_R0 + 3) as u32, &r3.to_le_bytes());
+    cm.reg_write(RegId::Arg(0), &r0.to_le_bytes()).ok()?;
+    cm.reg_write(RegId::Arg(1), &r1.to_le_bytes()).ok()?;
+    cm.reg_write(RegId::Arg(2), &r2.to_le_bytes()).ok()?;
+    cm.reg_write(RegId::Arg(3), &r3.to_le_bytes()).ok()?;
 
     if let Some(sp_val) = stack {
         if sp_val != 0 {
-            cm.reg_write(CORTEX_REG_SP as u32, &sp_val.to_le_bytes());
-            cm.reg_write(CORTEX_REG_MSP as u32, &sp_val.to_le_bytes());
-            cm.reg_write(CORTEX_REG_MSP_NS as u32, &sp_val.to_le_bytes());
-            cm.reg_write(CORTEX_REG_MSP_S as u32, &sp_val.to_le_bytes());
-            cm.reg_write(CORTEX_REG_MSPLIM_NS as u32, &0u32.to_le_bytes());
-            cm.reg_write(CORTEX_REG_MSPLIM_S as u32, &0u32.to_le_bytes());
-            cm.reg_write(CORTEX_REG_PSPLIM_NS as u32, &0u32.to_le_bytes());
-            cm.reg_write(CORTEX_REG_PSPLIM_S as u32, &0u32.to_le_bytes());
+            cm.reg_write(RegId::Sp, &sp_val.to_le_bytes()).ok()?;
+            cm.reg_write(ArmRegId::Msp, &sp_val.to_le_bytes()).ok()?;
+            if cm.has_trustzone() {
+                cm.reg_write(ArmRegId::MspNs, &sp_val.to_le_bytes()).ok()?;
+                cm.reg_write(ArmRegId::MspS, &sp_val.to_le_bytes()).ok()?;
+                cm.reg_write(ArmRegId::MsplimNs, &0u32.to_le_bytes()).ok()?;
+                cm.reg_write(ArmRegId::MsplimS, &0u32.to_le_bytes()).ok()?;
+                cm.reg_write(ArmRegId::PsplimNs, &0u32.to_le_bytes()).ok()?;
+                cm.reg_write(ArmRegId::PsplimS, &0u32.to_le_bytes()).ok()?;
+            }
         }
     }
-    cm.reg_write(CORTEX_REG_PC as u32, &loadaddr.to_le_bytes());
-    cm.reg_write(CORTEX_REG_XPSR as u32, &CORTEXM_XPSR_THUMB.to_le_bytes());
-    cm.reg_write(CORTEX_REG_SPECIAL as u32, &CORTEXM_STUB_SPECIAL.to_le_bytes());
+    cm.reg_write(RegId::Pc, &loadaddr.to_le_bytes()).ok()?;
+    cm.reg_write(RegId::Status, &CORTEXM_XPSR_THUMB.to_le_bytes()).ok()?;
+    cm.reg_write(ArmRegId::Special, &CORTEXM_STUB_SPECIAL.to_le_bytes()).ok()?;
 
     if cm.check_error() {
         return None;
@@ -308,8 +279,8 @@ fn run_stub_ret_internal(
 
     let imm = (instruction & 0xff) as u8;
     if imm != STUB_EXIT_OK {
-        let r0 = reg_read_u32(cm, 0).unwrap_or(0);
-        let lr = reg_read_u32(cm, 14).unwrap_or(0);
+        let r0 = reg_read_u32(cm, RegId::Arg(0)).unwrap_or(0);
+        let lr = reg_read_u32(cm, RegId::RetAddr).unwrap_or(0);
         crate::bmpwarning!(
             "stub bkpt imm != STUB_EXIT_OK! imm={} r0=0x{:x} lr=0x{:x}\n",
             imm as u32,

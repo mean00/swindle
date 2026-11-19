@@ -35,7 +35,7 @@ use super::cortexm::{RESET_TIMEOUT_MS, ap_of, priv_ref, with_priv};
 use super::cortexm_breakpoint::check_watch;
 use super::cortexm_memaccess::{mem_read, read16, read32, write32};
 use super::cortexm_registers::*;
-use super::cortexm_regs::{pc_read, pc_write, reg_write, regs_read_hook, regs_write_hook};
+use super::cortexm_regs::{pc_read, pc_write, reg_write, regs_read_into, regs_write_from};
 use crate::reset_pin;
 use crate::target::{HaltReason, Target, TargetView, delay_ms};
 
@@ -129,9 +129,10 @@ pub(crate) fn halt_resume(target: *mut Target, step: bool) {
 
     /* Stepping off a breakpoint instruction must not trap on it again. */
     if on_bkpt {
-        let pc = pc_read(target);
-        if read16(target, pc) & 0xff00 == 0xbe00 {
-            pc_write(target, pc.wrapping_add(2));
+        if let Ok(pc) = pc_read(target) {
+            if read16(target, pc) & 0xff00 == 0xbe00 {
+                let _ = pc_write(target, pc.wrapping_add(2));
+            }
         }
         let _ = with_priv(target, |priv_| priv_.on_bkpt = false);
     }
@@ -195,7 +196,7 @@ pub(crate) fn halt_poll(target: *mut Target) -> (HaltReason, u32) {
     let on_bkpt = dfsr & CORTEXM_DFSR_BKPT != 0;
     let _ = with_priv(target, |priv_| priv_.on_bkpt = on_bkpt);
     if on_bkpt {
-        let pc = pc_read(target);
+        let pc = pc_read(target).unwrap_or(0);
         let instruction = read16(target, pc);
         /* 0xbeab encodes the breakpoint instruction that marks a semihosting call. */
         if instruction == 0xbeab {
@@ -247,7 +248,9 @@ fn fault_unwind(target: *mut Target) -> bool {
     }
 
     let mut regs = [0u32; CORTEXM_MAX_REG_COUNT];
-    regs_read_hook(target, regs.as_mut_ptr().cast());
+    if regs_read_into(target, &mut regs).is_err() {
+        return false;
+    }
 
     /* The return code in LR says which stack the exception frame is on, and whether
      * the FPU context was stacked with it. */
@@ -303,8 +306,7 @@ fn fault_unwind(target: *mut Target) -> bool {
     );
 
     /* Write the pre-exception registers back to the core. */
-    regs_write_hook(target, regs.as_ptr().cast());
-    true
+    regs_write_from(target, &regs).is_ok()
 }
 
 /// Hand a semihosting call to the host and write the result back
@@ -312,9 +314,9 @@ fn fault_unwind(target: *mut Target) -> bool {
 fn hostio_request(target: *mut Target) -> bool {
     // Semihosting is unsupported; write -1 (failure) to r0 so firmware can continue.
     let result = -1i32;
-    reg_write(
+    let _ = reg_write(
         target,
-        0,
+        crate::target::RegId::Arg(0),
         (&raw const result).cast(),
         core::mem::size_of::<i32>(),
     );

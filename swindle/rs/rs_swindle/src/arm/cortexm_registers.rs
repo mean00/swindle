@@ -35,6 +35,8 @@
 //! banked debug-register indices, the CPUID masks and core part numbers of `cortex.h`, and
 //! the register-file transfer tables.
 
+use crate::target::{RegDesc, RegId, XmlRegKind};
+
 /* --- system control space and its registers --- */
 pub(crate) const CORTEXM_SCS_BASE: u32 = 0xe000_e000;
 pub(crate) const CORTEXM_ICSR: u32 = CORTEXM_SCS_BASE + 0xd04;
@@ -139,7 +141,6 @@ pub(crate) const CORTEXM_MAX_REG_COUNT: usize = 13 + 4 + 3 + 10 + 33;
 
 /// `xPSR` is exposed at GDB register 25 but selected as 16.
 pub(crate) const CORTEXM_XPSR_NEW_REGNUM: u32 = 25;
-pub(crate) const CORTEXM_XPSR_ORIGINAL_REGNUM: u32 = 16;
 
 /* --- cache type register (CTR) --- */
 pub(crate) const CORTEX_CTR_FORMAT_SHIFT: u32 = 29;
@@ -206,21 +207,121 @@ pub(crate) const CORTEX_SPECIAL_SPSEL: u32 = 0x0400_0000;
 /// FPU adds `fpscr` and `s0`-`s31`.
 pub(crate) const CORTEX_FLOAT_REG_COUNT: usize = 33;
 
-/* --- register file transfer tables: DCRSR selectors, in transfer order --- */
+/* --- single-source-of-truth register descriptor slices --- */
 
-/// Registers `r0`-`r12`, in DCRSR selector order (C `regnum_cortex_m_gp`).
-pub(crate) const REGNUM_CORTEX_M_GP: [u8; 13] = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12];
-/// `sp`, `lr`, `pc`, `xpsr` (C `regnum_cortex_m_sp`).
-pub(crate) const REGNUM_CORTEX_M_SP: [u8; 4] = [13, 14, 15, 16];
-/// `msp`, `psp`, `state` (C `regnum_cortex_m_sys`).
-pub(crate) const REGNUM_CORTEX_M_SYS: [u8; 3] = [0x11, 0x12, 0x14];
-/// The non-secure and secure stack pointers, limits and states (C
-/// `regnum_cortex_m_trustzone`).
-pub(crate) const REGNUM_CORTEX_M_TRUSTZONE: [u8; 10] =
-    [0x18, 0x19, 0x1e, 0x1f, 0x23, 0x1a, 0x1b, 0x1c, 0x1d, 0x22];
-/// `fpscr` and `s0`-`s31` (C `regnum_cortex_mf`).
-pub(crate) const REGNUM_CORTEX_MF: [u8; 33] = [
-    0x21, 0x40, 0x41, 0x42, 0x43, 0x44, 0x45, 0x46, 0x47, 0x48, 0x49, 0x4a, 0x4b, 0x4c, 0x4d, 0x4e,
-    0x4f, 0x50, 0x51, 0x52, 0x53, 0x54, 0x55, 0x56, 0x57, 0x58, 0x59, 0x5a, 0x5b, 0x5c, 0x5d, 0x5e,
-    0x5f,
+/// ARM Cortex-M architecture-specific register identifiers.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ArmRegId {
+    /// Main Stack Pointer (`DCRSR` `0x11`).
+    Msp,
+    /// Process Stack Pointer (`DCRSR` `0x12`).
+    Psp,
+    /// Packed `CONTROL`/`FAULTMASK`/`BASEPRI`/`PRIMASK` (`DCRSR` `0x14`).
+    Special,
+    /// TrustZone non-secure MSP (`DCRSR` `0x18`).
+    MspNs,
+    /// TrustZone non-secure PSP (`DCRSR` `0x19`).
+    PspNs,
+    /// TrustZone non-secure MSPLIM (`DCRSR` `0x1e`).
+    MsplimNs,
+    /// TrustZone non-secure PSPLIM (`DCRSR` `0x1f`).
+    PsplimNs,
+    /// TrustZone non-secure special/state (`DCRSR` `0x23`).
+    StateNs,
+    /// TrustZone secure MSP (`DCRSR` `0x1a`).
+    MspS,
+    /// TrustZone secure PSP (`DCRSR` `0x1b`).
+    PspS,
+    /// TrustZone secure MSPLIM (`DCRSR` `0x1c`).
+    MsplimS,
+    /// TrustZone secure PSPLIM (`DCRSR` `0x1d`).
+    PsplimS,
+    /// TrustZone secure special/state (`DCRSR` `0x22`).
+    StateS,
+    /// FPU status and control register (`DCRSR` `0x21`).
+    Fpscr,
+}
+
+impl From<ArmRegId> for RegId {
+    fn from(reg: ArmRegId) -> Self {
+        RegId::Arm(reg)
+    }
+}
+
+const fn cortexm_gpr_desc(n: u8, name: &'static str) -> RegDesc {
+    RegDesc {
+        id: RegId::Gpr(n),
+        gdb_regnum: n as u32,
+        hw_selector: n as u16,
+        xml_name: name,
+        xml_kind: XmlRegKind::Bits32,
+        in_g_packet: true,
+    }
+}
+
+/// Core ARM M-profile registers (`org.gnu.gdb.arm.m-profile`): `r0..r12`, `sp`, `lr`, `pc`, `xpsr`.
+pub(crate) const CORTEXM_BASE_REGS: [RegDesc; 17] = [
+    cortexm_gpr_desc(0, "r0"),
+    cortexm_gpr_desc(1, "r1"),
+    cortexm_gpr_desc(2, "r2"),
+    cortexm_gpr_desc(3, "r3"),
+    cortexm_gpr_desc(4, "r4"),
+    cortexm_gpr_desc(5, "r5"),
+    cortexm_gpr_desc(6, "r6"),
+    cortexm_gpr_desc(7, "r7"),
+    cortexm_gpr_desc(8, "r8"),
+    cortexm_gpr_desc(9, "r9"),
+    cortexm_gpr_desc(10, "r10"),
+    cortexm_gpr_desc(11, "r11"),
+    cortexm_gpr_desc(12, "r12"),
+    RegDesc { id: RegId::Sp, gdb_regnum: 13, hw_selector: 13, xml_name: "sp", xml_kind: XmlRegKind::DataPtr, in_g_packet: true },
+    RegDesc { id: RegId::RetAddr, gdb_regnum: 14, hw_selector: 14, xml_name: "lr", xml_kind: XmlRegKind::CodePtr, in_g_packet: true },
+    RegDesc { id: RegId::Pc, gdb_regnum: 15, hw_selector: 15, xml_name: "pc", xml_kind: XmlRegKind::CodePtr, in_g_packet: true },
+    RegDesc { id: RegId::Status, gdb_regnum: CORTEXM_XPSR_NEW_REGNUM, hw_selector: 16, xml_name: "xpsr", xml_kind: XmlRegKind::Bits32ExplicitRegnum, in_g_packet: true },
+];
+
+/// Cortex-M system registers (`org.gnu.gdb.arm.m-system`): `msp`, `psp`, `state`.
+pub(crate) const CORTEXM_SYS_REGS: [RegDesc; 3] = [
+    RegDesc { id: RegId::Arm(ArmRegId::Msp), gdb_regnum: 26, hw_selector: 0x11, xml_name: "msp", xml_kind: XmlRegKind::SaveRestoreNoDataPtr, in_g_packet: true },
+    RegDesc { id: RegId::Arm(ArmRegId::Psp), gdb_regnum: 27, hw_selector: 0x12, xml_name: "psp", xml_kind: XmlRegKind::SaveRestoreNoDataPtr, in_g_packet: true },
+    RegDesc { id: RegId::Arm(ArmRegId::Special), gdb_regnum: 28, hw_selector: 0x14, xml_name: "state", xml_kind: XmlRegKind::SaveRestoreNo, in_g_packet: true },
+];
+
+/// Cortex-M TrustZone registers (`org.gnu.gdb.arm.m-secext`).
+pub(crate) const CORTEXM_TRUSTZONE_REGS: [RegDesc; 10] = [
+    RegDesc { id: RegId::Arm(ArmRegId::MspNs), gdb_regnum: 29, hw_selector: 0x18, xml_name: "msp_ns", xml_kind: XmlRegKind::SaveRestoreNoDataPtr, in_g_packet: true },
+    RegDesc { id: RegId::Arm(ArmRegId::PspNs), gdb_regnum: 30, hw_selector: 0x19, xml_name: "psp_ns", xml_kind: XmlRegKind::SaveRestoreNoDataPtr, in_g_packet: true },
+    RegDesc { id: RegId::Arm(ArmRegId::MsplimNs), gdb_regnum: 31, hw_selector: 0x1e, xml_name: "msplim_ns", xml_kind: XmlRegKind::SaveRestoreNoDataPtr, in_g_packet: true },
+    RegDesc { id: RegId::Arm(ArmRegId::PsplimNs), gdb_regnum: 32, hw_selector: 0x1f, xml_name: "psplim_ns", xml_kind: XmlRegKind::SaveRestoreNoDataPtr, in_g_packet: true },
+    RegDesc { id: RegId::Arm(ArmRegId::StateNs), gdb_regnum: 33, hw_selector: 0x23, xml_name: "state_ns", xml_kind: XmlRegKind::SaveRestoreNo, in_g_packet: true },
+    RegDesc { id: RegId::Arm(ArmRegId::MspS), gdb_regnum: 34, hw_selector: 0x1a, xml_name: "msp_s", xml_kind: XmlRegKind::SaveRestoreNoDataPtr, in_g_packet: true },
+    RegDesc { id: RegId::Arm(ArmRegId::PspS), gdb_regnum: 35, hw_selector: 0x1b, xml_name: "psp_s", xml_kind: XmlRegKind::SaveRestoreNoDataPtr, in_g_packet: true },
+    RegDesc { id: RegId::Arm(ArmRegId::MsplimS), gdb_regnum: 36, hw_selector: 0x1c, xml_name: "msplim_s", xml_kind: XmlRegKind::SaveRestoreNoDataPtr, in_g_packet: true },
+    RegDesc { id: RegId::Arm(ArmRegId::PsplimS), gdb_regnum: 37, hw_selector: 0x1d, xml_name: "psplim_s", xml_kind: XmlRegKind::SaveRestoreNoDataPtr, in_g_packet: true },
+    RegDesc { id: RegId::Arm(ArmRegId::StateS), gdb_regnum: 38, hw_selector: 0x22, xml_name: "state_s", xml_kind: XmlRegKind::SaveRestoreNo, in_g_packet: true },
+];
+
+const fn cortexm_fpr_desc(n: u8) -> RegDesc {
+    RegDesc {
+        id: RegId::Fpr(n),
+        gdb_regnum: 1 + n as u32,
+        hw_selector: 0x40 + n as u16,
+        xml_name: "",
+        xml_kind: XmlRegKind::OmitFromXml,
+        in_g_packet: true,
+    }
+}
+
+/// Cortex-M FPU registers (`fpscr` + `s0..s31`). `gdb_regnum` is relative to the FPU block base
+/// (`29` without TrustZone, `39` with TrustZone).
+pub(crate) const CORTEXM_FPU_REGS: [RegDesc; 33] = [
+    RegDesc { id: RegId::Arm(ArmRegId::Fpscr), gdb_regnum: 0, hw_selector: 0x21, xml_name: "fpscr", xml_kind: XmlRegKind::Bits32, in_g_packet: true },
+    cortexm_fpr_desc(0), cortexm_fpr_desc(1), cortexm_fpr_desc(2), cortexm_fpr_desc(3),
+    cortexm_fpr_desc(4), cortexm_fpr_desc(5), cortexm_fpr_desc(6), cortexm_fpr_desc(7),
+    cortexm_fpr_desc(8), cortexm_fpr_desc(9), cortexm_fpr_desc(10), cortexm_fpr_desc(11),
+    cortexm_fpr_desc(12), cortexm_fpr_desc(13), cortexm_fpr_desc(14), cortexm_fpr_desc(15),
+    cortexm_fpr_desc(16), cortexm_fpr_desc(17), cortexm_fpr_desc(18), cortexm_fpr_desc(19),
+    cortexm_fpr_desc(20), cortexm_fpr_desc(21), cortexm_fpr_desc(22), cortexm_fpr_desc(23),
+    cortexm_fpr_desc(24), cortexm_fpr_desc(25), cortexm_fpr_desc(26), cortexm_fpr_desc(27),
+    cortexm_fpr_desc(28), cortexm_fpr_desc(29), cortexm_fpr_desc(30), cortexm_fpr_desc(31),
 ];

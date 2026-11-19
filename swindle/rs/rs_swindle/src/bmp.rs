@@ -92,18 +92,14 @@ impl AttachedTarget {
 
     /// Read a target register.
     #[inline(always)]
-    pub fn read_register(&self, reg: u32) -> Result<u32, BmpError> {
-        bmp_read_register(reg).ok_or(BmpError::BusFault)
+    pub fn read_register(&self, reg: crate::target::RegId) -> Result<u32, BmpError> {
+        bmp_read_register(reg).map_err(|_| BmpError::BusFault)
     }
 
     /// Write a target register.
     #[inline(always)]
-    pub fn write_register(&self, reg: u32, value: u32) -> Result<(), BmpError> {
-        if bmp_write_register(reg, value) {
-            Ok(())
-        } else {
-            Err(BmpError::BusFault)
-        }
+    pub fn write_register(&self, reg: crate::target::RegId, value: u32) -> Result<(), BmpError> {
+        bmp_write_register(reg, value).map_err(|_| BmpError::BusFault)
     }
 }
 
@@ -291,27 +287,22 @@ pub fn bmp_attach(target: u32) -> bool {
 }
 
 /// Write a single target register.
-pub fn bmp_write_register(reg: u32, value: u32) -> bool {
-    if let Some(driver) = target_adapter::current_driver() {
-        let bytes = value.to_le_bytes();
-        driver.reg_write(reg, &bytes).is_ok()
-    } else {
-        false
-    }
+pub fn bmp_write_register(
+    reg: crate::target::RegId,
+    value: u32,
+) -> Result<(), crate::target::TargetError> {
+    let driver = target_adapter::current_driver().ok_or(crate::target::TargetError::NotAttached)?;
+    let bytes = value.to_le_bytes();
+    driver.reg_write(reg, &bytes)?;
+    Ok(())
 }
 
 /// Read a single target register.
-pub fn bmp_read_register(reg: u32) -> Option<u32> {
-    if let Some(driver) = target_adapter::current_driver() {
-        let mut buf = [0u8; 4];
-        if driver.reg_read(reg, &mut buf).is_ok() {
-            Some(u32::from_le_bytes(buf))
-        } else {
-            None
-        }
-    } else {
-        None
-    }
+pub fn bmp_read_register(reg: crate::target::RegId) -> Result<u32, crate::target::TargetError> {
+    let driver = target_adapter::current_driver().ok_or(crate::target::TargetError::NotAttached)?;
+    let mut buf = [0u8; 4];
+    driver.reg_read(reg, &mut buf)?;
+    Ok(u32::from_le_bytes(buf))
 }
 
 /// Erase a region of target flash memory.
