@@ -6,12 +6,12 @@
 //! ([`cortexm_probe_chain`]).
 //!
 //! This is also the only code that names the concrete Rust driver crates: a ported family is
-//! a local probe function that runs `rsbmp::arm::driver_registry::probe` on its driver, and the
+//! a local probe function that runs `rsbmp::arch::arm::driver_registry::probe` on its driver, and the
 //! family handle it installs through lives here too. A handle is zero-sized — the driver
 //! instance of the family that probed goes into the one shared `DRIVER_STORAGE` cell, tagged
 //! with the family name, so a family that never probes costs no RAM. Everything after a probe —
 //! turning the driver into the C `target_s`, the flash/attach/CRC callbacks and the one active
-//! driver — is architecture code in `rsbmp::arm::driver_registry`, next to the
+//! driver — is architecture code in `rsbmp::arch::arm::driver_registry`, next to the
 //! `RustArmTargetDriver` trait (the driver crates depend on `rsbmp`, so naming them from there
 //! would be a cycle).
 //!
@@ -26,7 +26,7 @@
 #![allow(unsafe_op_in_unsafe_fn)]
 
 use core::ffi::c_void;
-use rsbmp::arm::driver_registry::probe as arm_probe;
+use rsbmp::arch::arm::driver_registry::probe as arm_probe;
 use rsbmp::target::{DriverSlot, DriverTag, Target, TargetView, jep106, target_check_error};
 
 // Fallback stubs when a Rust driver feature is disabled.
@@ -67,7 +67,7 @@ type ProbeFn = unsafe fn(target: *mut Target) -> bool;
 // ---------------------------------------------------------------------------
 
 // One handle per driver family: a probe installs at most one driver and the dispatcher
-// (`rsbmp::arm::driver_registry`) keeps the pointer to whichever installed last. The handles
+// (`rsbmp::arch::arm::driver_registry`) keeps the pointer to whichever installed last. The handles
 // are zero-sized — the drivers themselves share the one `DRIVER_STORAGE` cell, which is why a
 // firmware that can probe seven families pays for one driver, not seven.
 #[cfg(feature = "rust_stm32f1")]

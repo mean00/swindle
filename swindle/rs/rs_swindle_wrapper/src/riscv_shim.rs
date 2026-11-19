@@ -6,7 +6,7 @@
 //! that probed goes into the one shared `DRIVER_STORAGE` cell, tagged with the family name, so
 //! a family that never probes costs no RAM. Everything after a probe — turning the driver into
 //! the C `target_s`, the flash/software-breakpoint/CRC callbacks and the one active driver — is
-//! architecture code in `rsbmp::riscv::driver_registry`, next to the `RustRiscvTargetDriver`
+//! architecture code in `rsbmp::arch::riscv::driver_registry`, next to the `RustRiscvTargetDriver`
 //! trait (the driver crates depend on `rsbmp`, so naming them from there would be a cycle).
 //!
 //! The driver crates are always built, so unlike [`crate::arm_probe_chain`] this module is not
@@ -17,7 +17,7 @@
 
 use rs_swindle_ch32v00x::Ch32v00xDriver;
 use rs_swindle_ch32v123xx::Ch32v123xxDriver;
-use rsbmp::riscv::driver_registry::probe as riscv_probe;
+use rsbmp::arch::riscv::driver_registry::probe as riscv_probe;
 use rsbmp::target::{DriverSlot, DriverTag, Target, TargetView, jep106};
 
 /// Storage handle for the CH32V00x/CH32V006 driver (probed first for a WCH part).
@@ -69,7 +69,7 @@ unsafe fn rp2350_probe(target: *mut Target) -> bool {
 /// family the designer code points at is therefore tried first — WCH parts must not be fed to
 /// the RP2350 probe and vice versa — and the other one is the fallback for a core behind a
 /// designer code that is not known here. The dispatcher
-/// (`rsbmp::riscv::driver_registry`) keeps whichever driver recognized the target.
+/// (`rsbmp::arch::riscv::driver_registry`) keeps whichever driver recognized the target.
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn riscv_rust_target_probe(target: *mut Target) -> bool {
     if TargetView::new(target).designer_code() == jep106::RASPBERRY {
