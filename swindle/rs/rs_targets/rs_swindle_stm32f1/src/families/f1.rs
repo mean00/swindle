@@ -61,7 +61,7 @@ pub struct F1Info {
 /// The `mon` callbacks get no driver handle (the C trampoline passes only the packet text),
 /// so they resolve the live driver in the ARM dispatcher and read its own `info`.
 pub fn active_info() -> Option<F1Info> {
-    rsbmp::arm::driver_registry::active_arm_driver_as::<F1Driver>().map(|driver| driver.info)
+    rsbmp::arch::arm::driver_registry::active_arm_driver_as::<F1Driver>().map(|driver| driver.info)
 }
 
 /// The driver instance for one probed part.

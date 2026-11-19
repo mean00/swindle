@@ -50,7 +50,7 @@
 
 use core::cell::{Cell, RefCell};
 
-use rsbmp::riscv::RiscvHart;
+use rsbmp::arch::riscv::RiscvHart;
 use rsbmp::target::CortexMAccess;
 
 /// What a flash controller needs from the target it is driving.

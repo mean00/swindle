@@ -29,7 +29,7 @@
 use super::flashstub::*;
 use super::registers::*;
 use rsbmp::flash::{FlashOperation, StubCaps, StubState};
-use rsbmp::riscv::{HwTriggerSupport, HwTriggers, RiscvHart};
+use rsbmp::arch::riscv::{HwTriggerSupport, HwTriggers, RiscvHart};
 use rsbmp::target::{FlashDesc, MemoryMap, PartDescriptor, RustRiscvTargetDriver};
 
 /// How long the page-write stub is given to report back, in milliseconds.
@@ -360,7 +360,7 @@ impl Ch32v00xDriver {
                 Some(STUB_RUN_TIMEOUT_MS),
                 // `mon stub_hold` replaces the per-page number for a silicon sweep; the
                 // scaling with the pages in the block stays the same either way.
-                rsbmp::riscv::stub::stub_hold_override_ms()
+                rsbmp::arch::riscv::stub::stub_hold_override_ms()
                     .unwrap_or_else(|| stub_hold_per_page(self.info.family))
                     * (chunk as u32 / page_size),
             );
@@ -375,7 +375,7 @@ impl Ch32v00xDriver {
                 // Not programmed: write the block through the register path instead.
                 // The range is erased first - flash only clears bits, so a
                 // half-programmed page cannot be fixed by programming it again.
-                rsbmp::riscv::stub::stub_stat_repair();
+                rsbmp::arch::riscv::stub::stub_stat_repair();
                 if !self.erase(hart, curr_addr, chunk) {
                     return false;
                 }

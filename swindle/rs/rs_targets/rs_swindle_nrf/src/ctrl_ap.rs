@@ -28,8 +28,8 @@
 
 use core::ffi::c_void;
 use crate::registers::*;
-use rsbmp::arm::c_seam;
-use rsbmp::arm::cortex::AccessPort;
+use rsbmp::arch::arm::c_seam;
+use rsbmp::arch::arm::cortex::AccessPort;
 use rsbmp::target::{Target, TargetView, target_new};
 
 unsafe fn release_ap(ap: *mut c_void) {

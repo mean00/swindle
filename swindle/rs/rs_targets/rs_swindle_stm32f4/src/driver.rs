@@ -86,7 +86,7 @@ pub struct F4Info {
 
 /// State of the part the driver is attached to, or `None` when another driver is.
 pub fn active_info() -> Option<F4Info> {
-    rsbmp::arm::driver_registry::active_arm_driver_as::<F4Driver>().map(|driver| F4Info {
+    rsbmp::arch::arm::driver_registry::active_arm_driver_as::<F4Driver>().map(|driver| F4Info {
         part_id: driver.part.id,
         psize: driver.psize,
     })
@@ -95,7 +95,7 @@ pub fn active_info() -> Option<F4Info> {
 /// Change the program step width (`mon psize`).
 pub fn set_psize(psize: u8) {
     if let Some(driver) =
-        unsafe { rsbmp::arm::driver_registry::active_arm_driver_as_mut::<F4Driver>() }
+        unsafe { rsbmp::arch::arm::driver_registry::active_arm_driver_as_mut::<F4Driver>() }
     {
         driver.psize = psize;
     }

@@ -42,7 +42,7 @@
 //! [`rs_swindle_rp2350_common::flash`].
 //!
 //! The Cortex-M33 half of the chip. The Hazard3 RISC-V cores carry the same part numbers and
-//! answer the same probe test, but they are driven through `rsbmp::riscv` and have their own
+//! answer the same probe test, but they are driven through `rsbmp::arch::riscv` and have their own
 //! driver crate (`rs_swindle_rp2350_riscv`): this one is what the probe list of `cortexm.c` reaches.
 
 use rs_swindle_rp2350_common::flash::{self, QmiEngine};

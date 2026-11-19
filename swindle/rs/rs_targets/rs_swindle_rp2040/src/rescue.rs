@@ -54,8 +54,8 @@
 
 use core::ffi::c_void;
 
-use rsbmp::arm::c_seam;
-use rsbmp::arm::cortex::AccessPort;
+use rsbmp::arch::arm::c_seam;
+use rsbmp::arch::arm::cortex::AccessPort;
 use rsbmp::target::{Target, TargetView, delay_ms, target_new};
 
 /// `ADIV5_DP_CTRLSTAT`: the DP control/status register.

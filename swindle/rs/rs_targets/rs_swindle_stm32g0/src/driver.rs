@@ -34,7 +34,7 @@ use rsbmp::target::{
 /// (the C trampoline passes only the packet text), so they resolve the live driver in the ARM
 /// dispatcher. `false` when another driver is attached.
 pub fn irreversible_enabled() -> bool {
-    rsbmp::arm::driver_registry::active_arm_driver_as::<G0Driver>()
+    rsbmp::arch::arm::driver_registry::active_arm_driver_as::<G0Driver>()
         .is_some_and(|driver| driver.irreversible_enabled)
 }
 
@@ -43,7 +43,7 @@ pub fn set_irreversible_enabled(enabled: bool) {
     // SAFETY: a `mon` command runs outside the driver's own `&mut self` hooks, so the borrow
     // does not alias one (see `active_arm_driver_as_mut`).
     if let Some(driver) =
-        unsafe { rsbmp::arm::driver_registry::active_arm_driver_as_mut::<G0Driver>() }
+        unsafe { rsbmp::arch::arm::driver_registry::active_arm_driver_as_mut::<G0Driver>() }
     {
         driver.irreversible_enabled = enabled;
     }
@@ -51,7 +51,7 @@ pub fn set_irreversible_enabled(enabled: bool) {
 
 /// Part the driver is attached to, or `None` when another driver is.
 pub fn active_part() -> Option<&'static Part> {
-    rsbmp::arm::driver_registry::active_arm_driver_as::<G0Driver>().map(|driver| driver.part)
+    rsbmp::arch::arm::driver_registry::active_arm_driver_as::<G0Driver>().map(|driver| driver.part)
 }
 
 /// The driver instance for one probed part.

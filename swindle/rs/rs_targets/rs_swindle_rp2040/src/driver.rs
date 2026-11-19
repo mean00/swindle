@@ -90,7 +90,7 @@ pub struct Rp2040Target {
 /// so they resolve the live driver in the ARM dispatcher and project the two probe results
 /// they need out of it. Nothing is stored here between commands.
 pub fn active_target() -> Option<Rp2040Target> {
-    rsbmp::arm::driver_registry::active_arm_driver_as::<Rp2040Driver>()
+    rsbmp::arch::arm::driver_registry::active_arm_driver_as::<Rp2040Driver>()
         .map(Rp2040Driver::target)
 }
 

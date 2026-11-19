@@ -48,7 +48,7 @@
 use rs_swindle_rp2350_common::flashstub::{RP2350_CRC32_RISCV_BIN, RP2350_CRC32_RISCV_BIN_LEN};
 use rs_swindle_rp2350_common::registers::*;
 use rs_swindle_rp_common::access::{FlashAccess, HartAccess};
-use rsbmp::riscv::RiscvHart;
+use rsbmp::arch::riscv::RiscvHart;
 use rsbmp::target::temporary_buffer;
 
 /// Below this the software CRC is cheaper than a stub round trip (C `RP2350_CRC_MIN_SIZE`).

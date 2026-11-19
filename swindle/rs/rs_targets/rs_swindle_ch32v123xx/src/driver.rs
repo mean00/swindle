@@ -31,7 +31,7 @@ use super::mon_commands;
 use super::registers::*;
 use rsbmp::commands::CommandTree;
 use rsbmp::flash::{FlashOperation, StubCaps, StubState};
-use rsbmp::riscv::{HwTriggerSupport, HwTriggers, RiscvHart};
+use rsbmp::arch::riscv::{HwTriggerSupport, HwTriggers, RiscvHart};
 use rsbmp::target::{FlashDesc, MemoryMap, PartDescriptor, RustRiscvTargetDriver};
 
 /// Ranges shorter than this are cheaper to CRC in software than to hand to a stub (one

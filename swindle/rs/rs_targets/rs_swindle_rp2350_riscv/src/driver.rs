@@ -53,7 +53,7 @@ use rs_swindle_rp2350_common::registers::*;
 use rs_swindle_rp_common::access::HartAccess;
 use rs_swindle_rp_common::spi::SpiFlash;
 use rsbmp::flash::{FlashOperation, StubCaps, StubState};
-use rsbmp::riscv::{HwTriggerSupport, HwTriggers, RiscvHart};
+use rsbmp::arch::riscv::{HwTriggerSupport, HwTriggers, RiscvHart};
 use rsbmp::target::{MemoryMap, PartDescriptor, RustRiscvTargetDriver};
 
 /// Driver name as the C `target_s` carries it.
