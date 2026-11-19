@@ -46,8 +46,6 @@
 //!
 //! This is the RISC-V sibling of `crate::arm::driver_registry`.
 
-#![allow(unsafe_op_in_unsafe_fn)]
-
 use crate::riscv::{RiscvHart, get_riscv_hart};
 use crate::target::{
     ActiveDriverSlot, DriverSlot, DriverTag, RustRiscvTargetDriver, Target, install_part,
@@ -121,8 +119,11 @@ where
     };
     match probe(hart) {
         Some(driver) => {
-            let (tag, driver) = slot.install(tag, driver);
-            attach(target, tag, driver)
+            // SAFETY: `target` is valid and `driver` lives in the static `DriverSlot`.
+            unsafe {
+                let (tag, driver) = slot.install(tag, driver);
+                attach(target, tag, driver)
+            }
         }
         None => false,
     }
@@ -140,7 +141,10 @@ pub unsafe fn attach(target: *mut Target, tag: DriverTag, driver: ActiveRiscvDri
     if target.is_null() {
         return false;
     }
-    install_part(target, &*driver);
-    ACTIVE_DRIVER.set(tag, driver);
+    // SAFETY: `target` and `driver` are valid per caller contract.
+    unsafe {
+        install_part(target, &*driver);
+        ACTIVE_DRIVER.set(tag, driver);
+    }
     true
 }

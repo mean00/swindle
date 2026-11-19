@@ -34,8 +34,6 @@
 //!
 //! This is the ARM sibling of `crate::riscv::driver_registry`.
 
-#![allow(unsafe_op_in_unsafe_fn)]
-
 use crate::target::{
     ActiveDriverSlot, CortexMAccess, DriverSlot, DriverTag, RustArmTargetDriver, Target,
     TargetView, install_part,
@@ -122,8 +120,11 @@ where
     let mut cm = CortexMAccess::new(target);
     match probe(&mut cm) {
         Some(driver) => {
-            let (tag, driver) = slot.install(tag, driver);
-            attach(target, tag, driver)
+            // SAFETY: `target` is non-null and `driver` lives in the static `DriverSlot`.
+            unsafe {
+                let (tag, driver) = slot.install(tag, driver);
+                attach(target, tag, driver)
+            }
         }
         None => false,
     }
@@ -141,7 +142,10 @@ pub unsafe fn attach(target: *mut Target, tag: DriverTag, driver: ActiveArmDrive
     if target.is_null() {
         return false;
     }
-    install_part(target, &*driver);
-    ACTIVE_DRIVER.set(tag, driver);
+    // SAFETY: `target` and `driver` are valid per caller contract.
+    unsafe {
+        install_part(target, &*driver);
+        ACTIVE_DRIVER.set(tag, driver);
+    }
     true
 }

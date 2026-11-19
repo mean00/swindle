@@ -649,7 +649,7 @@ impl Ch32v123xxDriver {
         self.wait_not_busy(hart);
 
         for chunk in data.chunks_exact(4) {
-            let val32 = u32::from_le_bytes(chunk.try_into().unwrap());
+            let val32 = u32::from_le_bytes([chunk[0], chunk[1], chunk[2], chunk[3]]);
             let _ = hart.mem_write32(curr_addr, val32);
             curr_addr += 4;
             self.wait_not_wr_busy_chapter32(hart);

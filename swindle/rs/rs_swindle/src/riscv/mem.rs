@@ -322,13 +322,16 @@ impl RiscvMem {
             let sbcs = RV_SBCS_SBACCESS_32 | RV_SBCS_SBAUTOINCREMENT;
             dmi.write(RV_DM_SBCS, sbcs).map_err(|_| TargetError::AccessFault)?;
             dmi.write(RV_DM_SBADDRESS0, addr).map_err(|_| TargetError::AccessFault)?;
-            while src.len() >= 4 && (addr & 3) == 0 {
-                let val = u32::from_le_bytes(src[..4].try_into().unwrap());
+            while let Some((&[b0, b1, b2, b3], rest)) = src.split_first_chunk::<4>() {
+                if (addr & 3) != 0 {
+                    break;
+                }
+                let val = u32::from_le_bytes([b0, b1, b2, b3]);
                 dmi.write(RV_DM_SBDATA0, val).map_err(|_| TargetError::AccessFault)?;
                 Self::wait_sysbus_idle(dmi).map_err(|_| TargetError::AccessFault)?;
 
                 addr += 4;
-                src = &src[4..];
+                src = rest;
             }
         }
 
@@ -337,13 +340,16 @@ impl RiscvMem {
             let sbcs = RV_SBCS_SBACCESS_16 | RV_SBCS_SBAUTOINCREMENT;
             dmi.write(RV_DM_SBCS, sbcs).map_err(|_| TargetError::AccessFault)?;
             dmi.write(RV_DM_SBADDRESS0, addr).map_err(|_| TargetError::AccessFault)?;
-            while src.len() >= 2 && (addr & 1) == 0 {
-                let val = u16::from_le_bytes(src[..2].try_into().unwrap()) as u32;
+            while let Some((&[b0, b1], rest)) = src.split_first_chunk::<2>() {
+                if (addr & 1) != 0 {
+                    break;
+                }
+                let val = u16::from_le_bytes([b0, b1]) as u32;
                 dmi.write(RV_DM_SBDATA0, val).map_err(|_| TargetError::AccessFault)?;
                 Self::wait_sysbus_idle(dmi).map_err(|_| TargetError::AccessFault)?;
 
                 addr += 2;
-                src = &src[2..];
+                src = rest;
             }
         }
 
@@ -420,24 +426,30 @@ impl RiscvMem {
         if src.len() >= 4 && (addr & 3) == 0 {
             dmi.write(RV_DM_DATA1, addr).map_err(|_| TargetError::AccessFault)?;
             let cmd = (2 << 24) | (1 << 16) | (2 << 20) | (1 << 19); // write, 32-bit, postincrement
-            while src.len() >= 4 && (addr & 3) == 0 {
-                let val = u32::from_le_bytes(src[..4].try_into().unwrap());
+            while let Some((&[b0, b1, b2, b3], rest)) = src.split_first_chunk::<4>() {
+                if (addr & 3) != 0 {
+                    break;
+                }
+                let val = u32::from_le_bytes([b0, b1, b2, b3]);
                 dmi.write(RV_DM_DATA0, val).map_err(|_| TargetError::AccessFault)?;
                 exec_command(dmi, cmd).map_err(|_| TargetError::AccessFault)?;
                 addr += 4;
-                src = &src[4..];
+                src = rest;
             }
         }
 
         if src.len() >= 2 && (addr & 1) == 0 {
             dmi.write(RV_DM_DATA1, addr).map_err(|_| TargetError::AccessFault)?;
             let cmd = (2 << 24) | (1 << 16) | (1 << 20) | (1 << 19); // write, 16-bit, postincrement
-            while src.len() >= 2 && (addr & 1) == 0 {
-                let val = u16::from_le_bytes(src[..2].try_into().unwrap()) as u32;
+            while let Some((&[b0, b1], rest)) = src.split_first_chunk::<2>() {
+                if (addr & 1) != 0 {
+                    break;
+                }
+                let val = u16::from_le_bytes([b0, b1]) as u32;
                 dmi.write(RV_DM_DATA0, val).map_err(|_| TargetError::AccessFault)?;
                 exec_command(dmi, cmd).map_err(|_| TargetError::AccessFault)?;
                 addr += 2;
-                src = &src[2..];
+                src = rest;
             }
         }
 
@@ -650,8 +662,8 @@ impl RiscvMem {
             }
 
             let cmd = make_reg_access_cmd(Self::gpr_reg(RV_REG_A1), true, true, true);
-            for i in 0..words {
-                let word = u32::from_le_bytes(src[i * 4..(i + 1) * 4].try_into().unwrap());
+            for chunk in src[..fast_len].chunks_exact(4) {
+                let word = u32::from_le_bytes([chunk[0], chunk[1], chunk[2], chunk[3]]);
                 if dmi.write(RV_DM_DATA0, word).is_err() || exec_command(dmi, cmd).is_err() {
                     Self::progbuf_restore_state(dmi, saved);
                     return Err(TargetError::AccessFault);
@@ -770,15 +782,18 @@ impl RiscvMem {
         }
 
         dmi.write(RV_DM_DATA1, addr).map_err(|_| TargetError::AccessFault)?;
-        let first_val = u32::from_le_bytes(src[..4].try_into().unwrap());
+        let (&[b0, b1, b2, b3], rest) = src
+            .split_first_chunk::<4>()
+            .ok_or(TargetError::AccessFault)?;
+        let first_val = u32::from_le_bytes([b0, b1, b2, b3]);
         dmi.write(RV_DM_DATA0, first_val).map_err(|_| TargetError::AccessFault)?;
 
         let cmd = (2 << 24) | (1 << 16) | (2 << 20) | (1 << 19); // write, 32-bit, postincrement
         exec_command(dmi, cmd).map_err(|_| TargetError::AccessFault)?;
 
         dmi.write(RV_DM_ABSTRACTAUTO, 1).map_err(|_| TargetError::AccessFault)?;
-        for i in 1..word_count {
-            let val = u32::from_le_bytes(src[i * 4..(i + 1) * 4].try_into().unwrap());
+        for chunk in rest[..(word_count - 1) * 4].chunks_exact(4) {
+            let val = u32::from_le_bytes([chunk[0], chunk[1], chunk[2], chunk[3]]);
             if dmi.write(RV_DM_DATA0, val).is_err() {
                 let _ = dmi.write(RV_DM_ABSTRACTAUTO, 0);
                 return Err(TargetError::AccessFault);

@@ -362,7 +362,7 @@ impl RiscvHart {
             return Err(TargetError::InternalError);
         }
         let regno = Self::resolve_reg(self.isa, reg)?;
-        let val = u32::from_le_bytes(data[..4].try_into().unwrap());
+        let val = u32::from_le_bytes([data[0], data[1], data[2], data[3]]);
         self.csr_write(regno, val).map_err(|_| TargetError::AccessFault)?;
         Ok(4)
     }
@@ -397,10 +397,17 @@ impl RiscvHart {
 
         // Skip x0 (zero), which is hardwired to 0 in RISC-V
         for i in 1..count {
-            let val = u32::from_le_bytes(data[i * 4..(i + 1) * 4].try_into().unwrap());
+            let base = i * 4;
+            let val = u32::from_le_bytes([data[base], data[base + 1], data[base + 2], data[base + 3]]);
             self.gpr_write(i as u8, val).map_err(|_| TargetError::AccessFault)?;
         }
-        let pc = u32::from_le_bytes(data[count * 4..(count + 1) * 4].try_into().unwrap());
+        let pc_base = count * 4;
+        let pc = u32::from_le_bytes([
+            data[pc_base],
+            data[pc_base + 1],
+            data[pc_base + 2],
+            data[pc_base + 3],
+        ]);
         self.pc_write(pc).map_err(|_| TargetError::AccessFault)?;
 
         Ok(())
