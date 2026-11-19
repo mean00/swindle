@@ -1,7 +1,5 @@
 //! Flash backend dispatch and execution engine for target flash programming.
 
-#![allow(unsafe_op_in_unsafe_fn)]
-
 use super::driver::{FlashDriver, FlashError, FlashOperation};
 use super::geometry::FlashGeometry;
 use super::manager::{FlashManager, FlashRegion};
@@ -34,51 +32,53 @@ struct FlashOps {
 }
 
 fn arm_prepare(t: *mut Target, op: FlashOperation) -> bool {
-    crate::arm::driver_registry::active_driver_for(t)
+    crate::arch::arm::driver_registry::active_driver_for(t)
         .is_some_and(|d| d.flash_prepare(&mut CortexMAccess::new(t), op))
 }
 
 fn arm_erase(t: *mut Target, addr: u32, len: usize) -> bool {
-    crate::arm::driver_registry::active_driver_for(t)
+    crate::arch::arm::driver_registry::active_driver_for(t)
         .is_some_and(|d| d.flash_erase(&mut CortexMAccess::new(t), addr, len))
 }
 
 fn arm_write(t: *mut Target, dest: u32, data: &[u8]) -> bool {
-    crate::arm::driver_registry::active_driver_for(t)
+    crate::arch::arm::driver_registry::active_driver_for(t)
         .is_some_and(|d| d.flash_write(&mut CortexMAccess::new(t), dest, data))
 }
 
 fn arm_done(t: *mut Target) -> bool {
-    crate::arm::driver_registry::active_driver_for(t)
+    crate::arch::arm::driver_registry::active_driver_for(t)
         .is_some_and(|d| d.flash_done(&mut CortexMAccess::new(t)))
 }
 
 fn riscv_prepare(t: *mut Target, op: FlashOperation) -> bool {
-    let Some(hart) = crate::riscv::get_riscv_hart(t) else {
+    let Some(hart) = crate::arch::riscv::get_riscv_hart(t) else {
         return false;
     };
-    crate::riscv::driver_registry::active_driver().is_some_and(|d| d.flash_prepare(hart, op))
+    crate::arch::riscv::driver_registry::active_driver().is_some_and(|d| d.flash_prepare(hart, op))
 }
 
 fn riscv_erase(t: *mut Target, addr: u32, len: usize) -> bool {
-    let Some(hart) = crate::riscv::get_riscv_hart(t) else {
+    let Some(hart) = crate::arch::riscv::get_riscv_hart(t) else {
         return false;
     };
-    crate::riscv::driver_registry::active_driver().is_some_and(|d| d.flash_erase(hart, addr, len))
+    crate::arch::riscv::driver_registry::active_driver()
+        .is_some_and(|d| d.flash_erase(hart, addr, len))
 }
 
 fn riscv_write(t: *mut Target, dest: u32, data: &[u8]) -> bool {
-    let Some(hart) = crate::riscv::get_riscv_hart(t) else {
+    let Some(hart) = crate::arch::riscv::get_riscv_hart(t) else {
         return false;
     };
-    crate::riscv::driver_registry::active_driver().is_some_and(|d| d.flash_write(hart, dest, data))
+    crate::arch::riscv::driver_registry::active_driver()
+        .is_some_and(|d| d.flash_write(hart, dest, data))
 }
 
 fn riscv_done(t: *mut Target) -> bool {
-    let Some(hart) = crate::riscv::get_riscv_hart(t) else {
+    let Some(hart) = crate::arch::riscv::get_riscv_hart(t) else {
         return false;
     };
-    crate::riscv::driver_registry::active_driver().is_some_and(|d| d.flash_done(hart))
+    crate::arch::riscv::driver_registry::active_driver().is_some_and(|d| d.flash_done(hart))
 }
 
 static ARM_FLASH_OPS: FlashOps = FlashOps {
@@ -106,7 +106,7 @@ fn check_driver(ok: bool) -> Result<(), FlashError> {
 
 /// Unified flash driver backend: ops block is resolved once when the session starts.
 #[derive(Copy, Clone)]
-pub struct FlashBackend {
+struct FlashBackend {
     target: *mut Target,
     ops: &'static FlashOps,
 }
@@ -204,14 +204,14 @@ fn ensure_manager(state: &mut ActiveFlash, target: *mut Target) -> bool {
     // `target::driver_for()`. The two families are not interchangeable: their `part_id`s come
     // from unrelated id spaces (an ARM DBGMCU device id vs a RISC-V chip id), so a
     // cross-architecture fallback could only ever pick a wrong driver.
-    let (ops, map) = if crate::riscv::get_riscv_context(target).is_some() {
-        let Some(driver) = crate::riscv::driver_registry::active_driver() else {
+    let (ops, map) = if crate::arch::riscv::get_riscv_context(target).is_some() {
+        let Some(driver) = crate::arch::riscv::driver_registry::active_driver() else {
             bmpwarning!("flash: no active RISC-V driver for target\n");
             return false;
         };
         (&RISCV_FLASH_OPS, driver.memory_map())
-    } else if crate::arm::cortexm::is_cortexm(target) {
-        let Some(driver) = crate::arm::driver_registry::active_driver_for(target) else {
+    } else if crate::arch::arm::cortexm::is_cortexm(target) {
+        let Some(driver) = crate::arch::arm::driver_registry::active_driver_for(target) else {
             bmpwarning!("flash: no active ARM driver for part 0x{:x}\n", unsafe {
                 (*target).part_id as u32
             });

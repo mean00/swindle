@@ -1,6 +1,6 @@
 //! Cortex-M target access for pure Rust ARM target drivers.
 //!
-//! This is the ARM counterpart of [`crate::riscv::RiscvHart`]: the small, driver-facing
+//! This is the ARM counterpart of [`crate::arch::riscv::RiscvHart`]: the small, driver-facing
 //! API the drivers are written against (`mem_read32`, `mem_write32`, sized and aligned
 //! writes, `check_error`, `reset`, `cortexm_attach`, `cortexm_detach`). It is a thin
 //! wrapper over the C `target_s` hooks, so a Rust driver goes through exactly the same
@@ -59,7 +59,7 @@ impl CortexMAccess {
         if self.target.is_null() {
             return 0;
         }
-        let ap = crate::arm::cortex::ap(self.target);
+        let ap = crate::arch::arm::cortex::ap(self.target);
         if ap.is_null() {
             return 0;
         }
@@ -68,24 +68,24 @@ impl CortexMAccess {
 
     /// Install the MM32 broadcast-write mode on target AP.
     pub fn install_mm32l0_broadcast_write(&self) {
-        let ap = crate::arm::cortex::ap(self.target);
+        let ap = crate::arch::arm::cortex::ap(self.target);
         if !ap.is_null() {
             unsafe {
-                (*ap).flags |= crate::arm::adi::regs::ADIV5_AP_FLAG_BROADCAST_LANES;
+                (*ap).flags |= crate::arch::arm::adi::regs::ADIV5_AP_FLAG_BROADCAST_LANES;
             }
         }
     }
 
     /// DP protocol version (`0` = DPv0, `1` = DPv1, `2` = DPv2).
     pub fn dp_version(&self) -> u8 {
-        let ap = crate::arm::cortex::ap(self.target);
-        crate::arm::c_seam::dp_version(ap) as u8
+        let ap = crate::arch::arm::cortex::ap(self.target);
+        crate::arch::arm::c_seam::dp_version(ap) as u8
     }
 
     /// Target part number the DP identified (e.g. `ID_NRF54L`, `ID_NRF91`).
     pub fn dp_target_partno(&self) -> u16 {
-        let ap = crate::arm::cortex::ap(self.target);
-        crate::arm::c_seam::dp_target_partno(ap) as u16
+        let ap = crate::arch::arm::cortex::ap(self.target);
+        crate::arch::arm::c_seam::dp_target_partno(ap) as u16
     }
 
     /// Read a 32-bit word, without checking for a bus fault (matches `target_mem32_read32`).
@@ -123,7 +123,7 @@ impl CortexMAccess {
             dest.fill(0);
             return;
         }
-        let _ = crate::arm::cortexm::mem_read(self.target, dest, addr);
+        let _ = crate::arch::arm::cortexm::mem_read(self.target, dest, addr);
     }
 
     /// Write `src` to `addr`.
@@ -132,7 +132,7 @@ impl CortexMAccess {
         if self.target.is_null() || src.is_empty() {
             return;
         }
-        let _ = crate::arm::cortexm::mem_write(self.target, addr, src);
+        let _ = crate::arch::arm::cortexm::mem_write(self.target, addr, src);
     }
 
     /// Read `dest.len()` bytes from `addr`, returning a Result.
@@ -142,7 +142,7 @@ impl CortexMAccess {
             dest.fill(0);
             return Err(TargetError::NotAttached);
         }
-        crate::arm::cortexm::mem_read(self.target, dest, addr)
+        crate::arch::arm::cortexm::mem_read(self.target, dest, addr)
     }
 
     /// Write `src` to `addr`, returning a Result.
@@ -154,7 +154,7 @@ impl CortexMAccess {
         if src.is_empty() {
             return Ok(());
         }
-        crate::arm::cortexm::mem_write(self.target, addr, src)
+        crate::arch::arm::cortexm::mem_write(self.target, addr, src)
     }
 
     /// Flash programming write with the bus beat width forced to 8, 16, 32 or 64 bits
@@ -165,7 +165,7 @@ impl CortexMAccess {
         if self.target.is_null() || src.is_empty() {
             return false;
         }
-        crate::arm::cortexm::mem_write_aligned(
+        crate::arch::arm::cortexm::mem_write_aligned(
             self.target,
             addr,
             src.as_ptr().cast(),
@@ -180,13 +180,14 @@ impl CortexMAccess {
         if self.target.is_null() {
             return true;
         }
-        crate::arm::cortexm::check_error(self.target)
+        crate::arch::arm::cortexm::check_error(self.target)
     }
 
     /// Whether the target implements the ARMv8-M TrustZone security extension.
     pub fn has_trustzone(&self) -> bool {
         !self.target.is_null()
-            && (TargetView::new(self.target).options() & crate::arm::cortex::CORTEXM_TOPT_TRUSTZONE)
+            && (TargetView::new(self.target).options()
+                & crate::arch::arm::cortex::CORTEXM_TOPT_TRUSTZONE)
                 != 0
     }
 
@@ -200,7 +201,12 @@ impl CortexMAccess {
         if self.target.is_null() {
             return Err(crate::target::TargetError::NotAttached);
         }
-        crate::arm::cortexm::reg_read(self.target, reg.into(), buf.as_mut_ptr().cast(), buf.len())
+        crate::arch::arm::cortexm::reg_read(
+            self.target,
+            reg.into(),
+            buf.as_mut_ptr().cast(),
+            buf.len(),
+        )
     }
 
     /// Write `buf.len()` bytes to core register `reg` (`target_s::reg_write`).
@@ -212,7 +218,12 @@ impl CortexMAccess {
         if self.target.is_null() {
             return Err(crate::target::TargetError::NotAttached);
         }
-        crate::arm::cortexm::reg_write(self.target, reg.into(), buf.as_ptr().cast(), buf.len())
+        crate::arch::arm::cortexm::reg_write(
+            self.target,
+            reg.into(),
+            buf.as_ptr().cast(),
+            buf.len(),
+        )
     }
 
     /// Read the whole register file in one go (`target_regs_read()`).
@@ -220,7 +231,7 @@ impl CortexMAccess {
         if self.target.is_null() {
             return Err(crate::target::TargetError::NotAttached);
         }
-        crate::arm::cortexm::regs_read(self.target, data)
+        crate::arch::arm::cortexm::regs_read(self.target, data)
     }
 
     /// Write the whole register file in one go (`target_regs_write()`), the layout being
@@ -229,7 +240,7 @@ impl CortexMAccess {
         if self.target.is_null() {
             return Err(crate::target::TargetError::NotAttached);
         }
-        crate::arm::cortexm::regs_write(self.target, data)
+        crate::arch::arm::cortexm::regs_write(self.target, data)
     }
 
     /// Whether the core is halted (`target_s::halt_poll`).
@@ -246,13 +257,13 @@ impl CortexMAccess {
         if self.target.is_null() {
             return (HaltReason::Running, 0);
         }
-        crate::arm::cortexm::halt_poll(self.target)
+        crate::arch::arm::cortexm::halt_poll(self.target)
     }
 
     /// Ask the core to halt (`target_s::halt_request`).
     pub fn halt_request(&self) {
         if !self.target.is_null() {
-            crate::arm::cortexm::halt_request(self.target);
+            crate::arch::arm::cortexm::halt_request(self.target);
         }
     }
 
@@ -284,11 +295,11 @@ impl CortexMAccess {
     /// Resume the halted core (`target_halt_resume()`), optionally single-stepping.
     pub fn halt_resume(&self, step: bool) {
         if !self.target.is_null() {
-            crate::arm::cortexm::halt_resume(self.target, step);
+            crate::arch::arm::cortexm::halt_resume(self.target, step);
         }
     }
 
-    /// Run a Cortex-M stub ([`crate::arm::stub::run_stub()`], the Rust port of
+    /// Run a Cortex-M stub ([`crate::arch::arm::stub::run_stub()`], the Rust port of
     /// `cortexm_run_stub()`): set `r0..r3`, continue at `loadaddr` and report success.
     ///
     /// `true` means the stub published `STUB_EXIT_OK` (`bkpt #1`) at its trap instruction once
@@ -296,7 +307,7 @@ impl CortexMAccess {
     /// a `bkpt`) as well as a stub that reported failure. Stubs that return a value have
     /// [`Self::run_stub_result`].
     pub fn run_stub(&self, loadaddr: u32, r0: u32, r1: u32, r2: u32, r3: u32) -> bool {
-        crate::arm::stub::run_stub(self, loadaddr, r0, r1, r2, r3)
+        crate::arch::arm::stub::run_stub(self, loadaddr, r0, r1, r2, r3)
     }
 
     /// Run a Cortex-M stub with an explicit stack pointer.
@@ -309,7 +320,7 @@ impl CortexMAccess {
         r2: u32,
         r3: u32,
     ) -> bool {
-        crate::arm::stub::run_stub_with_stack(self, loadaddr, stack, r0, r1, r2, r3)
+        crate::arch::arm::stub::run_stub_with_stack(self, loadaddr, stack, r0, r1, r2, r3)
     }
 
     /// Run a Cortex-M stub and return the value it published in `result_reg` (usually
@@ -323,7 +334,7 @@ impl CortexMAccess {
         r2: u32,
         r3: u32,
     ) -> Option<u32> {
-        crate::arm::stub::run_stub_result(self, loadaddr, result_reg.into(), r0, r1, r2, r3)
+        crate::arch::arm::stub::run_stub_result(self, loadaddr, result_reg.into(), r0, r1, r2, r3)
     }
 
     /// Run a Cortex-M stub with an explicit stack pointer and return its result register.
@@ -337,7 +348,7 @@ impl CortexMAccess {
         r2: u32,
         r3: u32,
     ) -> Option<u32> {
-        crate::arm::stub::run_stub_with_stack_result(
+        crate::arch::arm::stub::run_stub_with_stack_result(
             self,
             loadaddr,
             stack,
@@ -352,7 +363,7 @@ impl CortexMAccess {
     /// Reset the target (`target_s::reset`).
     pub fn reset(&self) {
         if !self.target.is_null() {
-            crate::arm::cortexm::reset(self.target);
+            crate::arch::arm::cortexm::reset(self.target);
         }
     }
 
@@ -368,7 +379,7 @@ impl CortexMAccess {
     /// The reset vector catch is dropped again before returning, so a subsequent resume
     /// runs the application instead of stopping at the vector a second time.
     pub fn reset_and_halt(&self) -> bool {
-        use crate::arm::cortexm_registers::{
+        use crate::arch::arm::cortexm_registers::{
             CORTEXM_AIRCR, CORTEXM_AIRCR_SYSRESETREQ, CORTEXM_AIRCR_VECTKEY, CORTEXM_DEMCR,
             CORTEXM_DEMCR_VC_CORERESET, CORTEXM_DFSR, CORTEXM_DFSR_RESETALL, CORTEXM_DHCSR,
             CORTEXM_DHCSR_C_DEBUGEN, CORTEXM_DHCSR_C_HALT, CORTEXM_DHCSR_DBGKEY,
@@ -407,13 +418,13 @@ impl CortexMAccess {
         if self.target.is_null() {
             return false;
         }
-        crate::arm::cortexm::attach(self.target)
+        crate::arch::arm::cortexm::attach(self.target)
     }
 
     /// The plain Cortex-M detach routine (`cortexm_detach()`).
     pub fn cortexm_detach(&self) {
         if !self.target.is_null() {
-            crate::arm::cortexm::detach(self.target);
+            crate::arch::arm::cortexm::detach(self.target);
         }
     }
 

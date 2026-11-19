@@ -362,12 +362,12 @@ pub fn target_ram_count(target: *mut Target) -> usize {
     if target.is_null() {
         return 0;
     }
-    if crate::riscv::get_riscv_context(target).is_some()
-        && let Some(driver) = crate::riscv::driver_registry::active_driver()
+    if crate::arch::riscv::get_riscv_context(target).is_some()
+        && let Some(driver) = crate::arch::riscv::driver_registry::active_driver()
     {
         return driver.memory_map().ram_regions().len();
     }
-    if let Some(driver) = crate::arm::driver_registry::active_driver_for(target) {
+    if let Some(driver) = crate::arch::arm::driver_registry::active_driver_for(target) {
         return driver.memory_map().ram_regions().len();
     }
     0
@@ -377,8 +377,8 @@ pub fn target_ram_get(target: *mut Target, index: usize) -> Option<(u32, u32)> {
     if target.is_null() {
         return None;
     }
-    if crate::riscv::get_riscv_context(target).is_some()
-        && let Some(driver) = crate::riscv::driver_registry::active_driver()
+    if crate::arch::riscv::get_riscv_context(target).is_some()
+        && let Some(driver) = crate::arch::riscv::driver_registry::active_driver()
     {
         return driver
             .memory_map()
@@ -386,7 +386,7 @@ pub fn target_ram_get(target: *mut Target, index: usize) -> Option<(u32, u32)> {
             .get(index)
             .map(|r| (r.start, r.length as u32));
     }
-    if let Some(driver) = crate::arm::driver_registry::active_driver_for(target) {
+    if let Some(driver) = crate::arch::arm::driver_registry::active_driver_for(target) {
         return driver
             .memory_map()
             .ram_regions()
@@ -400,12 +400,12 @@ pub fn target_flash_count(target: *mut Target) -> usize {
     if target.is_null() {
         return 0;
     }
-    if crate::riscv::get_riscv_context(target).is_some()
-        && let Some(driver) = crate::riscv::driver_registry::active_driver()
+    if crate::arch::riscv::get_riscv_context(target).is_some()
+        && let Some(driver) = crate::arch::riscv::driver_registry::active_driver()
     {
         return driver.memory_map().flash_regions().len();
     }
-    if let Some(driver) = crate::arm::driver_registry::active_driver_for(target) {
+    if let Some(driver) = crate::arch::arm::driver_registry::active_driver_for(target) {
         return driver.memory_map().flash_regions().len();
     }
     0
@@ -415,8 +415,8 @@ pub fn target_flash_get(target: *mut Target, index: usize) -> Option<(u32, u32, 
     if target.is_null() {
         return None;
     }
-    if crate::riscv::get_riscv_context(target).is_some()
-        && let Some(driver) = crate::riscv::driver_registry::active_driver()
+    if crate::arch::riscv::get_riscv_context(target).is_some()
+        && let Some(driver) = crate::arch::riscv::driver_registry::active_driver()
     {
         return driver
             .memory_map()
@@ -424,7 +424,7 @@ pub fn target_flash_get(target: *mut Target, index: usize) -> Option<(u32, u32, 
             .get(index)
             .map(|f| (f.start, f.length as u32, f.blocksize as u32));
     }
-    if let Some(driver) = crate::arm::driver_registry::active_driver_for(target) {
+    if let Some(driver) = crate::arch::arm::driver_registry::active_driver_for(target) {
         return driver
             .memory_map()
             .flash_regions()
@@ -460,7 +460,7 @@ pub static mut target_list: *mut Target = core::ptr::null_mut();
 pub unsafe fn target_new() -> *mut Target {
     unsafe {
         let size = core::mem::size_of::<Target>();
-        let target = crate::session_arena::swindle_session_calloc(1, size) as *mut Target;
+        let target = crate::arena::swindle_session_calloc(1, size) as *mut Target;
         if target.is_null() {
             return core::ptr::null_mut();
         }
@@ -560,13 +560,13 @@ pub unsafe fn target_list_free() {
                 }
             }
 
-            crate::session_arena::swindle_session_free(cur.cast());
+            crate::arena::swindle_session_free(cur.cast());
 
             cur = next;
         }
         target_list = core::ptr::null_mut();
         set_cur_target(core::ptr::null_mut());
-        crate::session_arena::swindle_session_open();
+        crate::arena::swindle_session_open();
     }
 }
 
@@ -574,8 +574,8 @@ pub unsafe fn target_check_error(target: *mut Target) -> bool {
     if target.is_null() {
         return false;
     }
-    if crate::arm::cortexm::is_cortexm(target) {
-        crate::arm::cortexm::check_error(target)
+    if crate::arch::arm::cortexm::is_cortexm(target) {
+        crate::arch::arm::cortexm::check_error(target)
     } else {
         false
     }

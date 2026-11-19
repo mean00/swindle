@@ -14,20 +14,20 @@
 //! driver cannot accidentally be reached through the Cortex-M code paths.
 //!
 //! Drivers implementing this trait have NO knowledge of C structs, raw pointers, or C FFI
-//! callbacks: the dispatcher in this crate ([`crate::riscv::driver_registry`],
+//! callbacks: the dispatcher in this crate ([`crate::arch::riscv::driver_registry`],
 //! `ActiveRiscvDriver`) translates this interface to/from BlackMagic's C target model — first
 //! [`install_part`] for the description, then its own callbacks. The probe entry point that
 //! names the driver crates lives above both, in `rs_swindle_wrapper`'s `riscv_shim.rs`.
 
 use super::part_descriptor::PartDescriptor;
+use crate::arch::riscv::RiscvHart;
 use crate::flash::FlashOperation;
-use crate::riscv::RiscvHart;
 
 /// Pure Rust target driver interface for RISC-V targets.
 ///
 /// The [`core::any::Any`] supertrait is the RISC-V half of the same mechanism the ARM trait
 /// uses: a driver's `mon` callbacks get no handle, so they recover the live driver at its
-/// concrete type through [`crate::riscv::active_riscv_driver_as`] and project what they need
+/// concrete type through [`crate::arch::riscv::active_riscv_driver_as`] and project what they need
 /// out of it rather than keeping a copy in a file-scope struct.
 pub trait RustRiscvTargetDriver: PartDescriptor + core::any::Any {
     /// Part-specific reset sequence, used *instead of* the generic [`RiscvHart::reset`] when a

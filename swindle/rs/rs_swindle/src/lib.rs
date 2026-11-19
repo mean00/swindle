@@ -58,81 +58,46 @@ extern crate std;
 pub mod bmp;
 #[macro_use]
 pub mod bmplogger;
+pub mod arch;
 pub mod commands;
-mod crc;
-mod decoder;
-pub mod encoder;
 pub mod flash;
 pub use flash as flash_manager;
-pub mod arm;
 /// Hex formatting, the inverse direction of [`parsing_util`].
 pub mod format_util;
 mod freertos;
+pub mod gdb;
+pub(crate) use gdb::swindle::{rngdb_output_flush, rngdb_send_data, rngdb_send_data_u8};
+pub(crate) use gdb::{crc, decoder, packet_symbols};
+pub use gdb::{encoder, memory_map_xml, target_xml};
+mod arena;
 mod glue;
 mod mem_cache;
-mod packet_symbols;
 pub mod parsing_util;
 pub mod platform;
 pub mod reset_pin;
-pub mod riscv;
+mod rtt;
 /// Exit codes the on-target flash stubs publish at their trap instruction
 /// (`STUB_EXIT_OK` / `STUB_EXIT_FAIL`), shared by the ARM and RISC-V runners.
 pub mod stub_exit;
 pub mod target;
-// The SDI (WCH CH32V0xx single-wire) support is optional and sits behind this
-// The SDI (WCH CH32V0xx single-wire) support is optional and sits behind this
-// seam: see swindle/include/bmp_riscv_extra.h for the C half. With the `sdi`
-// cargo feature on (CMake: SWINDLE_WITH_SDI, wired in swindle/rs/CMakeLists.txt)
-// riscv_extra_sdi.rs is the SDI implementation — itself split into
-// riscv_extra_sdi_native.rs (the probe's C transport) and
-// riscv_extra_sdi_hosted.rs (the same scan over the class-I SDI RPC), chosen by
-// one `hosted` test; with the feature off the stubs in
-// riscv_extra_sdi_stubs.rs answer for it, so the firmware is a plain SWD/RVSWD
-// probe. A hosted build always takes the real module: its C side
-// (blackmagic_addon/hosted/remote_sdi_protocol.c) always links the native leg.
-#[cfg(not(any(feature = "sdi", feature = "hosted")))]
-#[path = "riscv_extra_sdi_stubs.rs"]
-mod riscv_extra;
-#[cfg(any(feature = "sdi", feature = "hosted"))]
-#[path = "riscv_extra_sdi.rs"]
-mod riscv_extra;
-// Sizes of the two arena regions.  Shared by both halves of the seam: the
-// implementation allocates them, `mon arena` reports them, and the probe's RAM
-// budget (SWINDLE_SESSION_ARENA_RAM_KIB) has to allow for them.
-mod session_arena_size;
-// The session arena (see malloc_used.md) is optional in the same way: with
-// `session_arena` on (CMake: SWINDLE_SESSION_ARENA, wired in
-// swindle/rs/CMakeLists.txt) session_arena.rs serves the session allocations
-// from two `.bss` regions; with it off session_arena_stubs.rs forwards to the
-// heap, so the C side — which session_arena_shim.h redirects
-// calloc/malloc/free to the swindle_session_* names — links and behaves
-// exactly as before.
-mod rtt_consts;
-#[cfg(not(feature = "session_arena"))]
-#[path = "session_arena_stubs.rs"]
-mod session_arena;
-#[cfg(feature = "session_arena")]
-#[path = "session_arena.rs"]
-mod session_arena;
-mod setting_keys;
+pub(crate) use rtt::consts as rtt_consts;
+mod sdi;
+pub(crate) use sdi as riscv_extra;
 mod settings;
+pub(crate) use settings::keys as setting_keys;
 mod sync_cell;
 pub use sync_cell::SyncCell;
-pub mod rpc_common;
-pub mod rpc_common_generated;
-/// Framing, escaping and the CBOR payload shared by both RPC halves.
-pub mod rpc_wire;
-// Feature-gated modules: native vs hosted
+pub mod rpc;
 #[cfg(feature = "hosted")]
-pub mod hosted;
+pub use rpc::hosted;
 #[cfg(not(feature = "hosted"))]
-pub mod native;
-// RPC modules: hosted vs target
+pub use rpc::native;
+pub use rpc::{rpc_common, rpc_common_generated, rpc_wire};
 cfg_if::cfg_if! {
     if #[cfg(feature = "hosted")] {
-        pub use hosted::{rpc_host, rpc_host_generated};
+        pub use rpc::hosted::{rpc_host, rpc_host_generated};
     } else {
-        pub use native::{rpc_target, rpc_target_generated, rpc_target_impl};
+        pub use rpc::native::{rpc_target, rpc_target_generated, rpc_target_impl};
     }
 }
 // rtt and sw_breakpoints are at crate root (contents are #[cfg] guarded)
@@ -141,24 +106,9 @@ mod bmp_bridge_stubs;
 /// The two C ABI stubs the old `c_interface/bmp_stubs_c.cpp` held (same symbols,
 /// `xAssert(0)` behaviour preserved). Built in both halves, like the C file was.
 mod bmp_stubs;
-pub mod memory_map_xml;
-mod rtt;
 mod sw_breakpoints;
-pub mod target_xml;
 // USB vs network vs hosted transport
-cfg_if::cfg_if! {
-    if #[cfg(not(any(feature = "hosted", feature = "network")))] {
-        mod usb;
-    } else {
-        mod not_usb;
-    }
-}
-#[cfg(feature = "network")]
-pub mod net;
-mod util;
-//
-mod swindle;
-pub(crate) use swindle::{rngdb_output_flush, rngdb_send_data, rngdb_send_data_u8};
+pub mod transport;
 //
 crate::gdb_print_init!();
 //

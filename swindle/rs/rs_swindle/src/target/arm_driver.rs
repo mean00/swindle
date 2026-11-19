@@ -14,7 +14,7 @@
 //! (RISC-V DM/hart access). Keeping them apart means neither has to grow a "which architecture
 //! am I" branch and an ARM driver cannot accidentally be reached through RISC-V code paths.
 //!
-//! The dispatcher in this crate ([`crate::arm::driver_registry`], `ActiveArmDriver`) turns the
+//! The dispatcher in this crate ([`crate::arch::arm::driver_registry`], `ActiveArmDriver`) turns the
 //! two halves into the C `target_s`: [`install_part`] for the description, then this module's
 //! callbacks for the rest. The probe entry points that name the driver crates live above both,
 //! in `rs_swindle_wrapper`'s `arm_probe_chain.rs`.
@@ -35,7 +35,7 @@ pub const TOPT_NON_HALTING_MEM_IO: u32 = 1 << 30;
 ///
 /// The [`core::any::Any`] supertrait is what lets a driver's own `mon` callbacks find it
 /// again: those get no handle (the C command trampoline passes only the packet text), so
-/// they ask [`crate::arm::active_arm_driver_as`] for the live driver at this concrete type
+/// they ask [`crate::arch::arm::active_arm_driver_as`] for the live driver at this concrete type
 /// and project what they need out of it, instead of keeping a copy of the probe results in
 /// a second, file-scope struct.
 pub trait RustArmTargetDriver: PartDescriptor + core::any::Any {

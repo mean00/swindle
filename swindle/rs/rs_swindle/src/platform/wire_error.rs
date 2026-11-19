@@ -4,8 +4,8 @@
 //! `0` (`BMP_WIRE_OK`) is always success; `1` (`SWD_ACK_OK`) is never used as an error value so
 //! sticky fault latches never collide with a valid SWD ACK.
 
-use crate::arm::adi::adiv5::AdiError;
-use crate::riscv::dmi::DmiError;
+use crate::arch::arm::adi::adiv5::AdiError;
+use crate::arch::riscv::dmi::DmiError;
 
 /// Raw C `bmp_wire_status_t` constants.
 pub const BMP_WIRE_OK: u8 = 0x00;

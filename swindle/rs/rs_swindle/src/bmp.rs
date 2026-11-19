@@ -8,10 +8,6 @@ use crate::target::driver::TargetDriver;
 use crate::target::{self as target_adapter, Target};
 use core::ffi::{CStr, c_char, c_uint};
 
-pub const BMP_ARCH_NONE: u32 = 0;
-pub const BMP_ARCH_ARM: u32 = 1;
-pub const BMP_ARCH_RISCV: u32 = 2;
-
 pub use crate::platform::reset_pin;
 
 #[cfg(not(feature = "hosted"))]
@@ -23,7 +19,6 @@ mod c {
 
 unsafe extern "C" {
     fn bmp_get_version_string() -> *const c_char;
-    fn bmp_enable_reset_pin_c(enabled: bool);
     fn bmp_mem_counts_c(swd: *mut c_uint, rv: *mut c_uint);
     fn bmp_mem_counts_reset_c();
     fn bmp_log_mem_c(is_write: bool, addr: u32, length: u32);
@@ -35,72 +30,6 @@ static MEM_LOG_ENABLED: SyncCell<bool> = SyncCell::new(false);
 pub enum mapping {
     Flash = 0,
     Ram = 1,
-}
-
-/// Standardized error type for BMP hardware and protocol operations.
-#[allow(dead_code)]
-#[derive(Copy, Clone, Debug, PartialEq, Eq)]
-#[repr(i32)]
-pub enum BmpError {
-    NotAttached = 1,
-    BusFault = 2,
-    Timeout = 3,
-    ProtocolError = 4,
-    Unsupported = 5,
-    Exception(i32) = 6,
-}
-
-/// Zero-sized token representing an attached target session.
-/// Guarantees that target operations are only called within an attached context.
-#[allow(dead_code)]
-#[derive(Copy, Clone, Debug)]
-pub struct AttachedTarget {
-    _private: (),
-}
-
-#[allow(dead_code)]
-impl AttachedTarget {
-    /// Obtain an AttachedTarget token if a target is currently attached.
-    #[inline(always)]
-    pub fn current() -> Option<Self> {
-        if bmp_attached() {
-            Some(AttachedTarget { _private: () })
-        } else {
-            None
-        }
-    }
-
-    /// Read target memory into a byte slice.
-    #[inline(always)]
-    pub fn read_mem(&self, address: u32, data: &mut [u8]) -> Result<(), BmpError> {
-        if bmp_read_mem(address, data) {
-            Ok(())
-        } else {
-            Err(BmpError::BusFault)
-        }
-    }
-
-    /// Write target memory from a byte slice.
-    #[inline(always)]
-    pub fn write_mem(&self, address: u32, data: &[u8]) -> Result<(), BmpError> {
-        if bmp_mem_write(address, data) {
-            Ok(())
-        } else {
-            Err(BmpError::BusFault)
-        }
-    }
-
-    /// Read a target register.
-    #[inline(always)]
-    pub fn read_register(&self, reg: crate::target::RegId) -> Result<u32, BmpError> {
-        bmp_read_register(reg).map_err(|_| BmpError::BusFault)
-    }
-
-    /// Write a target register.
-    #[inline(always)]
-    pub fn write_register(&self, reg: crate::target::RegId, value: u32) -> Result<(), BmpError> {
-        bmp_write_register(reg, value).map_err(|_| BmpError::BusFault)
-    }
 }
 
 #[derive(Copy, Clone, Debug)]
@@ -149,13 +78,6 @@ pub fn bmp_map_get(map: mapping, index: usize) -> Option<MemoryBlock> {
     }
 }
 
-#[allow(dead_code)]
-pub fn bmp_register_description() -> &'static str {
-    ""
-}
-#[allow(dead_code)]
-pub fn bmp_drop_register_description() {}
-
 /// Largest GDB register file we hand back, in 32-bit words.
 pub const MAX_REG_WORDS: usize = 80;
 const MAX_REGS_BYTES: usize = MAX_REG_WORDS * 4;
@@ -200,12 +122,11 @@ pub fn bmp_get_mapping(map: mapping) -> heapless::Vec<MemoryBlock, MAX_MAP_BLOCK
 }
 
 /// Perform an SWD scan to discover attached targets.
-#[unsafe(no_mangle)]
-pub extern "C" fn swdp_scan() -> bool {
+pub fn swdp_scan() -> bool {
     if let Some(volt_str) = crate::platform::voltage::target_voltage_str() {
         crate::gdb_println!("Target voltage: ", volt_str);
     }
-    crate::arm::adi::discovery::swd_scan_targetid(0)
+    crate::arch::arm::adi::discovery::swd_scan_targetid(0)
 }
 
 /// Perform a RISC-V SWD scan.
@@ -271,11 +192,6 @@ pub fn bmp_attached() -> bool {
     } else {
         target_adapter::TargetView::new(cur).attached()
     }
-}
-
-#[unsafe(no_mangle)]
-pub extern "C" fn bmp_attached_c() -> bool {
-    bmp_attached()
 }
 
 /// Attach to a target by index.
@@ -535,15 +451,15 @@ pub fn bmp_custom_crc32(address: u32, size_in_bytes: u32) -> (bool, u32) {
         return (false, 0);
     }
     if let (Some(driver), Some(hart)) = (
-        crate::riscv::driver_registry::active_driver(),
-        crate::riscv::current_riscv_hart(),
+        crate::arch::riscv::driver_registry::active_driver(),
+        crate::arch::riscv::current_riscv_hart(),
     ) {
         return match driver.crc32(hart, address, size_in_bytes) {
             Some(crc) => (true, crc),
             None => (false, 0),
         };
     }
-    if let Some(driver) = crate::arm::driver_registry::active_driver_for(cur) {
+    if let Some(driver) = crate::arch::arm::driver_registry::active_driver_for(cur) {
         let mut target = CortexMAccess::new(cur);
         return match driver.crc32(&mut target, address, size_in_bytes) {
             Some(crc) => (true, crc),
@@ -551,26 +467,6 @@ pub fn bmp_custom_crc32(address: u32, size_in_bytes: u32) -> (bool, u32) {
         };
     }
     (false, 0)
-}
-
-#[allow(dead_code)]
-pub fn bmp_try<F: FnMut()>(mut f: F) -> Result<(), i32> {
-    f();
-    Ok(())
-}
-
-/// Execute a closure within a BMP exception handling context and return `Result<(), BmpError>`.
-#[allow(dead_code)]
-pub fn bmp_try_res<F: FnMut()>(mut f: F) -> Result<(), BmpError> {
-    f();
-    Ok(())
-}
-
-/// Enable or disable the target reset pin control.
-pub fn _bmp_enable_reset_pin(enabled: bool) {
-    unsafe {
-        bmp_enable_reset_pin_c(enabled);
-    }
 }
 
 /// Get the number of available watchpoint and breakpoint slots.
@@ -590,14 +486,14 @@ pub fn bmp_has_hw_breakpoint() -> bool {
 
 /// Check if the target has mass write helpers (for faster flash programming).
 pub fn bmp_has_mw_helpers() -> bool {
-    crate::riscv::driver_registry::active_driver().is_some_and(|d| d.sw_page_size() != 0)
+    crate::arch::riscv::driver_registry::active_driver().is_some_and(|d| d.sw_page_size() != 0)
 }
 
 /// Overwrite flash memory (erase + write in one operation).
 pub fn bmp_overwrite_flash(address: u32, data: &[u8]) -> bool {
     let (Some(driver), Some(hart)) = (
-        crate::riscv::driver_registry::active_driver(),
-        crate::riscv::current_riscv_hart(),
+        crate::arch::riscv::driver_registry::active_driver(),
+        crate::arch::riscv::current_riscv_hart(),
     ) else {
         return false;
     };
@@ -612,7 +508,7 @@ pub fn bmp_overwrite_flash(address: u32, data: &[u8]) -> bool {
 
 /// Get the mass write page size in bytes.
 pub fn bmp_get_mw_page_size() -> u32 {
-    crate::riscv::driver_registry::active_driver().map_or(0, |d| d.sw_page_size())
+    crate::arch::riscv::driver_registry::active_driver().map_or(0, |d| d.sw_page_size())
 }
 
 /// Is `address` inside one of the target's flash regions?
@@ -626,23 +522,19 @@ pub fn bmp_is_flash_addr(address: u32) -> bool {
 }
 
 /// Target architecture enum.
-#[allow(dead_code)]
-#[derive(PartialEq)]
-#[repr(u32)]
+#[derive(Copy, Clone, Debug, PartialEq, Eq)]
 pub enum bmp_arch {
-    BMP_ARCH_NONE = BMP_ARCH_NONE,
-    BMP_ARCH_ARM = BMP_ARCH_ARM,
-    BMP_ARCH_RISCV = BMP_ARCH_RISCV,
+    BMP_ARCH_NONE,
+    BMP_ARCH_ARM,
+    BMP_ARCH_RISCV,
 }
 
 /// Reset SWDIO GPIO state (set high + output).
-#[allow(dead_code)]
 pub fn bmp_gpio_reset() {
     crate::platform::swd::gpio_reset();
 }
 
 /// Get the target's architecture (ARM or RISC-V).
-#[allow(dead_code)]
 pub fn bmp_get_arch() -> bmp_arch {
     let cur = target_adapter::get_cur_target();
     if cur.is_null() {
@@ -668,15 +560,15 @@ pub fn bmp_get_target_options() -> u32 {
 
 /// Get RISC-V hart info (address width in bits, ISA extension flags).
 pub fn bmp_get_riscv_info() -> Option<(u8, u32)> {
-    let ctx = crate::riscv::current_riscv_context()?;
+    let ctx = crate::arch::riscv::current_riscv_context()?;
     let exts = match ctx.hart.isa {
-        crate::riscv::HartIsa::Rv32e => {
+        crate::arch::riscv::HartIsa::Rv32e => {
             crate::target_xml::RV_ISA_EXT_EMBEDDED | crate::target_xml::RV_ISA_EXT_COMPRESSED
         }
-        crate::riscv::HartIsa::Rv32i => {
+        crate::arch::riscv::HartIsa::Rv32i => {
             crate::target_xml::RV_ISA_EXT_INTEGER | crate::target_xml::RV_ISA_EXT_COMPRESSED
         }
-        crate::riscv::HartIsa::Rv32iSingleFpu => {
+        crate::arch::riscv::HartIsa::Rv32iSingleFpu => {
             crate::target_xml::RV_ISA_EXT_INTEGER
                 | crate::target_xml::RV_ISA_EXT_COMPRESSED
                 | crate::target_xml::RV_ISA_EXT_SINGLE_FLOAT
@@ -706,31 +598,31 @@ pub fn bmp_riscv_confirm_stats_reset() {}
 
 /// Run the RISC-V memory benchmark directly.
 pub fn bmp_run_riscv_benchmark() -> bool {
-    let Some(ctx) = crate::riscv::current_riscv_context() else {
+    let Some(ctx) = crate::arch::riscv::current_riscv_context() else {
         crate::gdb_println!("Error: No RISC-V target attached.");
         return false;
     };
-    crate::riscv::benchmark::run_benchmark(&mut ctx.hart)
+    crate::arch::riscv::benchmark::run_benchmark(&mut ctx.hart)
 }
 
 /// Run the RISC-V memory benchmark through the generic target memory API.
 pub fn bmp_run_riscv_benchmark2() -> bool {
-    let Some(ctx) = crate::riscv::current_riscv_context() else {
+    let Some(ctx) = crate::arch::riscv::current_riscv_context() else {
         crate::gdb_println!("Error: No RISC-V target attached.");
         return false;
     };
-    crate::riscv::benchmark::run_benchmark2(&mut ctx.hart)
+    crate::arch::riscv::benchmark::run_benchmark2(&mut ctx.hart)
 }
 
 /// Read a RISC-V CSR.
 pub fn bmp_riscv_read_csr(csr: u32) -> Option<u32> {
-    let ctx = crate::riscv::current_riscv_context()?;
+    let ctx = crate::arch::riscv::current_riscv_context()?;
     ctx.hart.csr_read(csr as u16).ok()
 }
 
 /// Write a RISC-V CSR.
 pub fn bmp_riscv_write_csr(csr: u32, val: u32) -> bool {
-    let Some(ctx) = crate::riscv::current_riscv_context() else {
+    let Some(ctx) = crate::arch::riscv::current_riscv_context() else {
         return false;
     };
     ctx.hart.csr_write(csr as u16, val).is_ok()

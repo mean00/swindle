@@ -40,6 +40,11 @@
 
 use core::sync::atomic::{AtomicU32, Ordering};
 
+use crate::arch::riscv::{
+    RV_CSR_DCSR, RV_CSR_DPC, RV_CSR_DSCRATCH0, RV_CSR_DSCRATCH1, RV_CSR_MCAUSE, RV_CSR_MEPC,
+    RV_CSR_MIE, RV_CSR_MIP, RV_CSR_MISA, RV_CSR_MSCRATCH, RV_CSR_MSTATUS, RV_CSR_MTVAL,
+    RV_CSR_MTVEC, RV_CSR_TDATA1, RV_CSR_TDATA2, RV_CSR_TDATA3, RV_CSR_TINFO, RV_CSR_TSELECT,
+};
 use crate::bmp;
 use crate::commands::{CallbackType, CommandTree, exec_one};
 use crate::encoder::encoder;
@@ -50,11 +55,6 @@ use crate::parsing_util;
 use crate::parsing_util::{
     ascii_hex_or_dec_to_u32, ascii_string_decimal_to_u32, convert_param_to_integer, string_to_bool,
     u8_hex_string_to_u8s,
-};
-use crate::riscv::{
-    RV_CSR_DCSR, RV_CSR_DPC, RV_CSR_DSCRATCH0, RV_CSR_DSCRATCH1, RV_CSR_MCAUSE, RV_CSR_MEPC,
-    RV_CSR_MIE, RV_CSR_MIP, RV_CSR_MISA, RV_CSR_MSCRATCH, RV_CSR_MSTATUS, RV_CSR_MTVAL,
-    RV_CSR_MTVEC, RV_CSR_TDATA1, RV_CSR_TDATA2, RV_CSR_TDATA3, RV_CSR_TINFO, RV_CSR_TSELECT,
 };
 use crate::setting_keys::*;
 use crate::settings;
@@ -746,8 +746,8 @@ fn _ram(_command: &str, _args: &[&str]) -> bool {
 /// of interest (`sdi_scan`/`rvswdp_scan`/`swdp_scan`, `attach 1`, `load`,
 /// `compare-sections`).
 fn _arena(_command: &str, _args: &[&str]) -> bool {
-    let a = crate::session_arena::stats();
-    if !crate::session_arena::BUILT_IN {
+    let a = crate::arena::stats();
+    if !crate::arena::BUILT_IN {
         gdb_println!("Session arena : not built in (SWINDLE_SESSION_ARENA=OFF)");
         encoder::reply_ok();
         return true;
@@ -1129,12 +1129,12 @@ pub fn swindle_display_targets() -> bool {
 /// Handle `mon vector_catch` — catch exception vectors.
 pub fn _vector_catch(_command: &str, args: &[&str]) -> bool {
     let target = crate::target::get_cur_target();
-    if target.is_null() || !crate::arm::cortexm::is_cortexm(target) {
+    if target.is_null() || !crate::arch::arm::cortexm::is_cortexm(target) {
         crate::gdb_println!("vector_catch: no Cortex-M target attached");
         encoder::reply_ok();
         return false;
     }
-    let res = crate::arm::cortexm::vector_catch_cmd(target, args);
+    let res = crate::arch::arm::cortexm::vector_catch_cmd(target, args);
     encoder::reply_ok();
     res
 }
@@ -1476,13 +1476,13 @@ pub fn get_custom_target_command() -> Option<&'static [CommandTree]> {
 pub fn _stub_stats(_command: &str, args: &[&str]) -> bool {
     if let Some(arg) = args.first() {
         if *arg == "reset" {
-            crate::riscv::stub::stub_stats_reset();
+            crate::arch::riscv::stub::stub_stats_reset();
             gdb_println!("stub stats : counters cleared");
         } else {
             gdb_println!("usage: mon stub_stats [reset]");
         }
     }
-    let s = crate::riscv::stub::stub_stats();
+    let s = crate::arch::riscv::stub::stub_stats();
     gdb_println!(
         "stub stats : runs=",
         s[0],
@@ -1518,16 +1518,16 @@ pub fn _stub_stats(_command: &str, args: &[&str]) -> bool {
 pub fn _stub_hold(_command: &str, args: &[&str]) -> bool {
     if let Some(arg) = args.first() {
         if *arg == "auto" {
-            crate::riscv::stub::set_stub_hold_override_ms(None);
+            crate::arch::riscv::stub::set_stub_hold_override_ms(None);
         } else {
             let (ok, ms) = convert_param_to_integer(arg);
             if !ok {
                 return false;
             }
-            crate::riscv::stub::set_stub_hold_override_ms(Some(ms));
+            crate::arch::riscv::stub::set_stub_hold_override_ms(Some(ms));
         }
     }
-    match crate::riscv::stub::stub_hold_override_ms() {
+    match crate::arch::riscv::stub::stub_hold_override_ms() {
         Some(ms) => gdb_println!("stub hold : ", ms, " ms per page (override)"),
         None => gdb_print!("stub hold : the part's own value (override off)\n"),
     }
@@ -1592,7 +1592,7 @@ pub fn _breakpoint_count(_command: &str, _args: &[&str]) -> bool {
     // A Rust-driven RISC-V target has no C-side trigger bookkeeping: its count comes
     // from the driver that probed the hart's trigger unit.
     let bkpt = if bkpt == 0 {
-        crate::riscv::driver_registry::active_hw_breakpoint_count()
+        crate::arch::riscv::driver_registry::active_hw_breakpoint_count()
     } else {
         bkpt
     };

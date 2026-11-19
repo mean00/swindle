@@ -66,16 +66,6 @@ pub trait FlashDriver {
     /// Erase an aligned block of flash memory.
     fn erase_block(&mut self, addr: u32, len: usize) -> Result<(), FlashError>;
 
-    /// Whether this driver supports a native hardware mass erase.
-    fn has_mass_erase(&self) -> bool {
-        false
-    }
-
-    /// Perform a full chip / specialized mass erase.
-    fn mass_erase(&mut self) -> Result<(), FlashError> {
-        Err(FlashError::DriverFailed)
-    }
-
     /// Write an aligned block of data to flash memory.
     fn write_block(&mut self, dest: u32, data: &[u8]) -> Result<(), FlashError>;
 

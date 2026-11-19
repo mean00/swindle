@@ -13,8 +13,8 @@
 //! lent-out `&[RamDesc]` fields on RISC-V) that had to be kept in step by hand.
 //!
 //! [`install_part`] is the one place that turns a description into the C
-//! `target_s`: both dispatchers (`crate::arm::driver_registry` and
-//! `crate::riscv::driver_registry`) call it, so a name, an option flag or a memory map is
+//! `target_s`: both dispatchers (`crate::arch::arm::driver_registry` and
+//! `crate::arch::riscv::driver_registry`) call it, so a name, an option flag or a memory map is
 //! installed identically on both architectures. What differs between them — which callbacks
 //! the transport can answer for — comes in as a [`PartHooks`] table, so a dispatcher states it
 //! as data instead of replaying a hand-written sequence of setters.

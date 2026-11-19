@@ -38,6 +38,12 @@
 
 //! Flash memory geometry calculations and alignment logic.
 
+/// Aligns `addr` down to a `size` bytes boundary (`size` must be a power of two).
+#[inline]
+pub(crate) fn align_down(addr: u32, size: usize) -> u32 {
+    addr & !((size as u32) - 1)
+}
+
 /// Geometry description for a contiguous flash memory region.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct FlashGeometry {
@@ -94,19 +100,7 @@ impl FlashGeometry {
     /// Aligns address down to the block size boundary.
     #[inline]
     pub fn align_block_down(&self, addr: u32) -> u32 {
-        addr & !((self.block_size as u32) - 1)
-    }
-
-    /// Aligns address down to the write size boundary.
-    #[inline]
-    pub fn align_write_down(&self, addr: u32) -> u32 {
-        addr & !((self.write_size as u32) - 1)
-    }
-
-    /// Aligns address down to the write buffer boundary.
-    #[inline]
-    pub fn align_buffer_down(&self, addr: u32) -> u32 {
-        addr & !((self.write_buf_size as u32) - 1)
+        align_down(addr, self.block_size)
     }
 
     /// Selects the best erase block size covering `addr` from available erase sizes.

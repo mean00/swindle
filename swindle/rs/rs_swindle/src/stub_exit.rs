@@ -7,7 +7,7 @@
 //! * [`STUB_EXIT_OK`] (`1`): the stub did its work,
 //! * [`STUB_EXIT_FAIL`] (`0`): it could not.
 //!
-//! [`crate::arm::stub`] and [`crate::riscv::stub`] turn that into a `bool`
+//! [`crate::arch::arm::stub`] and [`crate::arch::riscv::stub`] turn that into a `bool`
 //! (`true` = the stub published `STUB_EXIT_OK`), and no driver re-reads the code
 //! itself.
 //!

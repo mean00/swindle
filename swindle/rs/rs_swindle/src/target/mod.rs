@@ -75,8 +75,8 @@ pub use target::{
 /// Unified target driver dispatcher: routes pure-Rust targets (`Riscv`, `CortexM`) directly
 /// through Rust.
 pub enum TargetDriverRef {
-    Riscv(crate::riscv::RiscvTargetDriver),
-    CortexM(crate::arm::CortexMTargetDriver),
+    Riscv(crate::arch::riscv::RiscvTargetDriver),
+    CortexM(crate::arch::arm::CortexMTargetDriver),
 }
 
 impl TargetDriver for TargetDriverRef {
@@ -224,15 +224,14 @@ pub fn driver_for(t: *mut Target) -> Option<TargetDriverRef> {
     if t.is_null() {
         return None;
     }
-    if let Some(ctx) = crate::riscv::get_riscv_context(t) {
-        Some(TargetDriverRef::Riscv(crate::riscv::RiscvTargetDriver {
-            ctx,
-            target: t,
-        }))
-    } else if crate::arm::cortexm::is_cortexm(t) {
-        Some(TargetDriverRef::CortexM(crate::arm::CortexMTargetDriver {
-            target: t,
-        }))
+    if let Some(ctx) = crate::arch::riscv::get_riscv_context(t) {
+        Some(TargetDriverRef::Riscv(
+            crate::arch::riscv::RiscvTargetDriver { ctx, target: t },
+        ))
+    } else if crate::arch::arm::cortexm::is_cortexm(t) {
+        Some(TargetDriverRef::CortexM(
+            crate::arch::arm::CortexMTargetDriver { target: t },
+        ))
     } else {
         None
     }

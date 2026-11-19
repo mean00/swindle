@@ -175,17 +175,12 @@ impl<D: FlashDriver> FlashManager<D> {
             return Ok(());
         }
 
-        let initial_idx = self
-            .find_region_idx(addr)
+        self.find_region_idx(addr)
             .ok_or(FlashError::AddressOutOfBounds)?;
         // Anything still sitting in the write buffer belongs to the *previous* operation: flush it
         // while the region is still prepared for writes, before `set_operation(Erase)` releases the
         // driver (the sector buffer no longer prepares the driver on its own).
         self.flush_active()?;
-        if self.active_idx != Some(initial_idx) {
-            self.finish_active()?;
-            self.active_idx = Some(initial_idx);
-        }
 
         while len > 0 {
             let region_idx = self
@@ -220,16 +215,6 @@ impl<D: FlashDriver> FlashManager<D> {
     pub fn write(&mut self, mut dest: u32, mut data: &[u8]) -> Result<(), FlashError> {
         if data.is_empty() {
             return Ok(());
-        }
-
-        let target_idx = self
-            .find_region_idx(dest)
-            .ok_or(FlashError::AddressOutOfBounds)?;
-
-        // If crossing region boundary, flush previous region
-        if self.active_idx != Some(target_idx) {
-            self.finish_active()?;
-            self.active_idx = Some(target_idx);
         }
 
         while !data.is_empty() {
@@ -274,36 +259,5 @@ impl<D: FlashDriver> FlashManager<D> {
             }
         }
         first_err
-    }
-
-    /// Performs mass erase on all registered regions.
-    pub fn mass_erase_all<P: FnMut()>(&mut self, mut progress_cb: P) -> Result<(), FlashError> {
-        self.finish_active()?;
-        let driver = self.backend.as_mut().ok_or(FlashError::NoActiveFlash)?;
-        for region in &mut self.regions {
-            let has_mass = driver.has_mass_erase();
-            let op = if has_mass {
-                FlashOperation::MassErase
-            } else {
-                FlashOperation::Erase
-            };
-            region.set_operation(driver, op)?;
-
-            if has_mass {
-                driver.mass_erase()?;
-                progress_cb();
-            } else {
-                let block = region.geometry.block_size as u32;
-                let mut addr = region.geometry.start;
-                let end = region.geometry.end();
-                while addr < end {
-                    driver.erase_block(addr, region.geometry.block_size)?;
-                    progress_cb();
-                    addr = addr.wrapping_add(block);
-                }
-            }
-            region.set_operation(driver, FlashOperation::None)?;
-        }
-        Ok(())
     }
 }

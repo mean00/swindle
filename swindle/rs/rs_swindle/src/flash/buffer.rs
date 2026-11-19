@@ -38,7 +38,7 @@
 //! Sector write buffer with dirty window tracking and automatic flush.
 
 use super::driver::{FlashDriver, FlashError};
-use super::geometry::FlashGeometry;
+use super::geometry::{FlashGeometry, align_down};
 
 pub const MAX_FLASH_BUFFER_SIZE: usize = 2048;
 
@@ -53,12 +53,6 @@ fn buffer_size(geometry: &FlashGeometry) -> Option<usize> {
         return None;
     }
     Some(size - size % write_size)
-}
-
-/// Aligns `addr` down to a `size` bytes boundary.
-#[inline]
-fn align_down(addr: u32, size: usize) -> u32 {
-    addr & !((size as u32) - 1)
 }
 
 /// Manages a sector-sized in-memory buffer to batch sub-sector writes
@@ -165,7 +159,7 @@ impl FlashSectorBuffer {
         // `self.data` in `write_size` steps, so they would run past its end.
         buffer_size(geometry).ok_or(FlashError::UnalignedAccess)?;
 
-        let aligned_low = self.dirty_low & !((write_size as u32) - 1);
+        let aligned_low = align_down(self.dirty_low, write_size);
         let src_start = (aligned_low - base) as usize;
         let total_len = (self.dirty_high - aligned_low) as usize;
 

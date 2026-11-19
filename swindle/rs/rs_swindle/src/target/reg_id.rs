@@ -4,8 +4,8 @@
 //! unwinders) from GDB wire register numbers (`RegId::Gdb`) and physical hardware
 //! selectors (Cortex-M `DCRSR` / RISC-V DMI `regno`).
 
-use crate::arm::ArmRegId;
-use crate::riscv::RiscvRegId;
+use crate::arch::arm::ArmRegId;
+use crate::arch::riscv::RiscvRegId;
 
 /// Architecture-neutral register identifier.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

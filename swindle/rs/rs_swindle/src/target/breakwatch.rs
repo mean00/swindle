@@ -19,8 +19,8 @@ pub const MAX_BREAKWATCHES: usize = 16;
 
 const _: () = assert!(
     MAX_BREAKWATCHES
-        >= crate::arm::cortexm_registers::CORTEX_MAX_BREAKPOINTS as usize
-            + crate::arm::cortexm_registers::CORTEX_MAX_WATCHPOINTS as usize
+        >= crate::arch::arm::cortexm_registers::CORTEX_MAX_BREAKPOINTS as usize
+            + crate::arch::arm::cortexm_registers::CORTEX_MAX_WATCHPOINTS as usize
 );
 
 /// One armed trigger and the comparator slot that implements it.
