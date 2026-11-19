@@ -6,10 +6,12 @@
 #![allow(unused_variables)]
 #![allow(unused_imports)]
 
-use crate::rpc_common_generated::*;
 use crate::hosted::rpc_host::remote_encoder::rpc_encoder;
-use crate::hosted::transport::{remote_get_reply, reply_bytes, reply_fault, reply_fields,
-    reply_is_ok, reply_text, reply_u8, reply_u32};
+use crate::hosted::transport::{
+    remote_get_reply, reply_bytes, reply_fault, reply_fields, reply_is_ok, reply_text, reply_u8,
+    reply_u32,
+};
+use crate::rpc_common_generated::*;
 
 crate::setup_log!(false);
 crate::gdb_print_init!();
@@ -242,7 +244,13 @@ pub fn remote_sdi_dm_write(address: u32, value: u32) -> (bool, u32) {
     }
 }
 
-pub fn remote_sdi_set_wire(tbit_ns: u32, low1_ns: u32, low0_ns: u32, sample_ns: u32, no_trim: bool) -> bool {
+pub fn remote_sdi_set_wire(
+    tbit_ns: u32,
+    low1_ns: u32,
+    low0_ns: u32,
+    sample_ns: u32,
+    no_trim: bool,
+) -> bool {
     let mut e = rpc_encoder::new();
     e.begin();
     e.add_u8(&[RPC_SDI_PACKET, RPC_SDI_SET_WIRE]);
@@ -312,7 +320,12 @@ pub fn remote_rv_dm_write(address: u32, value: u32) -> (bool, u32) {
     }
 }
 
-pub fn remote_rv_mem_read(method: u32, leg: u32, address: u32, length: u32) -> (i32, &'static [u8]) {
+pub fn remote_rv_mem_read(
+    method: u32,
+    leg: u32,
+    address: u32,
+    length: u32,
+) -> (i32, &'static [u8]) {
     let mut e = rpc_encoder::new();
     e.begin();
     e.add_u8(&[RPC_RV_PACKET, RPC_RV_MEM_READ]);
@@ -332,7 +345,13 @@ pub fn remote_rv_mem_read(method: u32, leg: u32, address: u32, length: u32) -> (
     }
 }
 
-pub fn remote_rv_mem_write(method: u32, leg: u32, address: u32, length: u32, data: &[u8]) -> (i32, u32) {
+pub fn remote_rv_mem_write(
+    method: u32,
+    leg: u32,
+    address: u32,
+    length: u32,
+    data: &[u8],
+) -> (i32, u32) {
     let mut e = rpc_encoder::new();
     e.begin();
     e.add_u8(&[RPC_RV_PACKET, RPC_RV_MEM_WRITE]);
@@ -427,7 +446,12 @@ pub fn remote_lnadiv_lowlevel(rnw: u32, address: u32, value: u32) -> (u32, u32) 
 }
 
 // ── ADIV5 commands ──
-pub fn remote_adiv5_raw_access_v3(device_index: u32, ap_selection: u32, address: u32, value: u32) -> (u32, u32) {
+pub fn remote_adiv5_raw_access_v3(
+    device_index: u32,
+    ap_selection: u32,
+    address: u32,
+    value: u32,
+) -> (u32, u32) {
     let mut e = rpc_encoder::new();
     e.begin();
     e.add_u8(&[RPC_ADIV5_PACKET, RPC_ADIV5_RAW_ACCESS_V3]);
@@ -485,7 +509,12 @@ pub fn remote_adiv5_ap_read(device_index: u32, ap_selection: u32, address: u32) 
     }
 }
 
-pub fn remote_adiv5_ap_write(device_index: u32, ap_selection: u32, address: u32, value: u32) -> (i32, u32) {
+pub fn remote_adiv5_ap_write(
+    device_index: u32,
+    ap_selection: u32,
+    address: u32,
+    value: u32,
+) -> (i32, u32) {
     let mut e = rpc_encoder::new();
     e.begin();
     e.add_u8(&[RPC_ADIV5_PACKET, RPC_ADIV5_AP_WRITE]);
@@ -505,7 +534,13 @@ pub fn remote_adiv5_ap_write(device_index: u32, ap_selection: u32, address: u32,
     }
 }
 
-pub fn remote_adiv5_mem_read(device_index: u32, ap_selection: u32, csw: u32, address: u32, length: u32) -> (i32, &'static [u8]) {
+pub fn remote_adiv5_mem_read(
+    device_index: u32,
+    ap_selection: u32,
+    csw: u32,
+    address: u32,
+    length: u32,
+) -> (i32, &'static [u8]) {
     let mut e = rpc_encoder::new();
     e.begin();
     e.add_u8(&[RPC_ADIV5_PACKET, RPC_ADIV5_MEM_READ]);
@@ -526,7 +561,15 @@ pub fn remote_adiv5_mem_read(device_index: u32, ap_selection: u32, csw: u32, add
     }
 }
 
-pub fn remote_adiv5_mem_write(device_index: u32, ap_selection: u32, csw: u32, align: u32, address: u32, length: u32, data: &[u8]) -> (i32, u32) {
+pub fn remote_adiv5_mem_write(
+    device_index: u32,
+    ap_selection: u32,
+    csw: u32,
+    align: u32,
+    address: u32,
+    length: u32,
+    data: &[u8],
+) -> (i32, u32) {
     let mut e = rpc_encoder::new();
     e.begin();
     e.add_u8(&[RPC_ADIV5_PACKET, RPC_ADIV5_MEM_WRITE]);
@@ -597,4 +640,3 @@ pub fn remote_swindle_set_fq(freq_hz: u32) -> bool {
     let reply = remote_get_reply();
     reply_is_ok(reply)
 }
-

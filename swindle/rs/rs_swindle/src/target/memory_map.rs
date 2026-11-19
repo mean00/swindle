@@ -45,13 +45,22 @@ impl MemoryMap {
                 erased: 0xff,
             }; MAX_FLASH_REGIONS],
             flash_len: 0,
-            ram: [RamDesc { start: 0, length: 0 }; MAX_RAM_REGIONS],
+            ram: [RamDesc {
+                start: 0,
+                length: 0,
+            }; MAX_RAM_REGIONS],
             ram_len: 0,
         }
     }
 
     /// Append a flash region.
-    pub fn with_flash(mut self, start: u32, length: usize, blocksize: usize, writesize: usize) -> Self {
+    pub fn with_flash(
+        mut self,
+        start: u32,
+        length: usize,
+        blocksize: usize,
+        writesize: usize,
+    ) -> Self {
         if self.flash_len < self.flash.len() {
             self.flash[self.flash_len] = FlashDesc {
                 start,

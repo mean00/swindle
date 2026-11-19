@@ -19,10 +19,10 @@
 //! the transport can answer for — comes in as a [`PartHooks`] table, so a dispatcher states it
 //! as data instead of replaying a hand-written sequence of setters.
 
-use super::{Target, TargetView};
 use super::memory_map::MemoryMap;
-use crate::commands::mon::register_driver_commands;
+use super::{Target, TargetView};
 use crate::commands::CommandTree;
+use crate::commands::mon::register_driver_commands;
 
 /// What every driver says about its part, whichever architecture the core is.
 pub trait PartDescriptor {

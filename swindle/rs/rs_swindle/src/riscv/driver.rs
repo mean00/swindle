@@ -38,11 +38,11 @@
 
 //! Native Rust TargetDriver implementation for RISC-V targets.
 
-use super::probe::RiscvTargetContext;
 use super::mem::RiscvMem;
-use crate::target::{Target, TargetView, TOPT_INHIBIT_NRST};
-use crate::target::driver::{HaltReason, TargetDriver, TargetError};
+use super::probe::RiscvTargetContext;
 use crate::target::Breakwatch;
+use crate::target::driver::{HaltReason, TargetDriver, TargetError};
+use crate::target::{TOPT_INHIBIT_NRST, Target, TargetView};
 
 /// First-class Rust target driver for RISC-V cores.
 pub struct RiscvTargetDriver {
@@ -76,14 +76,12 @@ impl TargetDriver for RiscvTargetDriver {
 
     fn mem_read_nostop(&self, dest: &mut [u8], addr: u32) -> Result<bool, TargetError> {
         let ctx = self.ctx();
-        RiscvMem::read_nostop(&mut ctx.hart, addr, dest)
-            .map_err(|_| TargetError::AccessFault)
+        RiscvMem::read_nostop(&mut ctx.hart, addr, dest).map_err(|_| TargetError::AccessFault)
     }
 
     fn mem_write_nostop(&self, addr: u32, src: &[u8]) -> Result<bool, TargetError> {
         let ctx = self.ctx();
-        RiscvMem::write_nostop(&mut ctx.hart, addr, src)
-            .map_err(|_| TargetError::AccessFault)
+        RiscvMem::write_nostop(&mut ctx.hart, addr, src).map_err(|_| TargetError::AccessFault)
     }
 
     fn needs_halt_for_mem(&self) -> bool {

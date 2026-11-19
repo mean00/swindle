@@ -22,7 +22,6 @@
 //! - <https://sourceware.org/gdb/onlinedocs/gdb/Packets.html>
 //! - <https://sourceware.org/gdb/onlinedocs/gdb/General-Query-Packets.html>
 
-
 use crate::commands::mon_rtt as rttsym;
 use crate::freertos::freertos_symbols as fosym;
 use crate::rtt_consts;

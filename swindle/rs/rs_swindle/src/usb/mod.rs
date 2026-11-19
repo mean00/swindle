@@ -1,15 +1,16 @@
-#[cfg(all(not(feature = "hosted"), not(feature = "network")))]
-mod usb_gdb;
-#[cfg(all(not(feature = "hosted"), not(feature = "network")))]
-mod usb_serial_bridge;
 /// The probe's USB device (CDC count vs the MCU endpoint budget) - usb.md P4.
-#[cfg(all(not(feature = "hosted"), not(feature = "network"), feature = "usb_stack"))]
+#[cfg(all(
+    not(feature = "hosted"),
+    not(feature = "network"),
+    feature = "usb_stack"
+))]
 mod board;
-/// `swindleRedirectLog_c` - usb.md P4.
-#[cfg(all(not(feature = "hosted"), not(feature = "network"), feature = "usb_stack"))]
-mod log_redirect;
 /// `goDfu` + the DFU-runtime hook - usb.md P5.
-#[cfg(all(not(feature = "hosted"), not(feature = "network"), feature = "usb_stack"))]
+#[cfg(all(
+    not(feature = "hosted"),
+    not(feature = "network"),
+    feature = "usb_stack"
+))]
 mod dfu;
 /// GD32 entry point + USB GDB task (`swindle_gd32_ws2812.cpp` + `bmp_usb.cpp`).
 #[cfg(all(
@@ -19,6 +20,17 @@ mod dfu;
     not(feature = "network")
 ))]
 mod gd32_usb;
+/// `swindleRedirectLog_c` - usb.md P4.
+#[cfg(all(
+    not(feature = "hosted"),
+    not(feature = "network"),
+    feature = "usb_stack"
+))]
+mod log_redirect;
+#[cfg(all(not(feature = "hosted"), not(feature = "network")))]
+mod usb_gdb;
+#[cfg(all(not(feature = "hosted"), not(feature = "network")))]
+mod usb_serial_bridge;
 
 // Re-exports for swindle.rs (replaces old swindle_usb.rs)
 #[cfg(all(not(feature = "hosted"), not(feature = "network")))]

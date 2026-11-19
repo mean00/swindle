@@ -19,4 +19,5 @@ const MAX_ENDPOINT: usize = rust_esprit::USB_MAX_ENDPOINT;
 /// The probe's device. Never dereferenced at run time: the interfaces are claimed by
 /// the modules next door, which index them the same way the descriptors do.
 #[allow(dead_code)]
-pub(crate) static DEVICE: CdcAcmDevice<{ rust_esprit::rs_usb::CDC_COUNT }, MAX_ENDPOINT> = CdcAcmDevice::new();
+pub(crate) static DEVICE: CdcAcmDevice<{ rust_esprit::rs_usb::CDC_COUNT }, MAX_ENDPOINT> =
+    CdcAcmDevice::new();

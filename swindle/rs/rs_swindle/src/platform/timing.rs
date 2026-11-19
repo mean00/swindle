@@ -10,7 +10,9 @@ unsafe extern "C" {
 /// Set the SWD clock frequency in Hz.
 #[inline]
 pub fn set_frequency(hz: u32) {
-    unsafe { bmp_set_frequency_c(hz); }
+    unsafe {
+        bmp_set_frequency_c(hz);
+    }
 }
 
 /// Get the current SWD clock frequency in Hz.
@@ -22,7 +24,9 @@ pub fn frequency() -> u32 {
 /// Set the wait state delay counter.
 #[inline]
 pub fn set_wait_states(ws: u32) {
-    unsafe { bmp_set_wait_state_c(ws); }
+    unsafe {
+        bmp_set_wait_state_c(ws);
+    }
 }
 
 /// Get the wait state delay counter.

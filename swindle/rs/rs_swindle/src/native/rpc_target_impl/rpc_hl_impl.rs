@@ -21,4 +21,3 @@ pub fn check_version() -> u8 {
 pub fn accel() -> u32 {
     1 << 0 // ADIV5 supported
 }
-

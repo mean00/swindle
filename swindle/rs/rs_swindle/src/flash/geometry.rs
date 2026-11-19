@@ -59,8 +59,16 @@ impl FlashGeometry {
         erased_byte: u8,
     ) -> Self {
         let actual_block_size = if block_size == 0 { 1024 } else { block_size };
-        let actual_write_size = if write_size == 0 { actual_block_size } else { write_size };
-        let actual_buf_size = if write_buf_size == 0 { actual_write_size } else { write_buf_size };
+        let actual_write_size = if write_size == 0 {
+            actual_block_size
+        } else {
+            write_size
+        };
+        let actual_buf_size = if write_buf_size == 0 {
+            actual_write_size
+        } else {
+            write_buf_size
+        };
         Self {
             start,
             length,
@@ -108,7 +116,11 @@ impl FlashGeometry {
         let mut best = self.block_size;
 
         for &size in extra_sizes {
-            if size > 0 && (local_start & ((size as u32) - 1)) == 0 && padded_len >= size && size > best {
+            if size > 0
+                && (local_start & ((size as u32) - 1)) == 0
+                && padded_len >= size
+                && size > best
+            {
                 best = size;
             }
         }

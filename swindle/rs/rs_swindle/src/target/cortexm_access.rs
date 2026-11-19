@@ -9,9 +9,9 @@
 //! Unlike `RiscvHart` there is no DM/hart concept: a Cortex-M target has a single core,
 //! reached through its access port, and the C layer already owns the `target_s` handle.
 
-use super::{Target, TargetView};
-use super::target::bmp_get_temporary_buffer;
 use super::driver::{HaltReason, TargetError};
+use super::target::bmp_get_temporary_buffer;
+use super::{Target, TargetView};
 
 /// Program the flash with 8-bit bus beats (`mon psize x8` on the F4-style controllers).
 pub const ALIGN_8BIT: u8 = 0;
@@ -337,7 +337,16 @@ impl CortexMAccess {
         r2: u32,
         r3: u32,
     ) -> Option<u32> {
-        crate::arm::stub::run_stub_with_stack_result(self, loadaddr, stack, result_reg.into(), r0, r1, r2, r3)
+        crate::arm::stub::run_stub_with_stack_result(
+            self,
+            loadaddr,
+            stack,
+            result_reg.into(),
+            r0,
+            r1,
+            r2,
+            r3,
+        )
     }
 
     /// Reset the target (`target_s::reset`).
@@ -376,7 +385,10 @@ impl CortexMAccess {
             CORTEXM_DHCSR,
             CORTEXM_DHCSR_DBGKEY | CORTEXM_DHCSR_C_HALT | CORTEXM_DHCSR_C_DEBUGEN,
         );
-        self.write32(CORTEXM_AIRCR, CORTEXM_AIRCR_VECTKEY | CORTEXM_AIRCR_SYSRESETREQ);
+        self.write32(
+            CORTEXM_AIRCR,
+            CORTEXM_AIRCR_VECTKEY | CORTEXM_AIRCR_SYSRESETREQ,
+        );
         let mut halted = false;
         for _ in 0..POLLS {
             if self.halted() {

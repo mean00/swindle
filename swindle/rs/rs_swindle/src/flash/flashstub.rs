@@ -159,7 +159,10 @@ mod tests {
             StubCaps::for_operation(FlashOperation::Write),
             StubCaps::WRITE
         );
-        assert_eq!(StubCaps::for_operation(FlashOperation::None), StubCaps::NONE);
+        assert_eq!(
+            StubCaps::for_operation(FlashOperation::None),
+            StubCaps::NONE
+        );
     }
 
     /// One upload covers a whole session however often `prepare` runs (the manager asks once per

@@ -51,4 +51,3 @@ impl<T> SyncCell<T> {
         }
     }
 }
-

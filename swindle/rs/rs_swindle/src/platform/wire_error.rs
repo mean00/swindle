@@ -112,13 +112,48 @@ mod tests {
     fn wire_error_roundtrip_and_mapping() {
         assert_eq!(WireError::check(BMP_WIRE_OK), Ok(()));
         let cases = [
-            (BMP_WIRE_ACK_WAIT, WireError::Wait, DmiError::Busy, AdiError::Timeout),
-            (BMP_WIRE_ACK_FAULT, WireError::Fault, DmiError::Fault, AdiError::Fault),
-            (BMP_WIRE_NO_RESPONSE, WireError::NoResponse, DmiError::BusError, AdiError::Fault),
-            (BMP_WIRE_PARITY_ERR, WireError::Parity, DmiError::BusError, AdiError::ProtocolError),
-            (BMP_WIRE_PROTOCOL_ERR, WireError::Protocol, DmiError::BusError, AdiError::ProtocolError),
-            (BMP_WIRE_HW_TIMEOUT, WireError::HardwareTimeout, DmiError::Timeout, AdiError::Timeout),
-            (BMP_WIRE_DISABLED, WireError::Disabled, DmiError::NotSupported, AdiError::Unsupported),
+            (
+                BMP_WIRE_ACK_WAIT,
+                WireError::Wait,
+                DmiError::Busy,
+                AdiError::Timeout,
+            ),
+            (
+                BMP_WIRE_ACK_FAULT,
+                WireError::Fault,
+                DmiError::Fault,
+                AdiError::Fault,
+            ),
+            (
+                BMP_WIRE_NO_RESPONSE,
+                WireError::NoResponse,
+                DmiError::BusError,
+                AdiError::Fault,
+            ),
+            (
+                BMP_WIRE_PARITY_ERR,
+                WireError::Parity,
+                DmiError::BusError,
+                AdiError::ProtocolError,
+            ),
+            (
+                BMP_WIRE_PROTOCOL_ERR,
+                WireError::Protocol,
+                DmiError::BusError,
+                AdiError::ProtocolError,
+            ),
+            (
+                BMP_WIRE_HW_TIMEOUT,
+                WireError::HardwareTimeout,
+                DmiError::Timeout,
+                AdiError::Timeout,
+            ),
+            (
+                BMP_WIRE_DISABLED,
+                WireError::Disabled,
+                DmiError::NotSupported,
+                AdiError::Unsupported,
+            ),
         ];
         for (raw, expected_wire, expected_dmi, expected_adi) in cases {
             let err = WireError::check(raw).unwrap_err();

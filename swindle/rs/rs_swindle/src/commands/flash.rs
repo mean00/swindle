@@ -9,7 +9,6 @@
 //! The `DISABLE_FLASH` flag can be set to `true` to skip actual flash
 //! operations (useful for testing).
 
-
 use super::{CommandTree, exec_one};
 use crate::encoder::encoder;
 

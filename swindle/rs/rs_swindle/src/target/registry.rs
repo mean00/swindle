@@ -168,4 +168,3 @@ impl<D: ?Sized + 'static> Default for ActiveDriverSlot<D> {
         Self::new()
     }
 }
-

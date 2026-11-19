@@ -87,11 +87,7 @@ pub struct RiscvMem;
 
 impl RiscvMem {
     /// Read arbitrary memory bytes from `addr` into `dest`.
-    pub fn read(
-        hart: &mut RiscvHart,
-        addr: u32,
-        dest: &mut [u8],
-    ) -> Result<(), TargetError> {
+    pub fn read(hart: &mut RiscvHart, addr: u32, dest: &mut [u8]) -> Result<(), TargetError> {
         Self::read_with(&mut hart.dmi, hart.active_method, addr, dest)
     }
 
@@ -156,11 +152,7 @@ impl RiscvMem {
     }
 
     /// Write arbitrary memory bytes from `src` to `addr`.
-    pub fn write(
-        hart: &mut RiscvHart,
-        addr: u32,
-        src: &[u8],
-    ) -> Result<(), TargetError> {
+    pub fn write(hart: &mut RiscvHart, addr: u32, src: &[u8]) -> Result<(), TargetError> {
         Self::write_with(&mut hart.dmi, hart.active_method, addr, src)
     }
 
@@ -220,11 +212,7 @@ impl RiscvMem {
     }
 
     /// Non-halting write via Sysbus (returns true if performed).
-    pub fn write_nostop(
-        hart: &mut RiscvHart,
-        addr: u32,
-        src: &[u8],
-    ) -> Result<bool, TargetError> {
+    pub fn write_nostop(hart: &mut RiscvHart, addr: u32, src: &[u8]) -> Result<bool, TargetError> {
         if hart.has_sysbus {
             Self::sysbus_write(&mut hart.dmi, addr, src).map(|_| true)
         } else {
@@ -250,16 +238,24 @@ impl RiscvMem {
         Err(DmiError::Timeout)
     }
 
-    pub(crate) fn sysbus_read(dmi: &mut dyn DmiTransport, mut addr: u32, mut dest: &mut [u8]) -> Result<(), TargetError> {
+    pub(crate) fn sysbus_read(
+        dmi: &mut dyn DmiTransport,
+        mut addr: u32,
+        mut dest: &mut [u8],
+    ) -> Result<(), TargetError> {
         // Word-aligned chunk loop with autoincrement and auto-read-on-data
         if dest.len() >= 4 && (addr & 3) == 0 {
             let words = dest.len() / 4;
             if words == 1 {
                 let sbcs = RV_SBCS_SBACCESS_32 | RV_SBCS_SBREADONADDR;
-                dmi.write(RV_DM_SBCS, sbcs).map_err(|_| TargetError::AccessFault)?;
-                dmi.write(RV_DM_SBADDRESS0, addr).map_err(|_| TargetError::AccessFault)?;
+                dmi.write(RV_DM_SBCS, sbcs)
+                    .map_err(|_| TargetError::AccessFault)?;
+                dmi.write(RV_DM_SBADDRESS0, addr)
+                    .map_err(|_| TargetError::AccessFault)?;
                 Self::wait_sysbus_idle(dmi).map_err(|_| TargetError::AccessFault)?;
-                let val = dmi.read(RV_DM_SBDATA0).map_err(|_| TargetError::AccessFault)?;
+                let val = dmi
+                    .read(RV_DM_SBDATA0)
+                    .map_err(|_| TargetError::AccessFault)?;
                 dest[..4].copy_from_slice(&val.to_le_bytes());
                 addr += 4;
                 dest = &mut dest[4..];
@@ -268,15 +264,20 @@ impl RiscvMem {
                     | RV_SBCS_SBAUTOINCREMENT
                     | RV_SBCS_SBREADONADDR
                     | RV_SBCS_SBREADONDATA;
-                dmi.write(RV_DM_SBCS, sbcs).map_err(|_| TargetError::AccessFault)?;
-                dmi.write(RV_DM_SBADDRESS0, addr).map_err(|_| TargetError::AccessFault)?;
+                dmi.write(RV_DM_SBCS, sbcs)
+                    .map_err(|_| TargetError::AccessFault)?;
+                dmi.write(RV_DM_SBADDRESS0, addr)
+                    .map_err(|_| TargetError::AccessFault)?;
                 for i in 0..words {
                     Self::wait_sysbus_idle(dmi).map_err(|_| TargetError::AccessFault)?;
                     if i == words - 1 {
                         // Disable sbreadondata before reading the final word so no extra read is triggered
-                        dmi.write(RV_DM_SBCS, 0).map_err(|_| TargetError::AccessFault)?;
+                        dmi.write(RV_DM_SBCS, 0)
+                            .map_err(|_| TargetError::AccessFault)?;
                     }
-                    let val = dmi.read(RV_DM_SBDATA0).map_err(|_| TargetError::AccessFault)?;
+                    let val = dmi
+                        .read(RV_DM_SBDATA0)
+                        .map_err(|_| TargetError::AccessFault)?;
                     dest[i * 4..(i + 1) * 4].copy_from_slice(&val.to_le_bytes());
                 }
                 addr += (words * 4) as u32;
@@ -287,12 +288,16 @@ impl RiscvMem {
         // Halfword-aligned loop (crucial for flash programming)
         if dest.len() >= 2 && (addr & 1) == 0 {
             let sbcs = RV_SBCS_SBACCESS_16 | RV_SBCS_SBREADONADDR;
-            dmi.write(RV_DM_SBCS, sbcs).map_err(|_| TargetError::AccessFault)?;
+            dmi.write(RV_DM_SBCS, sbcs)
+                .map_err(|_| TargetError::AccessFault)?;
             while dest.len() >= 2 && (addr & 1) == 0 {
-                dmi.write(RV_DM_SBADDRESS0, addr).map_err(|_| TargetError::AccessFault)?;
+                dmi.write(RV_DM_SBADDRESS0, addr)
+                    .map_err(|_| TargetError::AccessFault)?;
                 Self::wait_sysbus_idle(dmi).map_err(|_| TargetError::AccessFault)?;
 
-                let val = dmi.read(RV_DM_SBDATA0).map_err(|_| TargetError::AccessFault)? as u16;
+                let val = dmi
+                    .read(RV_DM_SBDATA0)
+                    .map_err(|_| TargetError::AccessFault)? as u16;
                 dest[..2].copy_from_slice(&val.to_le_bytes());
                 addr += 2;
                 dest = &mut dest[2..];
@@ -302,12 +307,16 @@ impl RiscvMem {
         // Byte-wise remainder
         if !dest.is_empty() {
             let sbcs = RV_SBCS_SBACCESS_8 | RV_SBCS_SBREADONADDR;
-            dmi.write(RV_DM_SBCS, sbcs).map_err(|_| TargetError::AccessFault)?;
+            dmi.write(RV_DM_SBCS, sbcs)
+                .map_err(|_| TargetError::AccessFault)?;
             while !dest.is_empty() {
-                dmi.write(RV_DM_SBADDRESS0, addr).map_err(|_| TargetError::AccessFault)?;
+                dmi.write(RV_DM_SBADDRESS0, addr)
+                    .map_err(|_| TargetError::AccessFault)?;
                 Self::wait_sysbus_idle(dmi).map_err(|_| TargetError::AccessFault)?;
 
-                let val = dmi.read(RV_DM_SBDATA0).map_err(|_| TargetError::AccessFault)? as u8;
+                let val = dmi
+                    .read(RV_DM_SBDATA0)
+                    .map_err(|_| TargetError::AccessFault)? as u8;
                 dest[0] = val;
                 dest = &mut dest[1..];
             }
@@ -316,18 +325,25 @@ impl RiscvMem {
         Ok(())
     }
 
-    pub(crate) fn sysbus_write(dmi: &mut dyn DmiTransport, mut addr: u32, mut src: &[u8]) -> Result<(), TargetError> {
+    pub(crate) fn sysbus_write(
+        dmi: &mut dyn DmiTransport,
+        mut addr: u32,
+        mut src: &[u8],
+    ) -> Result<(), TargetError> {
         // Word-aligned chunk loop with autoincrement
         if src.len() >= 4 && (addr & 3) == 0 {
             let sbcs = RV_SBCS_SBACCESS_32 | RV_SBCS_SBAUTOINCREMENT;
-            dmi.write(RV_DM_SBCS, sbcs).map_err(|_| TargetError::AccessFault)?;
-            dmi.write(RV_DM_SBADDRESS0, addr).map_err(|_| TargetError::AccessFault)?;
+            dmi.write(RV_DM_SBCS, sbcs)
+                .map_err(|_| TargetError::AccessFault)?;
+            dmi.write(RV_DM_SBADDRESS0, addr)
+                .map_err(|_| TargetError::AccessFault)?;
             while let Some((&[b0, b1, b2, b3], rest)) = src.split_first_chunk::<4>() {
                 if (addr & 3) != 0 {
                     break;
                 }
                 let val = u32::from_le_bytes([b0, b1, b2, b3]);
-                dmi.write(RV_DM_SBDATA0, val).map_err(|_| TargetError::AccessFault)?;
+                dmi.write(RV_DM_SBDATA0, val)
+                    .map_err(|_| TargetError::AccessFault)?;
                 Self::wait_sysbus_idle(dmi).map_err(|_| TargetError::AccessFault)?;
 
                 addr += 4;
@@ -338,14 +354,17 @@ impl RiscvMem {
         // Halfword-aligned loop (crucial for flash programming)
         if src.len() >= 2 && (addr & 1) == 0 {
             let sbcs = RV_SBCS_SBACCESS_16 | RV_SBCS_SBAUTOINCREMENT;
-            dmi.write(RV_DM_SBCS, sbcs).map_err(|_| TargetError::AccessFault)?;
-            dmi.write(RV_DM_SBADDRESS0, addr).map_err(|_| TargetError::AccessFault)?;
+            dmi.write(RV_DM_SBCS, sbcs)
+                .map_err(|_| TargetError::AccessFault)?;
+            dmi.write(RV_DM_SBADDRESS0, addr)
+                .map_err(|_| TargetError::AccessFault)?;
             while let Some((&[b0, b1], rest)) = src.split_first_chunk::<2>() {
                 if (addr & 1) != 0 {
                     break;
                 }
                 let val = u16::from_le_bytes([b0, b1]) as u32;
-                dmi.write(RV_DM_SBDATA0, val).map_err(|_| TargetError::AccessFault)?;
+                dmi.write(RV_DM_SBDATA0, val)
+                    .map_err(|_| TargetError::AccessFault)?;
                 Self::wait_sysbus_idle(dmi).map_err(|_| TargetError::AccessFault)?;
 
                 addr += 2;
@@ -356,11 +375,14 @@ impl RiscvMem {
         // Byte-wise remainder
         if !src.is_empty() {
             let sbcs = RV_SBCS_SBACCESS_8 | RV_SBCS_SBAUTOINCREMENT;
-            dmi.write(RV_DM_SBCS, sbcs).map_err(|_| TargetError::AccessFault)?;
-            dmi.write(RV_DM_SBADDRESS0, addr).map_err(|_| TargetError::AccessFault)?;
+            dmi.write(RV_DM_SBCS, sbcs)
+                .map_err(|_| TargetError::AccessFault)?;
+            dmi.write(RV_DM_SBADDRESS0, addr)
+                .map_err(|_| TargetError::AccessFault)?;
             while !src.is_empty() {
                 let val = src[0] as u32;
-                dmi.write(RV_DM_SBDATA0, val).map_err(|_| TargetError::AccessFault)?;
+                dmi.write(RV_DM_SBDATA0, val)
+                    .map_err(|_| TargetError::AccessFault)?;
                 Self::wait_sysbus_idle(dmi).map_err(|_| TargetError::AccessFault)?;
 
                 src = &src[1..];
@@ -380,11 +402,14 @@ impl RiscvMem {
         // For abstract command memory access, cmdtype = 2 (access memory)
         // cmd = (2 << 24) | (aarsize << 20) | (aampostinc << 19)
         if dest.len() >= 4 && (addr & 3) == 0 {
-            dmi.write(RV_DM_DATA1, addr).map_err(|_| TargetError::AccessFault)?;
+            dmi.write(RV_DM_DATA1, addr)
+                .map_err(|_| TargetError::AccessFault)?;
             let cmd = (2 << 24) | (2 << 20) | (1 << 19); // 32-bit, postincrement
             while dest.len() >= 4 && (addr & 3) == 0 {
                 exec_command(dmi, cmd).map_err(|_| TargetError::AccessFault)?;
-                let val = dmi.read(RV_DM_DATA0).map_err(|_| TargetError::AccessFault)?;
+                let val = dmi
+                    .read(RV_DM_DATA0)
+                    .map_err(|_| TargetError::AccessFault)?;
                 dest[..4].copy_from_slice(&val.to_le_bytes());
                 addr += 4;
                 dest = &mut dest[4..];
@@ -392,11 +417,14 @@ impl RiscvMem {
         }
 
         if dest.len() >= 2 && (addr & 1) == 0 {
-            dmi.write(RV_DM_DATA1, addr).map_err(|_| TargetError::AccessFault)?;
+            dmi.write(RV_DM_DATA1, addr)
+                .map_err(|_| TargetError::AccessFault)?;
             let cmd = (2 << 24) | (1 << 20) | (1 << 19); // 16-bit, postincrement
             while dest.len() >= 2 && (addr & 1) == 0 {
                 exec_command(dmi, cmd).map_err(|_| TargetError::AccessFault)?;
-                let val = dmi.read(RV_DM_DATA0).map_err(|_| TargetError::AccessFault)? as u16;
+                let val = dmi
+                    .read(RV_DM_DATA0)
+                    .map_err(|_| TargetError::AccessFault)? as u16;
                 dest[..2].copy_from_slice(&val.to_le_bytes());
                 addr += 2;
                 dest = &mut dest[2..];
@@ -404,11 +432,14 @@ impl RiscvMem {
         }
 
         if !dest.is_empty() {
-            dmi.write(RV_DM_DATA1, addr).map_err(|_| TargetError::AccessFault)?;
+            dmi.write(RV_DM_DATA1, addr)
+                .map_err(|_| TargetError::AccessFault)?;
             let cmd = (2 << 24) | (0 << 20) | (1 << 19); // 8-bit, postincrement
             while !dest.is_empty() {
                 exec_command(dmi, cmd).map_err(|_| TargetError::AccessFault)?;
-                let val = dmi.read(RV_DM_DATA0).map_err(|_| TargetError::AccessFault)? as u8;
+                let val = dmi
+                    .read(RV_DM_DATA0)
+                    .map_err(|_| TargetError::AccessFault)? as u8;
                 dest[0] = val;
                 dest = &mut dest[1..];
             }
@@ -424,14 +455,16 @@ impl RiscvMem {
         mut src: &[u8],
     ) -> Result<(), TargetError> {
         if src.len() >= 4 && (addr & 3) == 0 {
-            dmi.write(RV_DM_DATA1, addr).map_err(|_| TargetError::AccessFault)?;
+            dmi.write(RV_DM_DATA1, addr)
+                .map_err(|_| TargetError::AccessFault)?;
             let cmd = (2 << 24) | (1 << 16) | (2 << 20) | (1 << 19); // write, 32-bit, postincrement
             while let Some((&[b0, b1, b2, b3], rest)) = src.split_first_chunk::<4>() {
                 if (addr & 3) != 0 {
                     break;
                 }
                 let val = u32::from_le_bytes([b0, b1, b2, b3]);
-                dmi.write(RV_DM_DATA0, val).map_err(|_| TargetError::AccessFault)?;
+                dmi.write(RV_DM_DATA0, val)
+                    .map_err(|_| TargetError::AccessFault)?;
                 exec_command(dmi, cmd).map_err(|_| TargetError::AccessFault)?;
                 addr += 4;
                 src = rest;
@@ -439,14 +472,16 @@ impl RiscvMem {
         }
 
         if src.len() >= 2 && (addr & 1) == 0 {
-            dmi.write(RV_DM_DATA1, addr).map_err(|_| TargetError::AccessFault)?;
+            dmi.write(RV_DM_DATA1, addr)
+                .map_err(|_| TargetError::AccessFault)?;
             let cmd = (2 << 24) | (1 << 16) | (1 << 20) | (1 << 19); // write, 16-bit, postincrement
             while let Some((&[b0, b1], rest)) = src.split_first_chunk::<2>() {
                 if (addr & 1) != 0 {
                     break;
                 }
                 let val = u16::from_le_bytes([b0, b1]) as u32;
-                dmi.write(RV_DM_DATA0, val).map_err(|_| TargetError::AccessFault)?;
+                dmi.write(RV_DM_DATA0, val)
+                    .map_err(|_| TargetError::AccessFault)?;
                 exec_command(dmi, cmd).map_err(|_| TargetError::AccessFault)?;
                 addr += 2;
                 src = rest;
@@ -454,11 +489,13 @@ impl RiscvMem {
         }
 
         if !src.is_empty() {
-            dmi.write(RV_DM_DATA1, addr).map_err(|_| TargetError::AccessFault)?;
+            dmi.write(RV_DM_DATA1, addr)
+                .map_err(|_| TargetError::AccessFault)?;
             let cmd = (2 << 24) | (1 << 16) | (0 << 20) | (1 << 19); // write, 8-bit, postincrement
             while !src.is_empty() {
                 let val = src[0] as u32;
-                dmi.write(RV_DM_DATA0, val).map_err(|_| TargetError::AccessFault)?;
+                dmi.write(RV_DM_DATA0, val)
+                    .map_err(|_| TargetError::AccessFault)?;
                 exec_command(dmi, cmd).map_err(|_| TargetError::AccessFault)?;
                 src = &src[1..];
             }
@@ -570,7 +607,11 @@ impl RiscvMem {
 
             // a0 <- addr with postexec = true: reads word 0 into a1 and sets a0 = addr + 4
             if dmi.write(RV_DM_DATA0, addr).is_err()
-                || exec_command(dmi, make_reg_access_cmd(Self::gpr_reg(RV_REG_A0), true, true, true)).is_err()
+                || exec_command(
+                    dmi,
+                    make_reg_access_cmd(Self::gpr_reg(RV_REG_A0), true, true, true),
+                )
+                .is_err()
             {
                 Self::progbuf_restore_state(dmi, saved);
                 return Err(TargetError::AccessFault);
@@ -686,11 +727,12 @@ impl RiscvMem {
             // run on the a1 write below), then the word plus its postexec store.
             let a0 = Self::gpr_reg(RV_REG_A0);
             if Self::reg_write(dmi, a0, addr + offset as u32).is_err()
-                || dmi
-                    .write(RV_DM_DATA0, u32::from_le_bytes(element))
-                    .is_err()
-                || exec_command(dmi, make_reg_access_cmd(Self::gpr_reg(RV_REG_A1), true, true, true))
-                    .is_err()
+                || dmi.write(RV_DM_DATA0, u32::from_le_bytes(element)).is_err()
+                || exec_command(
+                    dmi,
+                    make_reg_access_cmd(Self::gpr_reg(RV_REG_A1), true, true, true),
+                )
+                .is_err()
             {
                 Self::progbuf_restore_state(dmi, saved);
                 return Err(TargetError::AccessFault);
@@ -737,18 +779,22 @@ impl RiscvMem {
             return Err(TargetError::AccessFault);
         }
 
-        dmi.write(RV_DM_DATA1, addr).map_err(|_| TargetError::AccessFault)?;
+        dmi.write(RV_DM_DATA1, addr)
+            .map_err(|_| TargetError::AccessFault)?;
         let cmd = (2 << 24) | (0 << 16) | (2 << 20) | (1 << 19); // read, 32-bit, postincrement
         exec_command(dmi, cmd).map_err(|_| TargetError::AccessFault)?;
 
         if word_count == 1 {
-            let val = dmi.read(RV_DM_DATA0).map_err(|_| TargetError::AccessFault)?;
+            let val = dmi
+                .read(RV_DM_DATA0)
+                .map_err(|_| TargetError::AccessFault)?;
             dest[..4].copy_from_slice(&val.to_le_bytes());
             dmi.quiesce();
             return Ok(());
         }
 
-        dmi.write(RV_DM_ABSTRACTAUTO, 1).map_err(|_| TargetError::AccessFault)?;
+        dmi.write(RV_DM_ABSTRACTAUTO, 1)
+            .map_err(|_| TargetError::AccessFault)?;
         for i in 0..(word_count - 1) {
             let val = match dmi.read(RV_DM_DATA0) {
                 Ok(v) => v,
@@ -762,8 +808,11 @@ impl RiscvMem {
         }
 
         wait_command_complete(dmi).map_err(|_| TargetError::AccessFault)?;
-        dmi.write(RV_DM_ABSTRACTAUTO, 0).map_err(|_| TargetError::AccessFault)?;
-        let last_val = dmi.read(RV_DM_DATA0).map_err(|_| TargetError::AccessFault)?;
+        dmi.write(RV_DM_ABSTRACTAUTO, 0)
+            .map_err(|_| TargetError::AccessFault)?;
+        let last_val = dmi
+            .read(RV_DM_DATA0)
+            .map_err(|_| TargetError::AccessFault)?;
         let last_idx = word_count - 1;
         dest[last_idx * 4..(last_idx + 1) * 4].copy_from_slice(&last_val.to_le_bytes());
 
@@ -781,17 +830,20 @@ impl RiscvMem {
             return Err(TargetError::AccessFault);
         }
 
-        dmi.write(RV_DM_DATA1, addr).map_err(|_| TargetError::AccessFault)?;
+        dmi.write(RV_DM_DATA1, addr)
+            .map_err(|_| TargetError::AccessFault)?;
         let (&[b0, b1, b2, b3], rest) = src
             .split_first_chunk::<4>()
             .ok_or(TargetError::AccessFault)?;
         let first_val = u32::from_le_bytes([b0, b1, b2, b3]);
-        dmi.write(RV_DM_DATA0, first_val).map_err(|_| TargetError::AccessFault)?;
+        dmi.write(RV_DM_DATA0, first_val)
+            .map_err(|_| TargetError::AccessFault)?;
 
         let cmd = (2 << 24) | (1 << 16) | (2 << 20) | (1 << 19); // write, 32-bit, postincrement
         exec_command(dmi, cmd).map_err(|_| TargetError::AccessFault)?;
 
-        dmi.write(RV_DM_ABSTRACTAUTO, 1).map_err(|_| TargetError::AccessFault)?;
+        dmi.write(RV_DM_ABSTRACTAUTO, 1)
+            .map_err(|_| TargetError::AccessFault)?;
         for chunk in rest[..(word_count - 1) * 4].chunks_exact(4) {
             let val = u32::from_le_bytes([chunk[0], chunk[1], chunk[2], chunk[3]]);
             if dmi.write(RV_DM_DATA0, val).is_err() {
@@ -801,7 +853,8 @@ impl RiscvMem {
         }
 
         wait_command_complete(dmi).map_err(|_| TargetError::AccessFault)?;
-        dmi.write(RV_DM_ABSTRACTAUTO, 0).map_err(|_| TargetError::AccessFault)?;
+        dmi.write(RV_DM_ABSTRACTAUTO, 0)
+            .map_err(|_| TargetError::AccessFault)?;
         dmi.quiesce();
         Ok(())
     }

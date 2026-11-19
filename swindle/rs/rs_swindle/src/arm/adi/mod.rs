@@ -28,12 +28,12 @@
 
 //! ARM Debug Interface (ADIv5 / CoreSight) subsystem in pure Rust.
 
-pub mod regs;
-pub mod swd;
 pub mod adiv5;
 pub mod discovery;
+pub mod regs;
+pub mod swd;
 
+pub use adiv5::{AccessPort, AdiError, DebugPort};
+pub use discovery::*;
 pub use regs::*;
 pub use swd::{HardwareSwd, SwdTransport};
-pub use adiv5::{AccessPort, DebugPort, AdiError};
-pub use discovery::*;

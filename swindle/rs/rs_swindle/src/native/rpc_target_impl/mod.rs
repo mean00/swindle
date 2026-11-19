@@ -10,4 +10,3 @@ pub mod rpc_rv_impl;
 pub mod rpc_sdi_impl;
 pub mod rpc_swdp_impl;
 pub mod rpc_swindle_impl;
-

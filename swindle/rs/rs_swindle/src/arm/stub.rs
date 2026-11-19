@@ -31,8 +31,8 @@
 //! Executes on-target machine code routines (flash erase/write/CRC) and monitors
 //! completion through the `bkpt` instruction the stub traps on.
 
-use crate::stub_exit::{STUB_EXIT_OK, STUB_TIMEOUT_MS};
 use crate::arm::ArmRegId;
+use crate::stub_exit::{STUB_EXIT_OK, STUB_TIMEOUT_MS};
 use crate::target::{CortexMAccess, HaltReason, RegId};
 
 #[cfg(not(feature = "hosted"))]
@@ -129,7 +129,6 @@ fn reg_read_u32(cm: &CortexMAccess, reg: RegId) -> Option<u32> {
     cm.reg_read(reg, &mut buf).ok()?;
     Some(u32::from_le_bytes(buf))
 }
-
 
 /// Run the stub at `loadaddr` with `r0..r3` and return the `bkpt` immediate it trapped with.
 fn run_stub_ret(
@@ -230,8 +229,10 @@ fn run_stub_ret_internal(
         }
     }
     cm.reg_write(RegId::Pc, &loadaddr.to_le_bytes()).ok()?;
-    cm.reg_write(RegId::Status, &CORTEXM_XPSR_THUMB.to_le_bytes()).ok()?;
-    cm.reg_write(ArmRegId::Special, &CORTEXM_STUB_SPECIAL.to_le_bytes()).ok()?;
+    cm.reg_write(RegId::Status, &CORTEXM_XPSR_THUMB.to_le_bytes())
+        .ok()?;
+    cm.reg_write(ArmRegId::Special, &CORTEXM_STUB_SPECIAL.to_le_bytes())
+        .ok()?;
 
     if cm.check_error() {
         return None;
@@ -273,7 +274,11 @@ fn run_stub_ret_internal(
     };
     let instruction = cm.read16(pc);
     if instruction & 0xff00 != CORTEX_THUMB_BKPT {
-        crate::bmpwarning!("stub not bkpt insn! pc=0x{:x}, insn=0x{:x}\n", pc, instruction);
+        crate::bmpwarning!(
+            "stub not bkpt insn! pc=0x{:x}, insn=0x{:x}\n",
+            pc,
+            instruction
+        );
         return None;
     }
 

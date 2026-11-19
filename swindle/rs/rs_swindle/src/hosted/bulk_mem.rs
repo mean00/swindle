@@ -81,8 +81,12 @@ pub fn read(method: MemoryAccessMethod, addr: u32, dest: &mut [u8]) -> Result<()
     while offset < dest.len() {
         let end = (offset + BLOCK_BYTES).min(dest.len());
         let want = end - offset;
-        let (fault, data) =
-            remote_rv_mem_read(method.wire_id() as u32, leg(), addr + offset as u32, want as u32);
+        let (fault, data) = remote_rv_mem_read(
+            method.wire_id() as u32,
+            leg(),
+            addr + offset as u32,
+            want as u32,
+        );
         // A short block is a transport problem, not a target one: report it
         // rather than leaving part of `dest` stale.
         if fault != 0 || data.len() != want {

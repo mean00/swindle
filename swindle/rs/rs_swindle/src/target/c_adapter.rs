@@ -3,8 +3,8 @@
 //! Exclusively used by legacy C drivers and C TAP scanners. Pure Rust drivers
 //! do not reference this module.
 
-use core::ffi::{c_char, c_void};
 use super::target;
+use core::ffi::{c_char, c_void};
 
 /// Representation of a target instance matching the legacy C ABI layout.
 #[repr(C)]
@@ -25,7 +25,8 @@ pub struct TargetC {
     pub priv_free: Option<unsafe extern "C" fn(priv_: *mut c_void)>,
     pub attach: Option<unsafe extern "C" fn(t: *mut TargetC) -> bool>,
     pub detach: Option<unsafe extern "C" fn(t: *mut TargetC)>,
-    pub mass_erase: Option<unsafe extern "C" fn(target: *mut TargetC, context: *mut c_void) -> bool>,
+    pub mass_erase:
+        Option<unsafe extern "C" fn(target: *mut TargetC, context: *mut c_void) -> bool>,
     pub next: *mut TargetC,
 }
 

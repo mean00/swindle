@@ -8,7 +8,9 @@ use crate::arm::adi::swd::{HardwareSwd, SwdTransport};
 pub fn raw_access_v3(device_index: u32, ap_selection: u32, address: u32, value: u32) -> (u32, u32) {
     let mut dp = DebugPort::new(HardwareSwd);
     dp.dev_index = device_index as u8;
-    let out = dp.transport.raw_access(ap_selection as u8, address as u16, value);
+    let out = dp
+        .transport
+        .raw_access(ap_selection as u8, address as u16, value);
     (out, dp.wire_fault())
 }
 
@@ -37,7 +39,14 @@ pub fn ap_write(device_index: u32, ap_selection: u32, address: u32, value: u32) 
 }
 
 /// Memory read — writes into `buffer` and returns (fault, bytes_written)
-pub fn mem_read(device_index: u32, ap_selection: u32, csw: u32, address: u32, length: u32, buffer: &mut [u8]) -> (i32, usize) {
+pub fn mem_read(
+    device_index: u32,
+    ap_selection: u32,
+    csw: u32,
+    address: u32,
+    length: u32,
+    buffer: &mut [u8],
+) -> (i32, usize) {
     if length > 1024 {
         return (-1, 0);
     }
@@ -47,12 +56,24 @@ pub fn mem_read(device_index: u32, ap_selection: u32, csw: u32, address: u32, le
     ap.csw = csw;
     let l = length as usize;
     let res = ap.mem_read_bytes(&mut buffer[0..l], address);
-    let fault = if res.is_err() && dp.fault == 0 { -1 } else { dp.fault as i32 };
+    let fault = if res.is_err() && dp.fault == 0 {
+        -1
+    } else {
+        dp.fault as i32
+    };
     (fault, l)
 }
 
 /// Memory write — `data` arrives as a CBOR byte string, i.e. already decoded
-pub fn mem_write(device_index: u32, ap_selection: u32, csw: u32, align: u32, address: u32, length: u32, data: &[u8]) -> (i32, u32) {
+pub fn mem_write(
+    device_index: u32,
+    ap_selection: u32,
+    csw: u32,
+    align: u32,
+    address: u32,
+    length: u32,
+    data: &[u8],
+) -> (i32, u32) {
     if length > 1024 || data.len() > 1024 {
         return (-1, 0);
     }
@@ -61,6 +82,10 @@ pub fn mem_write(device_index: u32, ap_selection: u32, csw: u32, align: u32, add
     let mut ap = AccessPort::new(&mut dp, ap_selection as u8);
     ap.csw = csw;
     let res = ap.mem_write_aligned(address, data, align);
-    let fault = if res.is_err() && dp.fault == 0 { -1 } else { dp.fault as i32 };
+    let fault = if res.is_err() && dp.fault == 0 {
+        -1
+    } else {
+        dp.fault as i32
+    };
     (fault, 0)
 }

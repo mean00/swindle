@@ -87,7 +87,8 @@ fn page_buffer(size: u32) -> &'static mut [u8] {
 /// reporting anything else is refused instead of trusted (and never panics a `continue`).
 fn patch_page_size() -> Option<u32> {
     let page_size = bmp::bmp_get_mw_page_size();
-    (page_size != 0 && page_size.is_power_of_two() && page_size <= MAX_PAGE_SIZE).then_some(page_size)
+    (page_size != 0 && page_size.is_power_of_two() && page_size <= MAX_PAGE_SIZE)
+        .then_some(page_size)
 }
 
 //

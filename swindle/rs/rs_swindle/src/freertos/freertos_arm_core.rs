@@ -1,6 +1,6 @@
 //! Cortex-M Core Register Abstraction
-//! 
-//! Provides the base structural layout and read/write semantics for handling the 
+//!
+//! Provides the base structural layout and read/write semantics for handling the
 //! 17 core Cortex-M registers (R0-R15 + xPSR) during context switches.
 
 setup_log!(false);
@@ -15,9 +15,9 @@ const CORTEXM_GPR_REG_COUNT: usize = 17; // r00..r15+xpr = 17 reg
 /// Internal cache for the 17 ARM Cortex-M general purpose registers and PSR.
 pub struct freertos_cortexm_core {
     /// R0..R15 + PSR
-    pub registers: [u32; CORTEXM_GPR_REG_COUNT], 
+    pub registers: [u32; CORTEXM_GPR_REG_COUNT],
     /// Internal pointer used during stack unwinding/winding
-    pub pointer: u32,                            
+    pub pointer: u32,
 }
 
 impl freertos_cortexm_core {
@@ -30,7 +30,7 @@ impl freertos_cortexm_core {
             pointer: 0,
         }
     }
-    
+
     /// Flushes the internally cached registers out to the physical hardware registers.
     pub fn write_current_gpr_registers(&self) -> bool {
         for (i, &val) in self.registers.iter().enumerate() {
@@ -40,13 +40,16 @@ impl freertos_cortexm_core {
                 RegId::Gpr(i as u8)
             };
             if bmp_write_register(id, val).is_err() {
-                bmpwarning!("write_current_gpr_registers: failed to write register {}\n", i);
+                bmpwarning!(
+                    "write_current_gpr_registers: failed to write register {}\n",
+                    i
+                );
                 return false;
             }
         }
         true
     }
-    
+
     /// Populates the internally cached registers directly from the physical hardware registers.
     pub fn read_current_gpr_registers(&mut self) -> bool {
         let regs = bmp_read_registers();
@@ -57,7 +60,7 @@ impl freertos_cortexm_core {
         self.registers[..CORTEXM_GPR_REG_COUNT].copy_from_slice(&regs[..CORTEXM_GPR_REG_COUNT]);
         true
     }
-    
+
     /// Retrieves the current stack pointer (R13).
     pub fn get_sp(&self) -> u32 {
         self.registers[13]
@@ -75,7 +78,7 @@ impl freertos_cortexm_core {
         self.pointer -= 4u32 * to_push as u32;
         bmp_write_mem32(self.pointer, &self.registers[first..last])
     }
-    
+
     /// Pushes a slice of the internal registers to the stack memory in descending order.
     pub fn push_descending(&mut self, first: usize, last: usize) -> bool {
         let to_push = last - first;
@@ -89,14 +92,14 @@ impl freertos_cortexm_core {
         }
         true
     }
-    
+
     /// Pops a slice of registers from the stack memory in ascending order.
     pub fn pop_ascending(&mut self, first: usize, last: usize) -> bool {
         let ret = bmp_read_mem32(self.pointer, &mut self.registers[first..last]);
         self.pointer += 4 * (last - first) as u32;
         ret
     }
-    
+
     /// Pops a slice of registers from the stack memory in descending order.
     pub fn pop_descending(&mut self, first: usize, last: usize) -> bool {
         let to_push = last - first;

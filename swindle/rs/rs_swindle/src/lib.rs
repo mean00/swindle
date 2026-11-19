@@ -64,21 +64,21 @@ mod decoder;
 pub mod encoder;
 pub mod flash;
 pub use flash as flash_manager;
-pub mod platform;
-pub mod reset_pin;
-pub mod target;
 pub mod arm;
-pub mod riscv;
-/// Exit codes the on-target flash stubs publish at their trap instruction
-/// (`STUB_EXIT_OK` / `STUB_EXIT_FAIL`), shared by the ARM and RISC-V runners.
-pub mod stub_exit;
+/// Hex formatting, the inverse direction of [`parsing_util`].
+pub mod format_util;
 mod freertos;
 mod glue;
 mod mem_cache;
 mod packet_symbols;
-/// Hex formatting, the inverse direction of [`parsing_util`].
-pub mod format_util;
 pub mod parsing_util;
+pub mod platform;
+pub mod reset_pin;
+pub mod riscv;
+/// Exit codes the on-target flash stubs publish at their trap instruction
+/// (`STUB_EXIT_OK` / `STUB_EXIT_FAIL`), shared by the ARM and RISC-V runners.
+pub mod stub_exit;
+pub mod target;
 // The SDI (WCH CH32V0xx single-wire) support is optional and sits behind this
 // The SDI (WCH CH32V0xx single-wire) support is optional and sits behind this
 // seam: see swindle/include/bmp_riscv_extra.h for the C half. With the `sdi`
@@ -107,13 +107,13 @@ mod session_arena_size;
 // heap, so the C side — which session_arena_shim.h redirects
 // calloc/malloc/free to the swindle_session_* names — links and behaves
 // exactly as before.
+mod rtt_consts;
 #[cfg(not(feature = "session_arena"))]
 #[path = "session_arena_stubs.rs"]
 mod session_arena;
 #[cfg(feature = "session_arena")]
 #[path = "session_arena.rs"]
 mod session_arena;
-mod rtt_consts;
 mod setting_keys;
 mod settings;
 mod sync_cell;
@@ -123,10 +123,10 @@ pub mod rpc_common_generated;
 /// Framing, escaping and the CBOR payload shared by both RPC halves.
 pub mod rpc_wire;
 // Feature-gated modules: native vs hosted
-#[cfg(not(feature = "hosted"))]
-pub mod native;
 #[cfg(feature = "hosted")]
 pub mod hosted;
+#[cfg(not(feature = "hosted"))]
+pub mod native;
 // RPC modules: hosted vs target
 cfg_if::cfg_if! {
     if #[cfg(feature = "hosted")] {
@@ -136,15 +136,15 @@ cfg_if::cfg_if! {
     }
 }
 // rtt and sw_breakpoints are at crate root (contents are #[cfg] guarded)
-mod rtt;
-mod sw_breakpoints;
+#[cfg(not(feature = "hosted"))]
+mod bmp_bridge_stubs;
 /// The two C ABI stubs the old `c_interface/bmp_stubs_c.cpp` held (same symbols,
 /// `xAssert(0)` behaviour preserved). Built in both halves, like the C file was.
 mod bmp_stubs;
-#[cfg(not(feature = "hosted"))]
-mod bmp_bridge_stubs;
-pub mod target_xml;
 pub mod memory_map_xml;
+mod rtt;
+mod sw_breakpoints;
+pub mod target_xml;
 // USB vs network vs hosted transport
 cfg_if::cfg_if! {
     if #[cfg(not(any(feature = "hosted", feature = "network")))] {

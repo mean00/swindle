@@ -5,14 +5,13 @@ extern crate rs_w5500;
 use core::ffi::c_void;
 
 use rs_socketrunner::{
-    DEFAULT_EVENT_WAIT_TIMEOUT_MS, DEFAULT_GDB_PORT, DEFAULT_RTT_PORT,
-    EventGroup, GDB_SLOT_SHIFT, RTT_SLOT_SHIFT, RunnerEvent,
-    SocketRunner, SocketRunnerHandler,
+    DEFAULT_EVENT_WAIT_TIMEOUT_MS, DEFAULT_GDB_PORT, DEFAULT_RTT_PORT, EventGroup, GDB_SLOT_SHIFT,
+    RTT_SLOT_SHIFT, RunnerEvent, SocketRunner, SocketRunnerHandler,
 };
 
+use crate::SyncCell;
 use crate::bmp;
 use crate::rtt;
-use crate::SyncCell;
 
 // ---------------------------------------------------------------------------
 //  GDB Network Handler
@@ -121,7 +120,11 @@ pub extern "C" fn rngdb_net_notify_link(up: bool) {
     let eg_ptr = EVENT_GROUP_PTR.get();
     if !eg_ptr.is_null() {
         let eg = unsafe { &*eg_ptr };
-        let bit = if up { RunnerEvent::UP.0 } else { RunnerEvent::DOWN.0 };
+        let bit = if up {
+            RunnerEvent::UP.0
+        } else {
+            RunnerEvent::DOWN.0
+        };
         eg.set_events(bit);
     }
 }
@@ -142,7 +145,7 @@ pub extern "C" fn NetCb_c(evt: u32, _arg: *mut c_void) {
     match evt {
         1 => rngdb_net_notify_link(false),
         2 => rngdb_net_notify_link(true),
-        _ => {},
+        _ => {}
     }
 }
 

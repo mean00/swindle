@@ -46,41 +46,42 @@ pub const MAX_FLASH_REGIONS: usize = 4;
 /// Maximum number of extra erase block sizes per flash region.
 pub const MAX_EXTRA_ERASE_SIZES: usize = 8;
 
-/// A registered flash region pairing geometry with its driver backend.
-pub struct FlashRegion<D: FlashDriver> {
+/// A registered flash region pairing geometry with its erase sizes and active operation.
+pub struct FlashRegion {
     pub geometry: FlashGeometry,
     pub extra_erase_sizes: heapless::Vec<usize, MAX_EXTRA_ERASE_SIZES>,
-    pub driver: D,
     pub current_operation: FlashOperation,
 }
 
-impl<D: FlashDriver> FlashRegion<D> {
+impl FlashRegion {
     pub fn new(
         geometry: FlashGeometry,
         extra_erase_sizes: heapless::Vec<usize, MAX_EXTRA_ERASE_SIZES>,
-        driver: D,
     ) -> Self {
         Self {
             geometry,
             extra_erase_sizes,
-            driver,
             current_operation: FlashOperation::None,
         }
     }
 
     /// Sets the driver state to the desired operation, calling `done()` first if needed.
-    pub fn set_operation(&mut self, op: FlashOperation) -> Result<(), FlashError> {
+    pub fn set_operation(
+        &mut self,
+        driver: &mut impl FlashDriver,
+        op: FlashOperation,
+    ) -> Result<(), FlashError> {
         if self.current_operation == op {
             return Ok(());
         }
 
         if self.current_operation != FlashOperation::None {
-            self.driver.done()?;
+            driver.done()?;
             self.current_operation = FlashOperation::None;
         }
 
         if op != FlashOperation::None {
-            self.driver.prepare(op)?;
+            driver.prepare(op)?;
             self.current_operation = op;
         }
         Ok(())
@@ -90,9 +91,10 @@ impl<D: FlashDriver> FlashRegion<D> {
 /// Orchestrates flash operations across one or more flash memory regions.
 /// Uses zero heap allocations for bookkeeping (`heapless::Vec` for regions and erase sizes).
 pub struct FlashManager<D: FlashDriver> {
-    pub regions: heapless::Vec<FlashRegion<D>, MAX_FLASH_REGIONS>,
+    pub regions: heapless::Vec<FlashRegion, MAX_FLASH_REGIONS>,
     pub active_idx: Option<usize>,
     pub buffer: FlashSectorBuffer,
+    pub backend: Option<D>,
 }
 
 impl<D: FlashDriver> Default for FlashManager<D> {
@@ -107,11 +109,19 @@ impl<D: FlashDriver> FlashManager<D> {
             regions: heapless::Vec::new(),
             active_idx: None,
             buffer: FlashSectorBuffer::new(),
+            backend: None,
         }
     }
 
-    pub fn add_region(&mut self, region: FlashRegion<D>) {
+    pub fn add_region(&mut self, region: FlashRegion) {
         let _ = self.regions.push(region);
+    }
+
+    pub fn reset(&mut self, backend: Option<D>) {
+        self.regions.clear();
+        self.active_idx = None;
+        self.buffer.clear();
+        self.backend = backend;
     }
 
     pub fn find_region_idx(&self, addr: u32) -> Option<usize> {
@@ -121,9 +131,10 @@ impl<D: FlashDriver> FlashManager<D> {
     /// Flushes any dirty data in the sector buffer to the currently active region.
     pub fn flush_active(&mut self) -> Result<(), FlashError> {
         if let Some(idx) = self.active_idx {
-            let region = &mut self.regions[idx];
+            let driver = self.backend.as_mut().ok_or(FlashError::NoActiveFlash)?;
+            let region = &self.regions[idx];
             if self.buffer.is_dirty() {
-                self.buffer.flush(&region.geometry, &mut region.driver)?;
+                self.buffer.flush(&region.geometry, driver)?;
             }
         }
         Ok(())
@@ -134,18 +145,23 @@ impl<D: FlashDriver> FlashManager<D> {
         let mut res = Ok(());
         if let Some(idx) = self.active_idx {
             let region = &mut self.regions[idx];
-            if self.buffer.is_dirty()
-                && let Err(e) = self.buffer.flush(&region.geometry, &mut region.driver)
-            {
-                res = Err(e);
-            }
-            if region.current_operation != FlashOperation::None {
-                if let Err(e) = region.driver.done()
-                    && res.is_ok()
+            if let Some(driver) = self.backend.as_mut() {
+                if self.buffer.is_dirty()
+                    && let Err(e) = self.buffer.flush(&region.geometry, driver)
                 {
                     res = Err(e);
                 }
+                if region.current_operation != FlashOperation::None {
+                    if let Err(e) = driver.done()
+                        && res.is_ok()
+                    {
+                        res = Err(e);
+                    }
+                    region.current_operation = FlashOperation::None;
+                }
+            } else {
                 region.current_operation = FlashOperation::None;
+                res = Err(FlashError::NoActiveFlash);
             }
             self.buffer.clear();
             self.active_idx = None;
@@ -181,19 +197,16 @@ impl<D: FlashDriver> FlashManager<D> {
                 self.active_idx = Some(region_idx);
             }
 
-            let active_idx = region_idx;
-            let (local_start, best_size, local_end) = {
-                let region = &self.regions[active_idx];
-                let geom = &region.geometry;
-                let start = geom.align_block_down(addr);
-                let size = geom.best_erase_block(addr, len, &region.extra_erase_sizes);
-                let end = start + size as u32;
-                (start, size, end)
-            };
+            let driver = self.backend.as_mut().ok_or(FlashError::NoActiveFlash)?;
+            let region = &mut self.regions[region_idx];
+            let local_start = region.geometry.align_block_down(addr);
+            let best_size = region
+                .geometry
+                .best_erase_block(addr, len, &region.extra_erase_sizes);
+            let local_end = local_start + best_size as u32;
 
-            let region = &mut self.regions[active_idx];
-            region.set_operation(FlashOperation::Erase)?;
-            region.driver.erase_block(local_start, best_size)?;
+            region.set_operation(driver, FlashOperation::Erase)?;
+            driver.erase_block(local_start, best_size)?;
 
             let advance = core::cmp::min((local_end - addr) as usize, len);
             len -= advance;
@@ -229,21 +242,14 @@ impl<D: FlashDriver> FlashManager<D> {
                 self.active_idx = Some(region_idx);
             }
 
-            let active_idx = region_idx;
-            let chunk_end = {
-                let region = &self.regions[active_idx];
-                core::cmp::min(dest + data.len() as u32, region.geometry.end())
-            };
+            let driver = self.backend.as_mut().ok_or(FlashError::NoActiveFlash)?;
+            let region = &mut self.regions[region_idx];
+            let chunk_end = core::cmp::min(dest + data.len() as u32, region.geometry.end());
             let chunk_len = (chunk_end - dest) as usize;
 
-            let region = &mut self.regions[active_idx];
-            region.set_operation(FlashOperation::Write)?;
-            self.buffer.write(
-                &region.geometry,
-                &mut region.driver,
-                dest,
-                &data[..chunk_len],
-            )?;
+            region.set_operation(driver, FlashOperation::Write)?;
+            self.buffer
+                .write(&region.geometry, driver, dest, &data[..chunk_len])?;
 
             dest = chunk_end;
             data = &data[chunk_len..];
@@ -255,14 +261,16 @@ impl<D: FlashDriver> FlashManager<D> {
     /// Finalizes all regions: flushes dirty sector buffers and sets drivers to idle.
     pub fn complete(&mut self) -> Result<(), FlashError> {
         let mut first_err = self.finish_active();
-        for region in &mut self.regions {
-            if region.current_operation != FlashOperation::None {
-                if let Err(e) = region.driver.done()
-                    && first_err.is_ok()
-                {
-                    first_err = Err(e);
+        if let Some(driver) = self.backend.as_mut() {
+            for region in &mut self.regions {
+                if region.current_operation != FlashOperation::None {
+                    if let Err(e) = driver.done()
+                        && first_err.is_ok()
+                    {
+                        first_err = Err(e);
+                    }
+                    region.current_operation = FlashOperation::None;
                 }
-                region.current_operation = FlashOperation::None;
             }
         }
         first_err
@@ -271,31 +279,30 @@ impl<D: FlashDriver> FlashManager<D> {
     /// Performs mass erase on all registered regions.
     pub fn mass_erase_all<P: FnMut()>(&mut self, mut progress_cb: P) -> Result<(), FlashError> {
         self.finish_active()?;
+        let driver = self.backend.as_mut().ok_or(FlashError::NoActiveFlash)?;
         for region in &mut self.regions {
-            let has_mass = region.driver.has_mass_erase();
+            let has_mass = driver.has_mass_erase();
             let op = if has_mass {
                 FlashOperation::MassErase
             } else {
                 FlashOperation::Erase
             };
-            region.set_operation(op)?;
+            region.set_operation(driver, op)?;
 
             if has_mass {
-                region.driver.mass_erase()?;
+                driver.mass_erase()?;
                 progress_cb();
             } else {
                 let block = region.geometry.block_size as u32;
                 let mut addr = region.geometry.start;
                 let end = region.geometry.end();
                 while addr < end {
-                    region
-                        .driver
-                        .erase_block(addr, region.geometry.block_size)?;
+                    driver.erase_block(addr, region.geometry.block_size)?;
                     progress_cb();
                     addr = addr.wrapping_add(block);
                 }
             }
-            region.set_operation(FlashOperation::None)?;
+            region.set_operation(driver, FlashOperation::None)?;
         }
         Ok(())
     }

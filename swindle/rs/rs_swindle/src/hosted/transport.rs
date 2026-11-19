@@ -116,11 +116,11 @@ pub fn reply_text<'a>(reply: &'a [u8]) -> Option<&'a [u8]> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use std::vec;
-    use std::vec::Vec;
     use crate::rpc_common_generated::RPC_RESP_ERR;
     use crate::rpc_wire::escape_and_send;
     use minicbor::encode::write::Cursor;
+    use std::vec;
+    use std::vec::Vec;
 
     /// Build a reply the way the probe's `rpc_reply_encoder` does: the `&` and
     /// the `#` are stripped by the transport, so this is `status` + escaped

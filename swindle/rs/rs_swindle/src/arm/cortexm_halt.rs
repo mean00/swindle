@@ -101,13 +101,9 @@ pub(crate) fn halt_request(target: *mut Target) {
 
 /// Resume the core, optionally single-stepping (C `halt_resume()`).
 pub(crate) fn halt_resume(target: *mut Target, step: bool) {
-    let Some((stepping, on_bkpt, icache_line_length)) = priv_ref(target).map(|priv_| {
-        (
-            priv_.stepping,
-            priv_.on_bkpt,
-            priv_.base.icache_line_length,
-        )
-    }) else {
+    let Some((stepping, on_bkpt, icache_line_length)) = priv_ref(target)
+        .map(|priv_| (priv_.stepping, priv_.on_bkpt, priv_.base.icache_line_length))
+    else {
         return;
     };
 
@@ -322,5 +318,3 @@ fn hostio_request(target: *mut Target) -> bool {
     );
     TargetView::new(target).interrupted()
 }
-
-

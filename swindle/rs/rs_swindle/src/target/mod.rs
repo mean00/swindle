@@ -4,6 +4,10 @@
 //! along with a C-ABI translation layer (`c_adapter`) that exposes the C symbols originally
 //! implemented by `blackmagic/src/target/target.c`.
 
+pub mod arm_driver;
+pub mod breakwatch;
+pub mod c_adapter;
+pub mod cortexm_access;
 pub mod driver;
 pub mod jep106;
 pub mod memory;
@@ -11,12 +15,8 @@ pub mod memory_map;
 pub mod part_descriptor;
 pub mod reg_id;
 pub mod registry;
-pub mod target;
-pub mod c_adapter;
 pub mod riscv_driver;
-pub mod arm_driver;
-pub mod cortexm_access;
-pub mod breakwatch;
+pub mod target;
 
 /// Describes a contiguous RAM region on target.
 ///
@@ -50,27 +50,27 @@ pub struct FlashDesc {
     pub erased: u8,
 }
 
-pub use driver::{BreakwatchType, HaltReason, TargetDriver, TargetError};
-pub use reg_id::{RegDesc, RegId, XmlRegKind};
+pub use arm_driver::{RustArmTargetDriver, TOPT_INHIBIT_NRST, TOPT_NON_HALTING_MEM_IO};
 pub use breakwatch::{Breakwatch, BreakwatchTable, MAX_BREAKWATCHES};
-pub use memory::{read_u16, read_u32, read_u8, write_u16, write_u32, write_u8, RamRegion};
+pub use c_adapter::{TargetC, target_mem_map_free};
+pub use cortexm_access::{ALIGN_16BIT, ALIGN_32BIT, CortexMAccess, temporary_buffer};
+pub use driver::{BreakwatchType, HaltReason, TargetDriver, TargetError};
+pub use memory::{RamRegion, read_u8, read_u16, read_u32, write_u8, write_u16, write_u32};
+pub use memory_map::{MAX_FLASH_REGIONS, MAX_RAM_REGIONS, MemoryMap};
+pub use part_descriptor::{PartDescriptor, install_part};
+pub use reg_id::{RegDesc, RegId, XmlRegKind};
 pub use registry::{
     ActiveDriverSlot, DRIVER_STORAGE, DRIVER_STORAGE_ALIGN, DRIVER_STORAGE_SIZE, DriverSlot,
     DriverStorage, DriverTag,
 };
 pub use riscv_driver::RustRiscvTargetDriver;
-pub use memory_map::{MemoryMap, MAX_FLASH_REGIONS, MAX_RAM_REGIONS};
-pub use part_descriptor::{PartDescriptor, install_part};
-pub use arm_driver::{RustArmTargetDriver, TOPT_INHIBIT_NRST, TOPT_NON_HALTING_MEM_IO};
-pub use cortexm_access::{CortexMAccess, ALIGN_16BIT, ALIGN_32BIT, temporary_buffer};
 pub use target::{
-    Target, TargetAttach, TargetDetach, TargetMassErase, TargetView, PrivFreeHook,
-    TOPT_ARCH_ARM, TOPT_ARCH_RISCV, delay_ms, get_cur_target, platform_target_clk_output_enable, set_cur_target,
-    target_addr_is_flash, target_attach, target_attach_n, target_check_error,
-    target_detach, target_flash_count, target_flash_get, target_list, target_list_free,
-    target_new, target_ram_count, target_ram_get,
+    PrivFreeHook, TOPT_ARCH_ARM, TOPT_ARCH_RISCV, Target, TargetAttach, TargetDetach,
+    TargetMassErase, TargetView, delay_ms, get_cur_target, platform_target_clk_output_enable,
+    set_cur_target, target_addr_is_flash, target_attach, target_attach_n, target_check_error,
+    target_detach, target_flash_count, target_flash_get, target_list, target_list_free, target_new,
+    target_ram_count, target_ram_get,
 };
-pub use c_adapter::{TargetC, target_mem_map_free};
 
 /// Unified target driver dispatcher: routes pure-Rust targets (`Riscv`, `CortexM`) directly
 /// through Rust.
@@ -225,9 +225,14 @@ pub fn driver_for(t: *mut Target) -> Option<TargetDriverRef> {
         return None;
     }
     if let Some(ctx) = crate::riscv::get_riscv_context(t) {
-        Some(TargetDriverRef::Riscv(crate::riscv::RiscvTargetDriver { ctx, target: t }))
+        Some(TargetDriverRef::Riscv(crate::riscv::RiscvTargetDriver {
+            ctx,
+            target: t,
+        }))
     } else if crate::arm::cortexm::is_cortexm(t) {
-        Some(TargetDriverRef::CortexM(crate::arm::CortexMTargetDriver { target: t }))
+        Some(TargetDriverRef::CortexM(crate::arm::CortexMTargetDriver {
+            target: t,
+        }))
     } else {
         None
     }

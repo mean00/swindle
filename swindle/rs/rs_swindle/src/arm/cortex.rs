@@ -138,7 +138,6 @@ impl CortexPriv {
 
 use super::c_seam::*;
 
-
 /// The access port of `target` (C `ap()`).
 pub(crate) fn ap(target: *mut Target) -> *mut AccessPort {
     CortexPriv::ref_of(target).map_or(core::ptr::null_mut(), |priv_| priv_.ap)
@@ -230,7 +229,9 @@ pub(crate) fn cpuid_flavour(target: *mut Target) -> u32 {
                 && cpuid & CORTEX_CPUID_REVISION_MASK == 0
                 && cpuid & CORTEX_CPUID_PATCH_MASK < 2
             {
-                bmpwarning!("Silicon bug: Single stepping will enter pending exception handler with this M7 core revision!\n");
+                bmpwarning!(
+                    "Silicon bug: Single stepping will enter pending exception handler with this M7 core revision!\n"
+                );
             }
             flavour
         }
@@ -238,9 +239,7 @@ pub(crate) fn cpuid_flavour(target: *mut Target) -> u32 {
             // A protected Atmel part reports a part number nobody else uses; anything else
             // is worth reporting.
             let ap = ap(target);
-            if !ap.is_null()
-                && ap_designer_code(ap) != JEP106_MANUFACTURER_ATMEL
-            {
+            if !ap.is_null() && ap_designer_code(ap) != JEP106_MANUFACTURER_ATMEL {
                 bmpwarning!("Unexpected Cortex CPU partno {:04x}\n", partno);
             }
             0
@@ -264,4 +263,3 @@ pub(crate) fn cpuid_flavour(target: *mut Target) -> u32 {
 pub(crate) fn read_cpuid(target: *mut Target) {
     cpuid_flavour(target);
 }
-

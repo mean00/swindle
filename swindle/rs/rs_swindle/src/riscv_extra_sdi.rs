@@ -67,7 +67,9 @@ pub fn _sdi_scan(_command: &str, _args: &[&str]) -> bool {
  */
 pub fn _sdi_wire(_command: &str, args: &[&str]) -> bool {
     if args.len() < 4 {
-        gdb_print!("usage: mon sdi_wire <tbit_ns> <low1_ns> <low0_ns> <sample_ns> [notrim], 0 = tap default\n");
+        gdb_print!(
+            "usage: mon sdi_wire <tbit_ns> <low1_ns> <low0_ns> <sample_ns> [notrim], 0 = tap default\n"
+        );
         encoder::reply_ok();
         return true;
     }

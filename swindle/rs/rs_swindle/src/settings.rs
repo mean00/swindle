@@ -48,7 +48,8 @@ impl swindle_settings {
 use rust_esprit::{LazyLock, Mutex};
 
 #[cfg(feature = "fake_std")]
-static SETTINGS: LazyLock<Mutex<swindle_settings>> = LazyLock::new(|| Mutex::new(swindle_settings::new()));
+static SETTINGS: LazyLock<Mutex<swindle_settings>> =
+    LazyLock::new(|| Mutex::new(swindle_settings::new()));
 
 #[cfg(not(feature = "fake_std"))]
 static SETTINGS: SyncCell<swindle_settings> = SyncCell::new(swindle_settings::new());
@@ -121,11 +122,9 @@ pub fn remove(k: &str) -> bool {
 /// Get a setting value, returning `def` if the key is not found.
 pub fn get_or_default(k: &str, def: u32) -> u32 {
     let key: token = to_token(k);
-    with_settings(|info| {
-        match info.hash.get(&key) {
-            Some(x) => *x,
-            None => def,
-        }
+    with_settings(|info| match info.hash.get(&key) {
+        Some(x) => *x,
+        None => def,
     })
 }
 /// Force initialisation of the settings store.

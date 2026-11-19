@@ -19,11 +19,7 @@
 /// line moves (gate, delays, C ABI).
 #[cfg(all(
     feature = "native",
-    any(
-        feature = "bluepill48",
-        feature = "bluepill64",
-        feature = "rp_carrier"
-    )
+    any(feature = "bluepill48", feature = "bluepill64", feature = "rp_carrier")
 ))]
 mod imp {
     use rs_swindle_board::reset_pin as line;
@@ -72,11 +68,7 @@ mod imp {
 /// (`hosted/c_stubs.rs`).
 #[cfg(not(all(
     feature = "native",
-    any(
-        feature = "bluepill48",
-        feature = "bluepill64",
-        feature = "rp_carrier"
-    )
+    any(feature = "bluepill48", feature = "bluepill64", feature = "rp_carrier")
 )))]
 mod imp {
     unsafe extern "C" {

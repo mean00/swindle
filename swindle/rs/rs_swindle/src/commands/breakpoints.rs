@@ -14,7 +14,6 @@
 //! Falls back to patching the code itself (flash page rewrite or RAM write) when the
 //! target has no hardware breakpoint support, or when the target declines one.
 
-
 use crate::bmp;
 use crate::encoder::encoder;
 use crate::target::BreakwatchType;

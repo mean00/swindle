@@ -271,9 +271,7 @@ pub(crate) fn debug_access_setup(ap: *mut AccessPort) -> Result<(), AdiError> {
     if ap.is_null() {
         return Err(AdiError::NullPointer);
     }
-    unsafe {
-        (*ap).debug_access_setup()
-    }
+    unsafe { (*ap).debug_access_setup() }
 }
 
 /// Read a core debug register of the SCS window.
@@ -282,9 +280,7 @@ pub(crate) fn dp_reg_read(ap: *mut AccessPort, reg: u32) -> Result<u32, AdiError
         return Err(AdiError::NullPointer);
     }
     let addr = crate::arm::adi::regs::ADIV5_AP_BD0 + (reg * 4) as u16;
-    unsafe {
-        (*(*ap).dp).dp_read(addr)
-    }
+    unsafe { (*(*ap).dp).dp_read(addr) }
 }
 
 /// Write a core debug register of the SCS window.
@@ -293,9 +289,7 @@ pub(crate) fn dp_reg_write(ap: *mut AccessPort, reg: u32, value: u32) -> Result<
         return Err(AdiError::NullPointer);
     }
     let addr = crate::arm::adi::regs::ADIV5_AP_BD0 + (reg * 4) as u16;
-    unsafe {
-        (*(*ap).dp).dp_write(addr, value)
-    }
+    unsafe { (*(*ap).dp).dp_write(addr, value) }
 }
 
 /* --- target level --- */

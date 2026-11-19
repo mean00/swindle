@@ -5,7 +5,6 @@
 //! - `maddr,length` — read memory, return hex-encoded bytes
 //! - `Xaddr,length:data` — write binary data to memory
 
-
 use crate::bmp;
 use crate::encoder::encoder;
 use crate::parsing_util::ascii_string_hex_to_u32;
@@ -43,8 +42,11 @@ pub fn _m(_command: &str, args: &[&str]) -> bool {
                 let base = current_address & crate::mem_cache::ALIGN_MASK;
                 let off = (current_address - base) as usize;
                 let fits_in_line = off + chunk <= crate::mem_cache::LINE_SIZE;
-                if fits_in_line && crate::mem_cache::cacheable(base, crate::mem_cache::LINE_SIZE as u32) {
-                    let mut line: [u8; crate::mem_cache::LINE_SIZE] = [0; crate::mem_cache::LINE_SIZE];
+                if fits_in_line
+                    && crate::mem_cache::cacheable(base, crate::mem_cache::LINE_SIZE as u32)
+                {
+                    let mut line: [u8; crate::mem_cache::LINE_SIZE] =
+                        [0; crate::mem_cache::LINE_SIZE];
                     if bmp::bmp_read_mem(base, &mut line) {
                         crate::mem_cache::fill(base, &line);
                         tmp[..chunk].copy_from_slice(&line[off..off + chunk]);
@@ -82,7 +84,7 @@ pub fn _X(command: &[u8]) -> bool {
     if coma == 0 {
         return false;
     }
-    
+
     let semicolumn_offset = command[coma..].iter().position(|&x| x == b':').unwrap_or(0);
     if semicolumn_offset == 0 {
         return false;

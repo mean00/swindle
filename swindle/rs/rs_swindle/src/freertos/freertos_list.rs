@@ -6,7 +6,7 @@
 
 use crate::bmp::bmp_read_mem32;
 use crate::freertos::freertos_hashtcb::MAX_FREERTOS_TASKS;
-use crate::freertos::freertos_symbols::{get_symbols, FreeRTOSDebugOffsets};
+use crate::freertos::freertos_symbols::{FreeRTOSDebugOffsets, get_symbols};
 setup_log!(false);
 crate::gdb_print_init!();
 //use crate::bmplog;

@@ -111,7 +111,8 @@ const RVSWD_DMI_MAX_ATTEMPTS: u32 = 10;
 /// implementation: a missing answer only shows up in the chip-id read.
 fn rvswd_dm_access(address: u32, value: Option<u32>, out: &mut u32) {
     unsafe {
-        crate::hosted::c_stubs::ln_rv_tx_count = crate::hosted::c_stubs::ln_rv_tx_count.wrapping_add(1);
+        crate::hosted::c_stubs::ln_rv_tx_count =
+            crate::hosted::c_stubs::ln_rv_tx_count.wrapping_add(1);
     }
     match value {
         Some(v) => {
@@ -133,7 +134,8 @@ unsafe extern "C" fn rvswd_dmi_read(dmi: *mut RiscvDmiC, address: u32, value: *m
     }
     for _ in 0..RVSWD_DMI_MAX_ATTEMPTS {
         unsafe {
-            crate::hosted::c_stubs::ln_rv_tx_count = crate::hosted::c_stubs::ln_rv_tx_count.wrapping_add(1);
+            crate::hosted::c_stubs::ln_rv_tx_count =
+                crate::hosted::c_stubs::ln_rv_tx_count.wrapping_add(1);
         }
         let (ok, data) = crate::hosted::rpc_host_generated::remote_rv_dm_read(address);
         if ok {
@@ -157,7 +159,8 @@ unsafe extern "C" fn rvswd_dmi_write(dmi: *mut RiscvDmiC, address: u32, value: u
     }
     for _ in 0..RVSWD_DMI_MAX_ATTEMPTS {
         unsafe {
-            crate::hosted::c_stubs::ln_rv_tx_count = crate::hosted::c_stubs::ln_rv_tx_count.wrapping_add(1);
+            crate::hosted::c_stubs::ln_rv_tx_count =
+                crate::hosted::c_stubs::ln_rv_tx_count.wrapping_add(1);
         }
         let (ok, _) = crate::hosted::rpc_host_generated::remote_rv_dm_write(address, value);
         if ok {

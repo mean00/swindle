@@ -68,7 +68,13 @@ pub fn dm_write(address: u32, value: u32) -> (bool, u32) {
 }
 
 /// Read a target memory block, returning `(fault, bytes_read)`.
-pub fn mem_read(method: u32, leg: u32, address: u32, length: u32, buffer: &mut [u8]) -> (i32, usize) {
+pub fn mem_read(
+    method: u32,
+    leg: u32,
+    address: u32,
+    length: u32,
+    buffer: &mut [u8],
+) -> (i32, usize) {
     let len = length as usize;
     if len > MEM_BLOCK_MAX || len > buffer.len() {
         return (FAULT_UNSUPPORTED, 0);

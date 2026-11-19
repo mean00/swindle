@@ -48,12 +48,16 @@ pub const RV_ISA_EXT_QUAD_FLOAT: u32 = 1 << 16;
 pub const RV_ISA_EXT_TRANSACT_MEM: u32 = 1 << 19;
 pub const RV_ISA_EXT_VECTOR: u32 = 1 << 21;
 
-pub const RV_ISA_EXT_GENERAL_PURPOSE: u32 =
-    RV_ISA_EXT_INTEGER | RV_ISA_EXT_MUL_DIV_INT | RV_ISA_EXT_ATOMIC | RV_ISA_EXT_SINGLE_FLOAT | RV_ISA_EXT_DOUBLE_FLOAT;
+pub const RV_ISA_EXT_GENERAL_PURPOSE: u32 = RV_ISA_EXT_INTEGER
+    | RV_ISA_EXT_MUL_DIV_INT
+    | RV_ISA_EXT_ATOMIC
+    | RV_ISA_EXT_SINGLE_FLOAT
+    | RV_ISA_EXT_DOUBLE_FLOAT;
 
 // Shared XML micro-templates
 // Header and outer envelope:
-const XML_HEADER: &str = "<?xml version=\"1.0\"?><!DOCTYPE target SYSTEM \"gdb-target.dtd\"><target>  <architecture>";
+const XML_HEADER: &str =
+    "<?xml version=\"1.0\"?><!DOCTYPE target SYSTEM \"gdb-target.dtd\"><target>  <architecture>";
 const ARCH_CLOSE: &str = "</architecture>";
 const XML_TARGET_CLOSE: &str = "</feature></target>";
 
@@ -73,10 +77,8 @@ const BIT32_SR_NO_DATA_PTR: &str = "\" bitsize=\"32\" save-restore=\"no\" type=\
 
 // Digits table for decimal formatting up to 31 without core::fmt
 const DEC_STR: [&str; 32] = [
-    "0", "1", "2", "3", "4", "5", "6", "7", "8", "9",
-    "10", "11", "12", "13", "14", "15", "16", "17", "18", "19",
-    "20", "21", "22", "23", "24", "25", "26", "27", "28", "29",
-    "30", "31",
+    "0", "1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12", "13", "14", "15", "16",
+    "17", "18", "19", "20", "21", "22", "23", "24", "25", "26", "27", "28", "29", "30", "31",
 ];
 
 /// XML emission sink that either counts bytes, streams a window into the encoder,
@@ -112,8 +114,16 @@ impl<'a> XmlSink<'a> {
                 let chunk_start = *offset;
                 let chunk_end = chunk_start + chunk_len;
                 if chunk_end > *start && chunk_start < *end {
-                    let s_start = if *start > chunk_start { *start - chunk_start } else { 0 };
-                    let s_end = if *end < chunk_end { *end - chunk_start } else { chunk_len };
+                    let s_start = if *start > chunk_start {
+                        *start - chunk_start
+                    } else {
+                        0
+                    };
+                    let s_end = if *end < chunk_end {
+                        *end - chunk_start
+                    } else {
+                        chunk_len
+                    };
                     encoder.add(&chunk[s_start..s_end]);
                 }
                 *offset = chunk_end;
@@ -258,15 +268,20 @@ fn emit_riscv_arch(extensions: u32, sink: &mut XmlSink) {
     let is_embedded = (extensions & RV_ISA_EXT_EMBEDDED) != 0;
     sink.write(if is_embedded { "e" } else { "i" });
 
-    let is_g = !is_embedded && ((extensions & RV_ISA_EXT_GENERAL_PURPOSE) == RV_ISA_EXT_GENERAL_PURPOSE);
+    let is_g =
+        !is_embedded && ((extensions & RV_ISA_EXT_GENERAL_PURPOSE) == RV_ISA_EXT_GENERAL_PURPOSE);
     if is_g {
         sink.write("g");
         if (extensions & RV_ISA_EXT_QUAD_FLOAT) != 0 {
             sink.write("q");
         }
     } else {
-        if (extensions & RV_ISA_EXT_MUL_DIV_INT) != 0 { sink.write("m"); }
-        if (extensions & RV_ISA_EXT_ATOMIC) != 0 { sink.write("a"); }
+        if (extensions & RV_ISA_EXT_MUL_DIV_INT) != 0 {
+            sink.write("m");
+        }
+        if (extensions & RV_ISA_EXT_ATOMIC) != 0 {
+            sink.write("a");
+        }
         if (extensions & RV_ISA_EXT_QUAD_FLOAT) != 0 {
             sink.write("q");
         } else if (extensions & RV_ISA_EXT_DOUBLE_FLOAT) != 0 {
@@ -276,13 +291,27 @@ fn emit_riscv_arch(extensions: u32, sink: &mut XmlSink) {
         }
     }
 
-    if (extensions & RV_ISA_EXT_DECIMAL_FLOAT) != 0 { sink.write("l"); }
-    if (extensions & RV_ISA_EXT_COMPRESSED) != 0 { sink.write("c"); }
-    if (extensions & RV_ISA_EXT_BIT_MANIP) != 0 { sink.write("b"); }
-    if (extensions & RV_ISA_EXT_DYNAMIC_LANG) != 0 { sink.write("j"); }
-    if (extensions & RV_ISA_EXT_TRANSACT_MEM) != 0 { sink.write("t"); }
-    if (extensions & RV_ISA_EXT_PACKED_SIMD) != 0 { sink.write("p"); }
-    if (extensions & RV_ISA_EXT_VECTOR) != 0 { sink.write("v"); }
+    if (extensions & RV_ISA_EXT_DECIMAL_FLOAT) != 0 {
+        sink.write("l");
+    }
+    if (extensions & RV_ISA_EXT_COMPRESSED) != 0 {
+        sink.write("c");
+    }
+    if (extensions & RV_ISA_EXT_BIT_MANIP) != 0 {
+        sink.write("b");
+    }
+    if (extensions & RV_ISA_EXT_DYNAMIC_LANG) != 0 {
+        sink.write("j");
+    }
+    if (extensions & RV_ISA_EXT_TRANSACT_MEM) != 0 {
+        sink.write("t");
+    }
+    if (extensions & RV_ISA_EXT_PACKED_SIMD) != 0 {
+        sink.write("p");
+    }
+    if (extensions & RV_ISA_EXT_VECTOR) != 0 {
+        sink.write("v");
+    }
 }
 
 // --- RISC-V generator ---
@@ -293,7 +322,11 @@ fn emit_riscv_arch(extensions: u32, sink: &mut XmlSink) {
 fn for_each_riscv_features(extensions: u32, sink: &mut XmlSink) {
     emit_feature_open(sink, "riscv.cpu", true);
 
-    let gprs_count = if (extensions & RV_ISA_EXT_EMBEDDED) != 0 { 16 } else { 32 };
+    let gprs_count = if (extensions & RV_ISA_EXT_EMBEDDED) != 0 {
+        16
+    } else {
+        32
+    };
     emit_reg_slice(sink, &RISCV_GPRS[..gprs_count]);
     emit_reg_desc(sink, &RISCV_PC_DESC);
 
@@ -328,7 +361,8 @@ fn for_each_target_xml_chunk(sink: &mut XmlSink) {
         }
         bmp_arch::BMP_ARCH_RISCV => {
             sink.write(XML_HEADER);
-            let (_, exts) = bmp::bmp_get_riscv_info().unwrap_or((32, RV_ISA_EXT_INTEGER | RV_ISA_EXT_COMPRESSED));
+            let (_, exts) = bmp::bmp_get_riscv_info()
+                .unwrap_or((32, RV_ISA_EXT_INTEGER | RV_ISA_EXT_COMPRESSED));
             emit_riscv_arch(exts, sink);
             sink.write(ARCH_CLOSE);
             for_each_riscv_features(exts, sink);
@@ -372,10 +406,17 @@ mod tests {
     #[test]
     fn cortexm_xml_includes_expected_features_and_regnums() {
         let mut sink = XmlSink::Buffer(std::string::String::new());
-        for_each_cortexm_features(CORTEXM_TOPT_TRUSTZONE | CORTEXM_TOPT_FLAVOUR_FLOAT, &mut sink);
-        let XmlSink::Buffer(xml) = sink else { unreachable!() };
+        for_each_cortexm_features(
+            CORTEXM_TOPT_TRUSTZONE | CORTEXM_TOPT_FLAVOUR_FLOAT,
+            &mut sink,
+        );
+        let XmlSink::Buffer(xml) = sink else {
+            unreachable!()
+        };
         assert!(xml.contains("<reg name=\"xpsr\" bitsize=\"32\" regnum=\"25\"/>"));
-        assert!(xml.contains("<reg name=\"msp_ns\" bitsize=\"32\" save-restore=\"no\" type=\"data_ptr\"/>"));
+        assert!(xml.contains(
+            "<reg name=\"msp_ns\" bitsize=\"32\" save-restore=\"no\" type=\"data_ptr\"/>"
+        ));
         assert!(xml.contains("<reg name=\"fpscr\" bitsize=\"32\"/>"));
         assert!(xml.contains("<reg name=\"d15\" bitsize=\"64\" type=\"float\"/>"));
         assert!(!xml.contains("name=\"s0\""));
@@ -385,18 +426,26 @@ mod tests {
     fn riscv_xml_matches_rv32e_and_rv32if_layouts() {
         let mut sink_e = XmlSink::Buffer(std::string::String::new());
         for_each_riscv_features(RV_ISA_EXT_EMBEDDED | RV_ISA_EXT_COMPRESSED, &mut sink_e);
-        let XmlSink::Buffer(xml_e) = sink_e else { unreachable!() };
+        let XmlSink::Buffer(xml_e) = sink_e else {
+            unreachable!()
+        };
         assert!(xml_e.contains("<reg name=\"zero\" bitsize=\"32\" regnum=\"0\"/>"));
         assert!(xml_e.contains("<reg name=\"a5\" bitsize=\"32\"/>"));
         assert!(!xml_e.contains("name=\"a6\""));
         assert!(!xml_e.contains("riscv.fpu"));
-        assert!(xml_e.contains("<reg name=\"mstatus\" bitsize=\"32\" regnum=\"896\"  save-restore=\"no\"/>"));
+        assert!(xml_e.contains(
+            "<reg name=\"mstatus\" bitsize=\"32\" regnum=\"896\"  save-restore=\"no\"/>"
+        ));
 
         let mut sink_f = XmlSink::Buffer(std::string::String::new());
         for_each_riscv_features(RV_ISA_EXT_INTEGER | RV_ISA_EXT_SINGLE_FLOAT, &mut sink_f);
-        let XmlSink::Buffer(xml_f) = sink_f else { unreachable!() };
+        let XmlSink::Buffer(xml_f) = sink_f else {
+            unreachable!()
+        };
         assert!(xml_f.contains("name=\"a6\""));
-        assert!(xml_f.contains("<reg name=\"ft0\" bitsize=\"32\" type=\"ieee_single\" regnum=\"33\" group=\"float\"/>"));
+        assert!(xml_f.contains(
+            "<reg name=\"ft0\" bitsize=\"32\" type=\"ieee_single\" regnum=\"33\" group=\"float\"/>"
+        ));
         assert!(xml_f.contains("<reg name=\"fcsr\" bitsize=\"32\" type=\"int\" regnum=\"68\" group=\"float\" save-restore=\"no\"/>"));
     }
 }

@@ -91,14 +91,26 @@ fn reg_count(options: u32) -> usize {
     count
 }
 
-fn read_desc_sequence(ap: *mut AccessPort, slice: &[RegDesc], values: &mut [u32]) -> Result<(), TargetError> {
-    for (desc, value) in slice.iter().filter(|d| d.in_g_packet).zip(values.iter_mut()) {
+fn read_desc_sequence(
+    ap: *mut AccessPort,
+    slice: &[RegDesc],
+    values: &mut [u32],
+) -> Result<(), TargetError> {
+    for (desc, value) in slice
+        .iter()
+        .filter(|d| d.in_g_packet)
+        .zip(values.iter_mut())
+    {
         *value = read_one_reg(ap, desc.hw_selector)?;
     }
     Ok(())
 }
 
-fn write_desc_sequence(ap: *mut AccessPort, slice: &[RegDesc], values: &[u32]) -> Result<(), TargetError> {
+fn write_desc_sequence(
+    ap: *mut AccessPort,
+    slice: &[RegDesc],
+    values: &[u32],
+) -> Result<(), TargetError> {
     for (desc, value) in slice.iter().filter(|d| d.in_g_packet).zip(values.iter()) {
         write_one_reg(ap, desc.hw_selector, *value)?;
     }
@@ -216,7 +228,12 @@ pub(crate) fn resolve_reg(options: u32, id: RegId) -> Result<u16, TargetError> {
     }
 
     if (options & CORTEXM_TOPT_FLAVOUR_FLOAT) != 0 {
-        let fpu_gdb_base = 29 + if has_tz { CORTEXM_TRUSTZONE_REGS.len() as u32 } else { 0 };
+        let fpu_gdb_base = 29
+            + if has_tz {
+                CORTEXM_TRUSTZONE_REGS.len() as u32
+            } else {
+                0
+            };
         if let Some(sel) = resolve_in_slice(&CORTEXM_FPU_REGS, canonical, fpu_gdb_base) {
             return Ok(sel);
         }
@@ -277,15 +294,24 @@ mod tests {
     #[test]
     fn gdb_gap_16_through_24_is_unsupported() {
         for reg in 16..=24 {
-            assert_eq!(resolve_reg(0, RegId::Gdb(reg)), Err(TargetError::Unsupported));
+            assert_eq!(
+                resolve_reg(0, RegId::Gdb(reg)),
+                Err(TargetError::Unsupported)
+            );
         }
     }
 
     #[test]
     fn absent_optional_features_return_unsupported() {
-        assert_eq!(resolve_reg(0, ArmRegId::Fpscr.into()), Err(TargetError::Unsupported));
+        assert_eq!(
+            resolve_reg(0, ArmRegId::Fpscr.into()),
+            Err(TargetError::Unsupported)
+        );
         assert_eq!(resolve_reg(0, RegId::Fpr(0)), Err(TargetError::Unsupported));
-        assert_eq!(resolve_reg(0, ArmRegId::MspNs.into()), Err(TargetError::Unsupported));
+        assert_eq!(
+            resolve_reg(0, ArmRegId::MspNs.into()),
+            Err(TargetError::Unsupported)
+        );
         assert_eq!(
             resolve_reg(0, crate::riscv::RiscvRegId::Csr(0x300).into()),
             Err(TargetError::Unsupported)
@@ -294,8 +320,14 @@ mod tests {
 
     #[test]
     fn fpu_and_trustzone_gdb_offsets_compose() {
-        assert_eq!(resolve_reg(CORTEXM_TOPT_FLAVOUR_FLOAT, RegId::Gdb(29)), Ok(0x21));
-        assert_eq!(resolve_reg(CORTEXM_TOPT_FLAVOUR_FLOAT, RegId::Gdb(30)), Ok(0x40));
+        assert_eq!(
+            resolve_reg(CORTEXM_TOPT_FLAVOUR_FLOAT, RegId::Gdb(29)),
+            Ok(0x21)
+        );
+        assert_eq!(
+            resolve_reg(CORTEXM_TOPT_FLAVOUR_FLOAT, RegId::Gdb(30)),
+            Ok(0x40)
+        );
         let both = CORTEXM_TOPT_TRUSTZONE | CORTEXM_TOPT_FLAVOUR_FLOAT;
         assert_eq!(resolve_reg(both, ArmRegId::MspNs.into()), Ok(0x18));
         assert_eq!(resolve_reg(both, RegId::Gdb(29)), Ok(0x18));

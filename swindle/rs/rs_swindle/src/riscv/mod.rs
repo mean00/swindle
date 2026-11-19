@@ -61,4 +61,3 @@ pub use probe::*;
 pub use rv_csr::*;
 pub use stub::*;
 pub use triggers::*;
-

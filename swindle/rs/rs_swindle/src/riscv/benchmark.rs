@@ -142,7 +142,9 @@ pub fn run_benchmark(hart: &mut RiscvHart) -> bool {
     crate::glue::gdb_out_rs("Running RISC-V memory benchmark at 0x20000000\n");
     let halt = halt_for_run(hart);
     if halt == HaltOutcome::Failed {
-        crate::gdb_println!("riscv_benchmark: the hart would not halt, aborted before touching memory");
+        crate::gdb_println!(
+            "riscv_benchmark: the hart would not halt, aborted before touching memory"
+        );
         return false;
     }
     let resume_at_end = halt == HaltOutcome::Stopped;
@@ -330,7 +332,9 @@ pub fn report_selected_method(hart: &RiscvHart) {
 pub fn run_benchmark2(hart: &mut RiscvHart) -> bool {
     let halt = halt_for_run(hart);
     if halt == HaltOutcome::Failed {
-        crate::gdb_println!("riscv_benchmark2: the hart would not halt, aborted before touching memory");
+        crate::gdb_println!(
+            "riscv_benchmark2: the hart would not halt, aborted before touching memory"
+        );
         return false;
     }
     let resume_at_end = halt == HaltOutcome::Stopped;
@@ -360,8 +364,21 @@ pub fn run_benchmark2(hart: &mut RiscvHart) -> bool {
         ok_bulk,
     };
 
-    let status = if res.ok_single && res.ok_bulk { "OK" } else { "FAILED" };
-    crate::gdb_println!("riscv_benchmark2: ", active_name, " 1-word: ", res.tx_single, " DMI, 64-word: ", res.tx_bulk, " DMI ", status);
+    let status = if res.ok_single && res.ok_bulk {
+        "OK"
+    } else {
+        "FAILED"
+    };
+    crate::gdb_println!(
+        "riscv_benchmark2: ",
+        active_name,
+        " 1-word: ",
+        res.tx_single,
+        " DMI, 64-word: ",
+        res.tx_bulk,
+        " DMI ",
+        status
+    );
 
     // Give the window back: the target may be running an image that lives there.
     if let Some(saved) = saved {
@@ -412,7 +429,14 @@ where
 #[inline(never)]
 fn print_result(name: &str, res: BenchResult) {
     if res.ok_single && res.ok_bulk {
-        crate::gdb_println!(name, ": OK (1-word: ", res.tx_single, " DMI, 64-word: ", res.tx_bulk, " DMI)");
+        crate::gdb_println!(
+            name,
+            ": OK (1-word: ",
+            res.tx_single,
+            " DMI, 64-word: ",
+            res.tx_bulk,
+            " DMI)"
+        );
     } else {
         crate::gdb_println!(name, ": FAILED");
     }

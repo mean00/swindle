@@ -94,7 +94,9 @@ impl Socket for QtSocket {
 
     fn read_packet(&mut self, buf: &mut [u8]) -> Result<Option<usize>, SocketError> {
         let mut len: u32 = 0;
-        if unsafe { ln_socket_read(self.handle, buf.as_mut_ptr(), buf.len() as u32, &mut len) } != 0 || len == 0 {
+        if unsafe { ln_socket_read(self.handle, buf.as_mut_ptr(), buf.len() as u32, &mut len) } != 0
+            || len == 0
+        {
             return Ok(None);
         }
         Ok(Some(len as usize))
@@ -102,7 +104,8 @@ impl Socket for QtSocket {
 
     fn write(&mut self, data: &[u8]) -> Result<usize, SocketError> {
         let mut done: u32 = 0;
-        if unsafe { ln_socket_write(self.handle, data.len() as u32, data.as_ptr(), &mut done) } != 0 {
+        if unsafe { ln_socket_write(self.handle, data.len() as u32, data.as_ptr(), &mut done) } != 0
+        {
             return Err(SocketError::WriteFailed);
         }
         Ok(done as usize)
@@ -455,5 +458,3 @@ pub extern "C" fn rngdb_send_data_c(size: u32, ptr: *const u8) {
 /// Output is written at the end of every poll tick.
 #[unsafe(no_mangle)]
 pub extern "C" fn rngdb_output_flush_c() {}
-
-

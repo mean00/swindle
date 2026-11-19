@@ -103,12 +103,10 @@ fn take_slot(mask: &mut u8, available: u8) -> Option<u32> {
 /// Reserve a comparator slot of `kind` on `target` and return it.
 fn reserve_slot(target: *mut Target, kind: BreakwatchType) -> Result<u8, TargetError> {
     let reserved = with_priv(target, |priv_| match kind {
-        BreakwatchType::BreakHard => {
-            take_slot(
-                &mut priv_.base.breakpoints_mask,
-                priv_.base.breakpoints_available,
-            )
-        }
+        BreakwatchType::BreakHard => take_slot(
+            &mut priv_.base.breakpoints_mask,
+            priv_.base.breakpoints_available,
+        ),
         _ => take_slot(
             &mut priv_.base.watchpoints_mask,
             priv_.base.watchpoints_available,

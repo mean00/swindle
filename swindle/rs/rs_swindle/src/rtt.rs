@@ -245,7 +245,8 @@ struct SeggerRTT {
     write_room: [u32; 4],
 }
 const TRANSFER_BUFFER_WORDS: usize = TRANSFER_BUFFER_SIZE / 4 + 1;
-static RTT_BUFFER: SyncCell<[u32; TRANSFER_BUFFER_WORDS]> = SyncCell::new([0; TRANSFER_BUFFER_WORDS]);
+static RTT_BUFFER: SyncCell<[u32; TRANSFER_BUFFER_WORDS]> =
+    SyncCell::new([0; TRANSFER_BUFFER_WORDS]);
 /// Raw byte view of the static transfer buffer. One word larger than
 /// `TRANSFER_BUFFER_SIZE` so the word-aligned over-read always fits.
 fn get_transfer_buffer() -> &'static mut [u8] {
@@ -259,7 +260,9 @@ fn get_transfer_buffer() -> &'static mut [u8] {
 
 /// Raw byte view of a plain-old-data RTT struct (all of them are `repr(C)` u32 fields).
 fn as_bytes_mut<T>(value: &mut T) -> &mut [u8] {
-    unsafe { core::slice::from_raw_parts_mut(value as *mut T as *mut u8, core::mem::size_of::<T>()) }
+    unsafe {
+        core::slice::from_raw_parts_mut(value as *mut T as *mut u8, core::mem::size_of::<T>())
+    }
 }
 
 static RTT: SyncCell<SeggerRTT> = SyncCell::new(SeggerRTT {

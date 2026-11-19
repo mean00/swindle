@@ -140,7 +140,9 @@ fn freertos_read_debug_offsets() {
     // Force a reference to the C-side `lnGetFreeRTOSDebug()` so the linker
     // pulls in `lnFreeRTOSDebug.cpp.obj` from the archive, making the
     // `freeRTOSDebug` symbol available in every esprit-based binary.
-    unsafe { lnGetFreeRTOSDebug(); }
+    unsafe {
+        lnGetFreeRTOSDebug();
+    }
 
     let all_symbols = get_symbols();
     let addr = match all_symbols.addresses[freeRtosSymbolIndex::freeRTOSDebug as usize] {
@@ -169,7 +171,11 @@ fn freertos_read_debug_offsets() {
     }
     // Sanity check offsets to avoid memory corruption from uninitialized/garbage memory
     if raw[8] == 0 || raw[8] > 64 || raw[9] > 512 || raw[6] > 64 {
-        bmplog!("freeRTOSDebug offsets invalid: name_len={}, offset_name={}\n", raw[8], raw[9]);
+        bmplog!(
+            "freeRTOSDebug offsets invalid: name_len={}, offset_name={}\n",
+            raw[8],
+            raw[9]
+        );
         return;
     }
     all_symbols.debug_offsets = Some(FreeRTOSDebugOffsets {
@@ -189,7 +195,7 @@ fn freertos_read_debug_offsets() {
 }
 
 /// Processes incoming symbol definitions from GDB and stores them in the cache.
-/// 
+///
 /// Once the `freeRTOSDebug` symbol is received, this automatically triggers
 /// `freertos_read_debug_offsets` to pull the detailed struct layout from memory.
 #[unsafe(no_mangle)]

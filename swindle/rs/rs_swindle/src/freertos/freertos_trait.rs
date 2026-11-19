@@ -1,5 +1,5 @@
 //! FreeRTOS Core Traits and Types
-//! 
+//!
 //! Defines the core `freertos_switch_handler` interface that all architecture-specific
 //! context switchers must implement, along with structures to represent task states
 //! and basic Task Control Block (TCB) information extracted from memory.
@@ -65,25 +65,25 @@ impl freertos_task_info {
 }
 
 /// Defines the interface for an architecture-specific context switcher.
-/// 
+///
 /// This trait is implemented by architecture backends (e.g., M3, M33, RV32) to
 /// orchestrate moving register state between the physical CPU and the target memory
 /// stack in a format compatible with the FreeRTOS port's `PendSV` or equivalent handler.
 pub trait freertos_switch_handler {
     /// Writes the cached internal registers to the actual CPU hardware.
     fn write_cur_registers(&self) -> bool;
-    
+
     /// Reads the actual CPU hardware registers into the internal cache.
     fn read_cur_registers(&mut self) -> bool;
-    
-    /// Pushes the cached internal registers to the task's stack memory 
+
+    /// Pushes the cached internal registers to the task's stack memory
     /// (simulating a context save).
     fn write_registers_to_stack(&mut self) -> bool;
-    
-    /// Pops the registers from the task's stack memory at `address` into 
+
+    /// Pops the registers from the task's stack memory at `address` into
     /// the internal cache (simulating a context restore).
     fn read_registers_from_addr(&mut self, address: u32) -> bool;
-    
+
     /// Retrieves the current logical stack pointer.
     fn get_sp(&self) -> u32;
 }

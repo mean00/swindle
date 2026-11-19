@@ -41,8 +41,8 @@ use core::ffi::c_void;
 
 use super::c_seam::*;
 use super::cortex::{
-    AccessPort, CortexPriv, CORTEXM_TOPT_FLAVOUR_FLOAT, CORTEXM_TOPT_FLAVOUR_V6M,
-    CORTEXM_TOPT_TRUSTZONE, cpuid_flavour,
+    AccessPort, CORTEXM_TOPT_FLAVOUR_FLOAT, CORTEXM_TOPT_FLAVOUR_V6M, CORTEXM_TOPT_TRUSTZONE,
+    CortexPriv, cpuid_flavour,
 };
 use super::cortexm_breakpoint::{cortexm_dwt_func, cortexm_fpb_comp};
 use super::cortexm_memaccess::{read32, write32};
@@ -53,16 +53,12 @@ use crate::target::breakwatch::{Breakwatch, BreakwatchTable};
 use crate::target::{HaltReason, Target, TargetError, TargetView, delay_ms, target_new};
 
 // Re-export sub-module functions so `c_api` and crate-internal callers continue to use `cortexm::*`.
+pub(crate) use super::cortex::check_error;
 pub(crate) use super::cortexm_breakpoint::{
     breakwatch_clear, breakwatch_clear_all, breakwatch_set,
 };
-pub(crate) use super::cortexm_halt::{
-    halt_poll, halt_request, halt_resume, reset,
-};
-pub(crate) use super::cortexm_memaccess::{
-    mem_read, mem_write, mem_write_aligned,
-};
-pub(crate) use super::cortex::check_error;
+pub(crate) use super::cortexm_halt::{halt_poll, halt_request, halt_resume, reset};
+pub(crate) use super::cortexm_memaccess::{mem_read, mem_write, mem_write_aligned};
 pub(crate) use super::cortexm_regs::{reg_read, reg_write, regs_read, regs_write};
 
 /// The Cortex-M private state: C `cortexm_priv_s`.
@@ -123,7 +119,10 @@ pub(super) fn priv_ref(target: *mut Target) -> Option<&'static CortexMPriv> {
 ///
 /// This is how the layer changes its state without an `unsafe` block per field: the raw deref
 /// lives here, and the mutable borrow cannot outlive the call.
-pub(super) fn with_priv<R>(target: *mut Target, f: impl FnOnce(&mut CortexMPriv) -> R) -> Option<R> {
+pub(super) fn with_priv<R>(
+    target: *mut Target,
+    f: impl FnOnce(&mut CortexMPriv) -> R,
+) -> Option<R> {
     // Safety: as in `priv_ref()`, and the borrow ends when `f` returns.
     unsafe { state(target).as_mut() }.map(f)
 }
@@ -193,8 +192,7 @@ pub(crate) fn probe(ap: *mut AccessPort) -> bool {
 
     /* DPv2+ carries a TARGETID register identifying the part directly; older debug
      * ports only have the AP's DESIGNER/PARTNO. */
-    let dp_has_targetid =
-        dp_version(ap) >= 2 && dp_target_designer_code(ap) != 0;
+    let dp_has_targetid = dp_version(ap) >= 2 && dp_target_designer_code(ap) != 0;
     let (mut designer, part_id) = if dp_has_targetid {
         (dp_target_designer_code(ap), dp_target_partno(ap))
     } else {
@@ -399,7 +397,11 @@ pub(crate) fn attach(target: *mut Target) -> bool {
     });
 
     /* Flash Patch Control Register: set ENABLE. */
-    write32(target, CORTEXM_FPB_CTRL, CORTEXM_FPB_CTRL_KEY | CORTEXM_FPB_CTRL_ENABLE);
+    write32(
+        target,
+        CORTEXM_FPB_CTRL,
+        CORTEXM_FPB_CTRL_KEY | CORTEXM_FPB_CTRL_ENABLE,
+    );
 
     /* If the core is still in reset, release it and wait for the status to clear. */
     let _ = read32(target, CORTEXM_DHCSR);
@@ -449,7 +451,11 @@ pub(crate) fn detach(target: *mut Target) {
         CORTEXM_DHCSR,
         CORTEXM_DHCSR_DBGKEY | CORTEXM_DHCSR_C_DEBUGEN | CORTEXM_DHCSR_C_HALT,
     );
-    write32(target, CORTEXM_DHCSR, CORTEXM_DHCSR_DBGKEY | CORTEXM_DHCSR_C_DEBUGEN);
+    write32(
+        target,
+        CORTEXM_DHCSR,
+        CORTEXM_DHCSR_DBGKEY | CORTEXM_DHCSR_C_DEBUGEN,
+    );
     write32(target, CORTEXM_DHCSR, CORTEXM_DHCSR_DBGKEY);
 }
 

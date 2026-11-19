@@ -28,7 +28,6 @@
 //! - <https://sourceware.org/gdb/onlinedocs/gdb/Packets.html>
 //! - <https://sourceware.org/gdb/onlinedocs/gdb/General-Query-Packets.html>
 
-
 use super::{CommandTree, exec_one};
 use crate::encoder::encoder;
 use crate::packet_symbols::INPUT_BUFFER_SIZE;

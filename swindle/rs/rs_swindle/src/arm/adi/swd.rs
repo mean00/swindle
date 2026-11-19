@@ -28,8 +28,8 @@
 
 //! Low-level SWD transport trait and primitives.
 
-use crate::platform::wire_error::{WireError, WireResult};
 use super::regs::*;
+use crate::platform::wire_error::{WireError, WireResult};
 
 /// Physical SWD line interface trait.
 pub trait SwdTransport {

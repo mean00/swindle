@@ -1,5 +1,5 @@
 //! ARM Cortex-M3/M4 FreeRTOS Switch Handler
-//! 
+//!
 //! Implements `freertos_switch_handler` for Cortex-M3/M4 cores without FPU stack framing.
 //!
 //! Stack Layout (Descending):
@@ -71,11 +71,11 @@ impl freertos_switch_handler for freertos_switch_handler_m3 {
     fn write_registers_to_stack(&mut self) -> bool {
         self.gpr.pointer = self.gpr.registers[13];
         bmplog!("Pusing registers to stack at 0x{:x}\n", self.gpr.pointer);
-        
+
         // CM3/CM4 (No FPU) Layout:
         // push_ascending decrements pointer first, then writes.
         self.gpr.push_exception_frame();
-        self.gpr.push_ascending(4, 12);  // R4..R11 (lowest address = top_of_stack)
+        self.gpr.push_ascending(4, 12); // R4..R11 (lowest address = top_of_stack)
 
         self.gpr.registers[13] = self.gpr.pointer;
         true
@@ -98,6 +98,5 @@ impl freertos_switch_handler for freertos_switch_handler_m3 {
         bmplog!("Reading SP =  0x{:x}\n", self.gpr.get_sp());
         self.gpr.get_sp()
     }
-
 }
 // EOF

@@ -1,5 +1,5 @@
 //! FreeRTOS Thread Awareness and Context Switching Manager
-//! 
+//!
 //! This module acts as the global architecture-agnostic entry point for FreeRTOS
 //! thread awareness. It manages the `FreeRTOS_switcher` singleton, detecting the
 //! target MCU core layout, and delegating the context switch logic to the appropriate
@@ -10,8 +10,8 @@
 pub mod freertos_arm;
 pub mod freertos_arm_core;
 pub mod freertos_arm_m3;
-pub mod freertos_arm_m4f;
 pub mod freertos_arm_m33;
+pub mod freertos_arm_m4f;
 pub mod freertos_hashtcb;
 mod freertos_list;
 pub mod freertos_riscv_common;
@@ -72,7 +72,7 @@ fn get_switcher() -> &'static mut FreeRTOS_switcher {
 }
 
 /// Orchestrates a full FreeRTOS thread context switch.
-/// 
+///
 /// 1. Reads current hardware registers into the handler.
 /// 2. Saves the current hardware registers to the outgoing task's stack.
 /// 3. Reads the incoming task's context from `new_stack`.
@@ -89,7 +89,10 @@ fn freertos_switch(cortex: &mut dyn freertos_switch_handler, new_stack: u32) -> 
     }
     let saved_stack = cortex.get_sp();
     if !cortex.read_registers_from_addr(new_stack) {
-        bmpwarning!("freertos_switch: read_registers_from_addr(0x{:x}) failed\n", new_stack);
+        bmpwarning!(
+            "freertos_switch: read_registers_from_addr(0x{:x}) failed\n",
+            new_stack
+        );
         return 0;
     }
     if !cortex.write_cur_registers() {
@@ -105,9 +108,11 @@ pub fn os_attach(cpuid: u32) {
     let all_symbols = get_symbols();
     let core = all_symbols.mcu_handler;
     let switcher: Option<&'static mut dyn freertos_switch_handler> = match core {
-        LN_MCU_CORE::LN_MCU_CM0 | LN_MCU_CORE::LN_MCU_CM3 | LN_MCU_CORE::LN_MCU_CM4 | LN_MCU_CORE::LN_MCU_CM33 | LN_MCU_CORE::LN_MCU_AUTO => {
-             create_arm_switch_handler(core, cpuid)
-        },
+        LN_MCU_CORE::LN_MCU_CM0
+        | LN_MCU_CORE::LN_MCU_CM3
+        | LN_MCU_CORE::LN_MCU_CM4
+        | LN_MCU_CORE::LN_MCU_CM33
+        | LN_MCU_CORE::LN_MCU_AUTO => create_arm_switch_handler(core, cpuid),
         LN_MCU_CORE::LN_MCU_RV32 => Some(create_rv32_switch_handler()),
         _ => None,
     };
@@ -137,8 +142,8 @@ pub fn freertos_switch_task_action(new_stack: u32) -> u32 {
 }
 
 /// Configures and enables FreeRTOS thread awareness.
-/// 
-/// `flavor` explicitly specifies the architecture (e.g. "M4", "RV32"), or "AUTO" 
+///
+/// `flavor` explicitly specifies the architecture (e.g. "M4", "RV32"), or "AUTO"
 /// to automatically detect via `cpuid`.
 pub fn enable_freertos(flavor: &str) -> bool {
     let all_symbols = get_symbols();

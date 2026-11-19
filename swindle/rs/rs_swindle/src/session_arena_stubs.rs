@@ -89,4 +89,3 @@ pub fn stats() -> ArenaStats {
         armed: false,
     }
 }
-

@@ -36,10 +36,7 @@ unsafe extern "C" {
         strings: *const *const c_char,
         string_count: u32,
     );
-    fn rn_usb_stack_set_event_handler(
-        cookie: *mut c_void,
-        cb: extern "C" fn(*mut c_void, i32),
-    );
+    fn rn_usb_stack_set_event_handler(cookie: *mut c_void, cb: extern "C" fn(*mut c_void, i32));
     fn rn_usb_stack_start();
     fn rn_usb_dfu_init();
     fn rngdb_cdc_init(instance: u32);

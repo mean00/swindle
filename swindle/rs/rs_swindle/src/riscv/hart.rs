@@ -44,9 +44,9 @@ use super::dmi::{CDmiTransport, DmiError, DmiTransport};
 use super::rv_csr::*;
 use super::triggers::TriggerUnit;
 use crate::reset_pin;
+use crate::target::RegId;
 use crate::target::driver::{HaltReason, TargetError};
 use crate::target::reg_id::resolve_in_slice;
-use crate::target::RegId;
 
 /// How long `reset()` waits for the Debug Module to report that the reset reached the hart.
 ///
@@ -194,7 +194,8 @@ impl RiscvHart {
 
         // Discover progbuf size and data count
         let abstcs = dmi.read(RV_DM_ABSTRACTCS)?;
-        let progbuf_size = ((abstcs & RV_DM_ABSTCS_PROGBUF_SIZE_MASK) >> RV_DM_ABSTCS_PROGBUF_SIZE_SHIFT) as u8;
+        let progbuf_size =
+            ((abstcs & RV_DM_ABSTCS_PROGBUF_SIZE_MASK) >> RV_DM_ABSTCS_PROGBUF_SIZE_SHIFT) as u8;
 
         // Check sysbus support
         let sbcs = dmi.read(RV_DM_SBCS).unwrap_or(0);
@@ -363,7 +364,8 @@ impl RiscvHart {
         }
         let regno = Self::resolve_reg(self.isa, reg)?;
         let val = u32::from_le_bytes([data[0], data[1], data[2], data[3]]);
-        self.csr_write(regno, val).map_err(|_| TargetError::AccessFault)?;
+        self.csr_write(regno, val)
+            .map_err(|_| TargetError::AccessFault)?;
         Ok(4)
     }
 
@@ -378,7 +380,9 @@ impl RiscvHart {
         // x0 (zero) is hardwired to 0 in RISC-V
         buf[0..4].fill(0);
         for i in 1..count {
-            let val = self.gpr_read(i as u8).map_err(|_| TargetError::AccessFault)?;
+            let val = self
+                .gpr_read(i as u8)
+                .map_err(|_| TargetError::AccessFault)?;
             buf[i * 4..(i + 1) * 4].copy_from_slice(&val.to_le_bytes());
         }
         let pc = self.pc_read().map_err(|_| TargetError::AccessFault)?;
@@ -398,8 +402,10 @@ impl RiscvHart {
         // Skip x0 (zero), which is hardwired to 0 in RISC-V
         for i in 1..count {
             let base = i * 4;
-            let val = u32::from_le_bytes([data[base], data[base + 1], data[base + 2], data[base + 3]]);
-            self.gpr_write(i as u8, val).map_err(|_| TargetError::AccessFault)?;
+            let val =
+                u32::from_le_bytes([data[base], data[base + 1], data[base + 2], data[base + 3]]);
+            self.gpr_write(i as u8, val)
+                .map_err(|_| TargetError::AccessFault)?;
         }
         let pc_base = count * 4;
         let pc = u32::from_le_bytes([
@@ -418,15 +424,18 @@ impl RiscvHart {
     /// Bounded in time ([`RUN_CONTROL_TIMEOUT_MS`]) so a Debug Module that never reports
     /// `allhalted` costs a fraction of a second and a log line, not a stuck task.
     pub fn halt_request(&mut self) -> Result<(), DmiError> {
-        self.dmi
-            .write(RV_DM_CONTROL, self.hartsel | RV_DM_CTRL_ACTIVE | RV_DM_CTRL_HALT_REQ)?;
+        self.dmi.write(
+            RV_DM_CONTROL,
+            self.hartsel | RV_DM_CTRL_ACTIVE | RV_DM_CTRL_HALT_REQ,
+        )?;
         let mut last_status = 0u32;
         for i in 0..(RUN_CONTROL_TIMEOUT_MS + 8) {
             let status = self.dmi.read(RV_DM_STATUS)?;
             last_status = status;
             if (status & RV_DM_STAT_ALL_HALTED) != 0 {
                 // Clear haltreq once halted, matching C Blackmagic line 1337 and sdi.txt Table 3-16
-                self.dmi.write(RV_DM_CONTROL, self.hartsel | RV_DM_CTRL_ACTIVE)?;
+                self.dmi
+                    .write(RV_DM_CONTROL, self.hartsel | RV_DM_CTRL_ACTIVE)?;
                 self.last_halt_reason = None;
                 return Ok(());
             }
@@ -434,9 +443,14 @@ impl RiscvHart {
                 crate::target::delay_ms(1);
             }
         }
-        let _ = self.dmi.write(RV_DM_CONTROL, self.hartsel | RV_DM_CTRL_ACTIVE);
+        let _ = self
+            .dmi
+            .write(RV_DM_CONTROL, self.hartsel | RV_DM_CTRL_ACTIVE);
         self.last_halt_reason = None;
-        crate::gdb_println!("halt: no allhalted within timeout, dmstatus=", Hex(last_status));
+        crate::gdb_println!(
+            "halt: no allhalted within timeout, dmstatus=",
+            Hex(last_status)
+        );
         Err(DmiError::Timeout)
     }
 
@@ -462,7 +476,10 @@ impl RiscvHart {
         }
 
         // Send resume request
-        self.dmi.write(RV_DM_CONTROL, self.hartsel | RV_DM_CTRL_ACTIVE | RV_DM_CTRL_HART_RESUME_REQ)?;
+        self.dmi.write(
+            RV_DM_CONTROL,
+            self.hartsel | RV_DM_CTRL_ACTIVE | RV_DM_CTRL_HART_RESUME_REQ,
+        )?;
         let mut last_status = 0u32;
         for i in 0..(RUN_CONTROL_TIMEOUT_MS + 8) {
             let status = self.dmi.read(RV_DM_STATUS)?;
@@ -471,15 +488,22 @@ impl RiscvHart {
                 || (status & RV_DM_STAT_ALL_HALTED) == 0
             {
                 // Target acknowledged resume request / is running
-                let _ = self.dmi.write(RV_DM_CONTROL, self.hartsel | RV_DM_CTRL_ACTIVE);
+                let _ = self
+                    .dmi
+                    .write(RV_DM_CONTROL, self.hartsel | RV_DM_CTRL_ACTIVE);
                 return Ok(());
             }
             if i >= 8 {
                 crate::target::delay_ms(1);
             }
         }
-        let _ = self.dmi.write(RV_DM_CONTROL, self.hartsel | RV_DM_CTRL_ACTIVE);
-        crate::gdb_println!("resume: no allrunning within timeout, dmstatus=", Hex(last_status));
+        let _ = self
+            .dmi
+            .write(RV_DM_CONTROL, self.hartsel | RV_DM_CTRL_ACTIVE);
+        crate::gdb_println!(
+            "resume: no allrunning within timeout, dmstatus=",
+            Hex(last_status)
+        );
         Err(DmiError::Timeout)
     }
 
@@ -551,7 +575,8 @@ impl RiscvHart {
 
         // Ensure halted (if wait_all_reset already observed allhalted, just clear haltreq)
         if already_halted {
-            self.dmi.write(RV_DM_CONTROL, self.hartsel | RV_DM_CTRL_ACTIVE)?;
+            self.dmi
+                .write(RV_DM_CONTROL, self.hartsel | RV_DM_CTRL_ACTIVE)?;
         } else {
             self.halt_request()?;
         }
@@ -681,7 +706,15 @@ impl RiscvHart {
 
     /// Run the stub with an explicit stack pointer, reporting whether it published
     /// `STUB_EXIT_OK` in `a0`.
-    pub fn run_stub_with_stack(&mut self, loadaddr: u32, stack: u32, p1: u32, p2: u32, p3: u32, p4: u32) -> bool {
+    pub fn run_stub_with_stack(
+        &mut self,
+        loadaddr: u32,
+        stack: u32,
+        p1: u32,
+        p2: u32,
+        p3: u32,
+        p4: u32,
+    ) -> bool {
         super::stub::run_stub_with_stack(self, loadaddr, stack, p1, p2, p3, p4)
     }
 
@@ -693,7 +726,9 @@ impl RiscvHart {
     /// write the stub runner makes would be accepted and ignored.
     pub fn dm_activate(&mut self) -> bool {
         for _ in 0..3 {
-            let _ = self.dmi.write(RV_DM_CONTROL, self.hartsel | RV_DM_CTRL_ACTIVE);
+            let _ = self
+                .dmi
+                .write(RV_DM_CONTROL, self.hartsel | RV_DM_CTRL_ACTIVE);
             if let Ok(control) = self.dmi.read(RV_DM_CONTROL)
                 && (control & RV_DM_CTRL_ACTIVE) != 0
             {
@@ -734,7 +769,9 @@ impl RiscvHart {
         timeout: Option<u32>,
         hold_ms: u32,
     ) -> bool {
-        super::stub::run_stub_with_stack_hold(self, loadaddr, stack, p1, p2, p3, p4, timeout, hold_ms)
+        super::stub::run_stub_with_stack_hold(
+            self, loadaddr, stack, p1, p2, p3, p4, timeout, hold_ms,
+        )
     }
 
     /// Like [`Self::run_stub_with_stack`] but returns the result the stub left in `a2`
@@ -796,28 +833,70 @@ mod tests {
 
     #[test]
     fn rv32e_and_rv32i_pc_and_gpr_bounds() {
-        assert_eq!(RiscvHart::resolve_reg(HartIsa::Rv32e, RegId::Pc), Ok(RV_CSR_DPC));
-        assert_eq!(RiscvHart::resolve_reg(HartIsa::Rv32e, RegId::Gdb(16)), Ok(RV_CSR_DPC));
-        assert_eq!(RiscvHart::resolve_reg(HartIsa::Rv32e, RegId::Gpr(16)), Err(TargetError::Unsupported));
-        assert_eq!(RiscvHart::resolve_reg(HartIsa::Rv32e, RegId::Gdb(32)), Err(TargetError::Unsupported));
+        assert_eq!(
+            RiscvHart::resolve_reg(HartIsa::Rv32e, RegId::Pc),
+            Ok(RV_CSR_DPC)
+        );
+        assert_eq!(
+            RiscvHart::resolve_reg(HartIsa::Rv32e, RegId::Gdb(16)),
+            Ok(RV_CSR_DPC)
+        );
+        assert_eq!(
+            RiscvHart::resolve_reg(HartIsa::Rv32e, RegId::Gpr(16)),
+            Err(TargetError::Unsupported)
+        );
+        assert_eq!(
+            RiscvHart::resolve_reg(HartIsa::Rv32e, RegId::Gdb(32)),
+            Err(TargetError::Unsupported)
+        );
 
-        assert_eq!(RiscvHart::resolve_reg(HartIsa::Rv32i, RegId::Gpr(16)), Ok(RV_REG_GPR_BASE + 16));
-        assert_eq!(RiscvHart::resolve_reg(HartIsa::Rv32i, RegId::Gdb(32)), Ok(RV_CSR_DPC));
+        assert_eq!(
+            RiscvHart::resolve_reg(HartIsa::Rv32i, RegId::Gpr(16)),
+            Ok(RV_REG_GPR_BASE + 16)
+        );
+        assert_eq!(
+            RiscvHart::resolve_reg(HartIsa::Rv32i, RegId::Gdb(32)),
+            Ok(RV_CSR_DPC)
+        );
     }
 
     #[test]
     fn riscv_fpu_and_csr_resolution() {
-        assert_eq!(RiscvHart::resolve_reg(HartIsa::Rv32i, RegId::Fpr(0)), Err(TargetError::Unsupported));
-        assert_eq!(RiscvHart::resolve_reg(HartIsa::Rv32i, RegId::Gdb(33)), Err(TargetError::Unsupported));
-        assert_eq!(RiscvHart::resolve_reg(HartIsa::Rv32iSingleFpu, RegId::Fpr(0)), Ok(RV_REG_FPR_BASE));
-        assert_eq!(RiscvHart::resolve_reg(HartIsa::Rv32iSingleFpu, RegId::Gdb(33)), Ok(RV_REG_FPR_BASE));
-        assert_eq!(RiscvHart::resolve_reg(HartIsa::Rv32iSingleFpu, RegId::Gdb(68)), Ok(RV_CSR_FCSR));
-
-        assert_eq!(RiscvHart::resolve_reg(HartIsa::Rv32e, RegId::Status), Ok(RV_CSR_MSTATUS));
         assert_eq!(
-            RiscvHart::resolve_reg(HartIsa::Rv32e, RegId::Gdb(RV_CSR_GDB_OFFSET + RV_CSR_MSTATUS as u32)),
+            RiscvHart::resolve_reg(HartIsa::Rv32i, RegId::Fpr(0)),
+            Err(TargetError::Unsupported)
+        );
+        assert_eq!(
+            RiscvHart::resolve_reg(HartIsa::Rv32i, RegId::Gdb(33)),
+            Err(TargetError::Unsupported)
+        );
+        assert_eq!(
+            RiscvHart::resolve_reg(HartIsa::Rv32iSingleFpu, RegId::Fpr(0)),
+            Ok(RV_REG_FPR_BASE)
+        );
+        assert_eq!(
+            RiscvHart::resolve_reg(HartIsa::Rv32iSingleFpu, RegId::Gdb(33)),
+            Ok(RV_REG_FPR_BASE)
+        );
+        assert_eq!(
+            RiscvHart::resolve_reg(HartIsa::Rv32iSingleFpu, RegId::Gdb(68)),
+            Ok(RV_CSR_FCSR)
+        );
+
+        assert_eq!(
+            RiscvHart::resolve_reg(HartIsa::Rv32e, RegId::Status),
             Ok(RV_CSR_MSTATUS)
         );
-        assert_eq!(RiscvHart::resolve_reg(HartIsa::Rv32e, RegId::Arm(crate::arm::ArmRegId::Msp)), Err(TargetError::Unsupported));
+        assert_eq!(
+            RiscvHart::resolve_reg(
+                HartIsa::Rv32e,
+                RegId::Gdb(RV_CSR_GDB_OFFSET + RV_CSR_MSTATUS as u32)
+            ),
+            Ok(RV_CSR_MSTATUS)
+        );
+        assert_eq!(
+            RiscvHart::resolve_reg(HartIsa::Rv32e, RegId::Arm(crate::arm::ArmRegId::Msp)),
+            Err(TargetError::Unsupported)
+        );
     }
 }

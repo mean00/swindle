@@ -17,10 +17,10 @@
 use crate::SyncCell;
 use crate::hosted::transport::{platform_buffer_flush, platform_buffer_write};
 use crate::packet_symbols;
-use crate::rpc_wire::{ESCAPE_XOR, RPC_ESCAPE};
 use crate::parsing_util::{
     u8_to_ascii, u8_to_ascii_to_buffer, u32_to_ascii_be_buffer, u32_to_ascii_le_buffer,
 };
+use crate::rpc_wire::{ESCAPE_XOR, RPC_ESCAPE};
 //use crate::{rngdb_output_flush, rngdb_send_data, rngdb_send_data_u8};
 use crate::rngdb_send_data_u8;
 

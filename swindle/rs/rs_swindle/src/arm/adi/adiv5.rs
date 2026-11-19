@@ -28,9 +28,9 @@
 
 //! ADIv5 DebugPort and AccessPort engine.
 
-use crate::target::TargetError;
 use super::regs::*;
 use super::swd::{HardwareSwd, SwdTransport};
+use crate::target::TargetError;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum AdiError {
@@ -169,7 +169,12 @@ impl<T: SwdTransport> DebugPort<T> {
     }
 
     /// Select AP register bank supporting both ADIv5 (apsel) and ADIv6 (ap_address).
-    pub fn select_ap_bank(&mut self, apsel: u8, ap_address: u32, addr: u16) -> Result<(), AdiError> {
+    pub fn select_ap_bank(
+        &mut self,
+        apsel: u8,
+        ap_address: u32,
+        addr: u16,
+    ) -> Result<(), AdiError> {
         if self.version >= 3 {
             let select = ap_address | ((addr & ADIV6_AP_BANK_MASK) as u32);
             if !self.select_cached || self.select_cache != select {
@@ -194,7 +199,13 @@ impl<T: SwdTransport> DebugPort<T> {
     }
 
     /// Write an AP register to a specific AP (supporting ADIv5 and ADIv6).
-    pub fn ap_reg_write(&mut self, apsel: u8, ap_address: u32, addr: u16, value: u32) -> Result<(), AdiError> {
+    pub fn ap_reg_write(
+        &mut self,
+        apsel: u8,
+        ap_address: u32,
+        addr: u16,
+        value: u32,
+    ) -> Result<(), AdiError> {
         self.select_ap_bank(apsel, ap_address, addr)?;
         self.transport.dp_write(addr, value);
         self.check_fault()
@@ -244,7 +255,8 @@ impl<T: SwdTransport> DebugPort<T> {
             self.invalidate_caches();
             crate::arm::adi::swd::swd_line_reset_sequence(&mut self.transport, true);
             if self.version >= 2 {
-                self.transport.write_no_check(ADIV5_DP_TARGETSEL, self.targetsel);
+                self.transport
+                    .write_no_check(ADIV5_DP_TARGETSEL, self.targetsel);
             }
             self.transport.raw_access(ADIV5_LOW_READ, ADIV5_DP_DPIDR, 0);
         }
@@ -319,8 +331,7 @@ impl AccessPort {
             apsel,
             idr: 0,
             base: 0,
-            csw: ADIV5_AP_CSW_DBGSWENABLE
-                | ADIV5_AP_CSW_PROT_DEFAULT,
+            csw: ADIV5_AP_CSW_DBGSWENABLE | ADIV5_AP_CSW_PROT_DEFAULT,
             csw_cache: 0,
             csw_cached: false,
             designer_code: 0,
@@ -345,8 +356,7 @@ impl AccessPort {
             apsel: 0,
             idr: 0,
             base: 0,
-            csw: ADIV5_AP_CSW_DBGSWENABLE
-                | ADIV5_AP_CSW_PROT_DEFAULT,
+            csw: ADIV5_AP_CSW_DBGSWENABLE | ADIV5_AP_CSW_PROT_DEFAULT,
             csw_cache: 0,
             csw_cached: false,
             designer_code: 0,
@@ -479,7 +489,12 @@ impl AccessPort {
     }
 
     /// Internal helper: read an aligned block of bytes using a uniform transfer size.
-    fn mem_read_aligned_block(&mut self, dest: &mut [u8], src: u32, align: u32) -> Result<(), AdiError> {
+    fn mem_read_aligned_block(
+        &mut self,
+        dest: &mut [u8],
+        src: u32,
+        align: u32,
+    ) -> Result<(), AdiError> {
         if dest.is_empty() {
             return Ok(());
         }
@@ -652,7 +667,12 @@ impl AccessPort {
     }
 
     /// Memory write with explicit alignment (8-bit, 16-bit, 32-bit).
-    pub fn mem_write_aligned(&mut self, dest: u32, src: &[u8], align_hint: u32) -> Result<(), AdiError> {
+    pub fn mem_write_aligned(
+        &mut self,
+        dest: u32,
+        src: &[u8],
+        align_hint: u32,
+    ) -> Result<(), AdiError> {
         if src.is_empty() {
             return Ok(());
         }

@@ -79,9 +79,15 @@ mod tests {
     fn padded_is_prefix_and_digits_in_one_string() {
         let mut buf = [0u8; HEX_BUFFER_SIZE];
         assert_eq!(hex_padded(0x1a2b, 4, HexCase::Lower, &mut buf), "0x1a2b");
-        assert_eq!(hex_padded(0x1a2b, 8, HexCase::Upper, &mut buf), "0x00001A2B");
+        assert_eq!(
+            hex_padded(0x1a2b, 8, HexCase::Upper, &mut buf),
+            "0x00001A2B"
+        );
         assert_eq!(hex_padded(0, 1, HexCase::Lower, &mut buf), "0x0");
-        assert_eq!(hex_padded(u32::MAX, 8, HexCase::Lower, &mut buf), "0xffffffff");
+        assert_eq!(
+            hex_padded(u32::MAX, 8, HexCase::Lower, &mut buf),
+            "0xffffffff"
+        );
     }
 
     #[test]

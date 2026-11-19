@@ -215,7 +215,10 @@ mod tests {
     #[test]
     fn insert_then_find() {
         let mut table = BreakwatchTable::new();
-        table.insert(Breakwatch::new(EXEC, 0x8000_1000, 2)).unwrap().set_slot(3);
+        table
+            .insert(Breakwatch::new(EXEC, 0x8000_1000, 2))
+            .unwrap()
+            .set_slot(3);
 
         assert_eq!(table.len(), 1);
         let found = table.find(EXEC, 0x8000_1000, 2).unwrap();
@@ -248,7 +251,9 @@ mod tests {
     #[test]
     fn remove_returns_the_entry_and_frees_it() {
         let mut table = BreakwatchTable::new();
-        table.insert(Breakwatch::armed(WATCH, 0x2000, 4, 0)).unwrap();
+        table
+            .insert(Breakwatch::armed(WATCH, 0x2000, 4, 0))
+            .unwrap();
 
         let removed = table.remove(WATCH, 0x2000, 4).unwrap();
         assert_eq!(removed.slot(), Some(0));
@@ -279,7 +284,9 @@ mod tests {
     fn clear_drops_everything() {
         let mut table = BreakwatchTable::new();
         table.insert(Breakwatch::armed(EXEC, 0x1000, 2, 0)).unwrap();
-        table.insert(Breakwatch::armed(WATCH, 0x2000, 4, 7)).unwrap();
+        table
+            .insert(Breakwatch::armed(WATCH, 0x2000, 4, 7))
+            .unwrap();
 
         table.clear();
         assert!(table.is_empty());

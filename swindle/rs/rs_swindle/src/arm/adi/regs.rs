@@ -216,7 +216,8 @@ pub const ADIV5_AP_IDR_TYPE_OFFSET: u32 = 0;
 pub const ADIV5_AP_IDR_TYPE_MASK: u32 = 0x0f << ADIV5_AP_IDR_TYPE_OFFSET;
 
 pub const ADIV5_AP_IDR_CLASS_MEM: u8 = 8;
-pub const ADIV5_AP_IDR_CLASS_MEMAP: u32 = (ADIV5_AP_IDR_CLASS_MEM as u32) << ADIV5_AP_IDR_CLASS_OFFSET;
+pub const ADIV5_AP_IDR_CLASS_MEMAP: u32 =
+    (ADIV5_AP_IDR_CLASS_MEM as u32) << ADIV5_AP_IDR_CLASS_OFFSET;
 
 // ============================================================================
 // CoreSight Identification Registers (PIDR / CIDR / DEVARCH / DEVTYPE)
@@ -261,13 +262,12 @@ pub const SWD_LINE_RESET_CYCLES: usize = 56;
 pub const SWD_JTAG_TO_SWD_MAGIC: u16 = 0xe79e;
 pub const SWD_SWD_TO_JTAG_MAGIC: u16 = 0xe73c;
 pub const SWD_DORMANT_TO_SWD_MAGIC: [u8; 16] = [
-    0x9e, 0xe7, 0x19, 0x60, 0x2f, 0x27, 0x56, 0x82,
-    0x9d, 0x52, 0x18, 0xbe, 0xdf, 0xce, 0x55, 0x0e,
+    0x9e, 0xe7, 0x19, 0x60, 0x2f, 0x27, 0x56, 0x82, 0x9d, 0x52, 0x18, 0xbe, 0xdf, 0xce, 0x55, 0x0e,
 ];
 
-pub const ADIV5_JTAG_TO_DORMANT_SEQUENCE0: u32 = 0x1f;       // 5 bits
+pub const ADIV5_JTAG_TO_DORMANT_SEQUENCE0: u32 = 0x1f; // 5 bits
 pub const ADIV5_JTAG_TO_DORMANT_SEQUENCE1: u32 = 0x33bbbbba; // 31 bits, LSB
-pub const ADIV5_JTAG_TO_DORMANT_SEQUENCE2: u32 = 0xff;       // 8 bits
+pub const ADIV5_JTAG_TO_DORMANT_SEQUENCE2: u32 = 0xff; // 8 bits
 
 pub const ADIV5_SELECTION_ALERT_SEQUENCE_0: u32 = 0x6209f392; // 32 bits, LSB
 pub const ADIV5_SELECTION_ALERT_SEQUENCE_1: u32 = 0x86852d95; // 32 bits, LSB

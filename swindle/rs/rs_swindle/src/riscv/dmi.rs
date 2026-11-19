@@ -126,7 +126,8 @@ pub struct RiscvDmiC {
 
     pub prepare: Option<unsafe extern "C" fn(target: *mut c_void)>,
     pub quiesce: Option<unsafe extern "C" fn(target: *mut c_void)>,
-    pub read: Option<unsafe extern "C" fn(dmi: *mut RiscvDmiC, address: u32, value: *mut u32) -> bool>,
+    pub read:
+        Option<unsafe extern "C" fn(dmi: *mut RiscvDmiC, address: u32, value: *mut u32) -> bool>,
     pub write: Option<unsafe extern "C" fn(dmi: *mut RiscvDmiC, address: u32, value: u32) -> bool>,
     pub invalidate_caches: Option<unsafe extern "C" fn(dmi: *mut RiscvDmiC)>,
 }
@@ -256,4 +257,3 @@ mod tests {
         assert_eq!(DmiLeg::from_wire_id(2), None);
     }
 }
-

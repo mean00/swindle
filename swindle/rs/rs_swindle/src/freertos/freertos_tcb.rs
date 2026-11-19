@@ -6,11 +6,11 @@
 use crate::SyncCell;
 use crate::bmp::{bmp_read_mem, bmp_read_mem32, bmp_write_mem32};
 
-use crate::freertos::freertos_hashtcb::{get_hashtcb, MAX_FREERTOS_TASKS};
+use crate::freertos::freertos_hashtcb::{MAX_FREERTOS_TASKS, get_hashtcb};
 use crate::freertos::freertos_list::freertos_crawl_list;
 
 use crate::freertos::freertos_symbols::{
-    get_current_tcb_address, get_symbols, FreeRTOSDebugOffsets, FreeRTOSSymbolName,
+    FreeRTOSDebugOffsets, FreeRTOSSymbolName, get_current_tcb_address, get_symbols,
 };
 use crate::freertos::freertos_trait::freertos_task_state;
 
@@ -36,9 +36,7 @@ const FALLBACK_OFFSETS: FreeRTOSDebugOffsets = FreeRTOSDebugOffsets {
 
 /// Get the effective debug offsets: from target if available, otherwise fallback.
 fn get_debug_offsets() -> FreeRTOSDebugOffsets {
-    get_symbols()
-        .debug_offsets
-        .unwrap_or(FALLBACK_OFFSETS)
+    get_symbols().debug_offsets.unwrap_or(FALLBACK_OFFSETS)
 }
 
 const map_state: [freertos_task_state; 5] = [
@@ -108,7 +106,11 @@ fn read_tcb(tcb: u32, state: freertos_task_state) -> Option<freertos_task_info> 
         return None;
     }
     // Trim trailing whitespace/null for the fixed-size array
-    let trimmed_len = name[..name_len].iter().rposition(|&c| c != b' ' && c != 0).map(|i| i + 1).unwrap_or(0);
+    let trimmed_len = name[..name_len]
+        .iter()
+        .rposition(|&c| c != b' ' && c != 0)
+        .map(|i| i + 1)
+        .unwrap_or(0);
     let mut name_arr: [u8; 8] = [b' '; 8];
     let copy_len = core::cmp::min(trimmed_len, 8);
     name_arr[..copy_len].copy_from_slice(&name[..copy_len]);
@@ -138,8 +140,8 @@ fn push_cached(
 
 /// Scans all OS lists in target memory to collect all tasks.
 /// Results are cached until the target resumes execution.
-pub fn freertos_collect_information(
-) -> &'static heapless::Vec<freertos_task_info, MAX_FREERTOS_TASKS> {
+pub fn freertos_collect_information()
+-> &'static heapless::Vec<freertos_task_info, MAX_FREERTOS_TASKS> {
     let cache = get_cache();
     if cache.clean {
         bmplog!("freertos_collect_information: returning cached data\n");
@@ -196,7 +198,10 @@ pub fn freertos_collect_information(
 
     // Prune dead tasks from the TCB-to-TID map to prevent stale mapping
     // when tasks are deleted and memory is recycled.
-    let mut live_tcbs: heapless::Vec<u32, { crate::freertos::freertos_hashtcb::MAX_FREERTOS_TASKS }> = heapless::Vec::new();
+    let mut live_tcbs: heapless::Vec<
+        u32,
+        { crate::freertos::freertos_hashtcb::MAX_FREERTOS_TASKS },
+    > = heapless::Vec::new();
     for task in &cache.data {
         let _ = live_tcbs.push(task.tcb_addr);
     }

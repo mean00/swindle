@@ -68,8 +68,7 @@ const CTX_SLOT_COUNT: usize = 2;
 /// Storage for the live contexts; `CTX_SLOT_USED[i]` says which slots are taken.
 static CTX_SLOTS: SyncCell<[MaybeUninit<RiscvTargetContext>; CTX_SLOT_COUNT]> =
     SyncCell::new([const { MaybeUninit::uninit() }; CTX_SLOT_COUNT]);
-static CTX_SLOT_USED: SyncCell<[bool; CTX_SLOT_COUNT]> =
-    SyncCell::new([false; CTX_SLOT_COUNT]);
+static CTX_SLOT_USED: SyncCell<[bool; CTX_SLOT_COUNT]> = SyncCell::new([false; CTX_SLOT_COUNT]);
 
 /// Move `value` into a free slot and hand out a pointer to it.
 ///

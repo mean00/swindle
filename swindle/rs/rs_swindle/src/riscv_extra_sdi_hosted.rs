@@ -69,7 +69,9 @@ unsafe extern "C" fn sdi_dmi_read(
         return false;
     }
     for _ in 0..SDI_DMI_MAX_ATTEMPTS {
-        if crate::hosted::rpc_host::remote_rpc::remote_sdi_dm_read_rs(address, unsafe { &mut *value }) {
+        if crate::hosted::rpc_host::remote_rpc::remote_sdi_dm_read_rs(address, unsafe {
+            &mut *value
+        }) {
             unsafe {
                 (*dmi).fault = RV_DMI_SUCCESS;
             }
@@ -124,7 +126,9 @@ pub fn bmp_set_sdi_wire(tbit_ns: u32, low1_ns: u32, low0_ns: u32, sample_ns: u32
     if !crate::hosted::rpc_host::remote_rpc::remote_sdi_set_wire_rs(
         tbit_ns, low1_ns, low0_ns, sample_ns, no_trim,
     ) {
-        bmpwarning!("SDI wire : the probe did not take the timing (no answer, or no SDI support)\n");
+        bmpwarning!(
+            "SDI wire : the probe did not take the timing (no answer, or no SDI support)\n"
+        );
     }
 }
 // EOF

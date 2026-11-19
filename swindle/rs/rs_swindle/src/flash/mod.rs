@@ -3,16 +3,16 @@
 pub mod buffer;
 pub mod driver;
 pub mod engine;
+pub mod flashstub;
 pub mod geometry;
 pub mod manager;
-pub mod stub;
 
 pub use buffer::{FlashSectorBuffer, MAX_FLASH_BUFFER_SIZE};
 pub use driver::{FlashDriver, FlashError, FlashOperation};
 pub use engine::*;
+pub use flashstub::{StubCaps, StubState};
 pub use geometry::FlashGeometry;
 pub use manager::{FlashManager, FlashRegion};
-pub use stub::{StubCaps, StubState};
 
 /// Largest write unit the flash manager's static buffer can take that is a whole number of
 /// `unit` sized steps: what a driver hands the manager in one `write_block()` call (the C

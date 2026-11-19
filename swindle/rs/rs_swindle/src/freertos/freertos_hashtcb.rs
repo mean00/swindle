@@ -1,7 +1,7 @@
 //! FreeRTOS TCB to Thread ID Mapping
-//! 
+//!
 //! Maintains a persistent hash map mapping raw TCB memory addresses to deterministic,
-//! sequential integer Thread IDs for GDB. This ensures that even if FreeRTOS 
+//! sequential integer Thread IDs for GDB. This ensures that even if FreeRTOS
 //! compilation options change, the debugger presents stable thread IDs.
 setup_log!(false);
 //use crate::gdb_print;
@@ -29,7 +29,7 @@ impl hashed_tcb {
             index: 0,
         }
     }
-    
+
     /// Clears the thread map, resetting the index counter.
     pub fn clear(&mut self) {
         self.map.clear();
@@ -50,7 +50,7 @@ impl hashed_tcb {
             self.map.remove(&tcb);
         }
     }
-    
+
     /// Retrieves the Thread ID for a given TCB address, assigning a new sequential one if unseen.
     pub fn get(&mut self, tcb: u32) -> u32 {
         if let Some(&tid) = self.map.get(&tcb) {

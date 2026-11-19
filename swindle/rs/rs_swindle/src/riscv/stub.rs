@@ -142,13 +142,7 @@ fn delay_ms(_a: u32) {
 
 use core::sync::atomic::{AtomicU32, Ordering};
 
-
-fn restore_state(
-    hart: &mut RiscvHart,
-    saved_mie: u32,
-    saved_pc: u32,
-    saved_sp: Option<u32>,
-) {
+fn restore_state(hart: &mut RiscvHart, saved_mie: u32, saved_pc: u32, saved_sp: Option<u32>) {
     let _ = hart.csr_write(RV_CSR_MIE, saved_mie);
     let _ = hart.pc_write(saved_pc);
     if let Some(sp) = saved_sp {
@@ -318,7 +312,9 @@ pub fn run_stub(
     param3: u32,
     param4: u32,
 ) -> bool {
-    run_stub_internal(hart, loadaddr, None, param1, param2, param3, param4, None, 0)
+    run_stub_internal(
+        hart, loadaddr, None, param1, param2, param3, param4, None, 0,
+    )
 }
 
 /// Run a flash/utility stub on target with an explicit stack pointer.

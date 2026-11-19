@@ -62,7 +62,7 @@ pub mod c_seam;
 /// configuration and the flash/attach/CRC callbacks around it.
 pub mod driver_registry;
 
-pub use stub::*;
-pub use driver_registry::*;
 pub use cortexm::CortexMTargetDriver;
 pub use cortexm_registers::ArmRegId;
+pub use driver_registry::*;
+pub use stub::*;

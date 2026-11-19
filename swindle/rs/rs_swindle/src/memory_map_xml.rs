@@ -14,7 +14,7 @@
 
 use crate::bmp;
 use crate::encoder::encoder;
-use crate::format_util::{hex_digits, HexCase, MAX_HEX_DIGITS};
+use crate::format_util::{HexCase, MAX_HEX_DIGITS, hex_digits};
 use crate::target_xml::XmlSink;
 
 const MAP_OPEN: &str = "<memory-map>";
@@ -43,9 +43,19 @@ fn for_each_memory_map_chunk(sink: &mut XmlSink) {
         if let Some(block) = bmp::bmp_map_get(bmp::mapping::Ram, i) {
             // <memory type="ram" start="0x{start}" length="0x{size}"/>
             sink.write(RAM_START);
-            sink.write(hex_digits(block.start_address, MAX_HEX_DIGITS, HexCase::Lower, &mut hex_buf));
+            sink.write(hex_digits(
+                block.start_address,
+                MAX_HEX_DIGITS,
+                HexCase::Lower,
+                &mut hex_buf,
+            ));
             sink.write(MID_LENGTH);
-            sink.write(hex_digits(block.length, MAX_HEX_DIGITS, HexCase::Lower, &mut hex_buf));
+            sink.write(hex_digits(
+                block.length,
+                MAX_HEX_DIGITS,
+                HexCase::Lower,
+                &mut hex_buf,
+            ));
             sink.write(RAM_END);
         }
     }
@@ -56,11 +66,26 @@ fn for_each_memory_map_chunk(sink: &mut XmlSink) {
         if let Some(block) = bmp::bmp_map_get(bmp::mapping::Flash, i) {
             // <memory type="flash" start="0x{start}" length="0x{size}"><property name="blocksize">0x{block_size}</property></memory>
             sink.write(FLASH_START);
-            sink.write(hex_digits(block.start_address, MAX_HEX_DIGITS, HexCase::Lower, &mut hex_buf));
+            sink.write(hex_digits(
+                block.start_address,
+                MAX_HEX_DIGITS,
+                HexCase::Lower,
+                &mut hex_buf,
+            ));
             sink.write(MID_LENGTH);
-            sink.write(hex_digits(block.length, MAX_HEX_DIGITS, HexCase::Lower, &mut hex_buf));
+            sink.write(hex_digits(
+                block.length,
+                MAX_HEX_DIGITS,
+                HexCase::Lower,
+                &mut hex_buf,
+            ));
             sink.write(FLASH_MID_BLOCKSIZE);
-            sink.write(hex_digits(block.block_size, MAX_HEX_DIGITS, HexCase::Lower, &mut hex_buf));
+            sink.write(hex_digits(
+                block.block_size,
+                MAX_HEX_DIGITS,
+                HexCase::Lower,
+                &mut hex_buf,
+            ));
             sink.write(FLASH_END);
         }
     }

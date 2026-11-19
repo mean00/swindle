@@ -23,7 +23,9 @@ static LAST_FAULT: core::sync::atomic::AtomicU32 = core::sync::atomic::AtomicU32
 #[inline]
 pub fn init() {
     #[cfg(not(feature = "hosted"))]
-    unsafe { swdptap_init(); }
+    unsafe {
+        swdptap_init();
+    }
     #[cfg(feature = "hosted")]
     let _ = crate::hosted::rpc_host_generated::remote_swdp_init();
 }
@@ -32,7 +34,9 @@ pub fn init() {
 #[inline]
 pub fn gpio_reset() {
     #[cfg(not(feature = "hosted"))]
-    unsafe { bmp_gpio_reset(); }
+    unsafe {
+        bmp_gpio_reset();
+    }
     #[cfg(feature = "hosted")]
     let _ = crate::hosted::rpc_host_generated::remote_gen_gpio_reset();
 }
@@ -47,8 +51,13 @@ pub fn try_write_no_check(addr: u16, data: u32) -> WireResult<()> {
     }
     #[cfg(feature = "hosted")]
     {
-        let failed = crate::hosted::rpc_host::remote_rpc::remote_adiv5_swd_write_no_check_rs(addr, data);
-        if failed { Err(WireError::Fault) } else { Ok(()) }
+        let failed =
+            crate::hosted::rpc_host::remote_rpc::remote_adiv5_swd_write_no_check_rs(addr, data);
+        if failed {
+            Err(WireError::Fault)
+        } else {
+            Ok(())
+        }
     }
 }
 
@@ -56,7 +65,9 @@ pub fn try_write_no_check(addr: u16, data: u32) -> WireResult<()> {
 #[inline]
 pub fn write_no_check(addr: u16, data: u32) -> bool {
     #[cfg(not(feature = "hosted"))]
-    unsafe { ln_adiv5_swd_write_no_check(addr, data) }
+    unsafe {
+        ln_adiv5_swd_write_no_check(addr, data)
+    }
     #[cfg(feature = "hosted")]
     crate::hosted::rpc_host::remote_rpc::remote_adiv5_swd_write_no_check_rs(addr, data)
 }
@@ -85,7 +96,9 @@ pub fn try_read_no_check(addr: u16) -> WireResult<u32> {
 #[inline]
 pub fn read_no_check(addr: u16) -> u32 {
     #[cfg(not(feature = "hosted"))]
-    unsafe { ln_adiv5_swd_read_no_check(addr) }
+    unsafe {
+        ln_adiv5_swd_read_no_check(addr)
+    }
     #[cfg(feature = "hosted")]
     crate::hosted::rpc_host::remote_rpc::remote_adiv5_swd_read_no_check_rs(addr)
 }
@@ -94,7 +107,9 @@ pub fn read_no_check(addr: u16) -> u32 {
 #[inline]
 pub fn raw_write(ticks: u32, value: u32) {
     #[cfg(not(feature = "hosted"))]
-    unsafe { ln_raw_swd_write(ticks, value); }
+    unsafe {
+        ln_raw_swd_write(ticks, value);
+    }
     #[cfg(feature = "hosted")]
     crate::hosted::rpc_host::remote_rpc::remote_raw_swd_write_rs(ticks, value);
 }
@@ -111,7 +126,9 @@ pub fn raw_access_with_fault(rnw: u8, addr: u16, value: u32) -> (u32, u32) {
     #[cfg(feature = "hosted")]
     {
         let mut fault = 0u32;
-        let resp = crate::hosted::rpc_host::remote_rpc::remote_adiv5_swd_raw_access_rs(rnw, addr, value, &mut fault);
+        let resp = crate::hosted::rpc_host::remote_rpc::remote_adiv5_swd_raw_access_rs(
+            rnw, addr, value, &mut fault,
+        );
         LAST_FAULT.store(fault, core::sync::atomic::Ordering::Relaxed);
         (resp, fault)
     }
@@ -138,7 +155,9 @@ pub fn raw_access(rnw: u8, addr: u16, value: u32) -> u32 {
 #[inline]
 pub fn fault() -> u32 {
     #[cfg(not(feature = "hosted"))]
-    unsafe { bmp_get_dp_fault_c() }
+    unsafe {
+        bmp_get_dp_fault_c()
+    }
     #[cfg(feature = "hosted")]
     LAST_FAULT.load(core::sync::atomic::Ordering::Relaxed)
 }
@@ -147,7 +166,9 @@ pub fn fault() -> u32 {
 #[inline]
 pub fn clear_fault() {
     #[cfg(not(feature = "hosted"))]
-    unsafe { bmp_clear_dp_fault_c(); }
+    unsafe {
+        bmp_clear_dp_fault_c();
+    }
     #[cfg(feature = "hosted")]
     LAST_FAULT.store(0, core::sync::atomic::Ordering::Relaxed);
 }

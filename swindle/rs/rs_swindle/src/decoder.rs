@@ -322,9 +322,9 @@ impl<const INPUT_BUFFER_SIZE: usize> gdb_stream<INPUT_BUFFER_SIZE> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::rpc_wire::escape_and_send;
     use std::format;
     use std::vec::Vec;
-    use crate::rpc_wire::escape_and_send;
 
     /// Run a whole frame through the automaton the way `run_parser()` does and
     /// return what a completed packet decodes to.

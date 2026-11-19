@@ -1,5 +1,5 @@
 //! ARM Cortex-M4F FreeRTOS Switch Handler
-//! 
+//!
 //! Implements `freertos_switch_handler` for Cortex-M4F cores with FPU stack framing.
 //!
 //! Stack Layout (Descending):
@@ -26,9 +26,9 @@
 //! |  R11..R4                      |  | (Saved manually by PendSV)
 //! +-------------------------------+  <-- PSP after manual save
 //! ```
+use crate::bmp::bmp_read_mem32;
 use crate::freertos::freertos_arm_core::freertos_cortexm_core;
 use crate::freertos::freertos_trait::freertos_switch_handler;
-use crate::bmp::{bmp_read_mem32};
 setup_log!(false);
 
 /// EXC_RETURN value for thread mode, using PSP, without FPU.
@@ -51,36 +51,36 @@ impl freertos_switch_handler for freertos_switch_handler_m4f {
     fn write_cur_registers(&self) -> bool {
         self.gpr.write_current_gpr_registers()
     }
-    
+
     fn read_cur_registers(&mut self) -> bool {
         self.gpr.read_current_gpr_registers()
     }
-    
+
     fn write_registers_to_stack(&mut self) -> bool {
         self.gpr.pointer = self.gpr.registers[13];
         bmplog!("Pusing registers to stack at 0x{:x}\n", self.gpr.pointer);
-        
+
         // Push the core exception frame
         self.gpr.push_exception_frame();
-        
+
         // We do not push actual FPU registers (S16-S31) here to save time and space,
         // so we must use an EXC_RETURN value that indicates no FPU context was saved manually.
         // Bit 4 = 1 means no FPU context was pushed manually.
         self.gpr.write_ascending(EXC_RETURN_NO_FPU);
-        
+
         // Push the remaining core registers
-        self.gpr.push_ascending(4, 12);  // R4..R11 (lowest address = top_of_stack)
+        self.gpr.push_ascending(4, 12); // R4..R11 (lowest address = top_of_stack)
 
         self.gpr.registers[13] = self.gpr.pointer;
         true
     }
-    
+
     fn read_registers_from_addr(&mut self, address: u32) -> bool {
         bmplog!("Reading registers from  0x{:x}\n", address);
         self.gpr.pointer = address;
-        
+
         self.gpr.pop_ascending(4, 12); // r4..r11
-        
+
         // Read EXC_RETURN word
         let mut exc_buf = [0u32; 1];
         if !bmp_read_mem32(self.gpr.pointer, &mut exc_buf) {
@@ -97,7 +97,7 @@ impl freertos_switch_handler for freertos_switch_handler_m4f {
         }
 
         self.gpr.pop_exception_frame();
-        
+
         self.gpr.registers[13] = self.gpr.pointer;
         true
     }

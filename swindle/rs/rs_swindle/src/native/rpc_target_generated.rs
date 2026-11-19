@@ -6,13 +6,13 @@
 #![allow(unused_variables)]
 #![allow(unused_imports)]
 
-use crate::rpc_common_generated::*;
-use crate::native::rpc_target::rpc_parser::RpcParameterParser;
-use crate::native::rpc_target::*;
-use crate::native::rpc_target::rpc_reply::*;
 use crate::bmp;
-use crate::parsing_util;
 use crate::encoder::*;
+use crate::native::rpc_target::rpc_parser::RpcParameterParser;
+use crate::native::rpc_target::rpc_reply::*;
+use crate::native::rpc_target::*;
+use crate::parsing_util;
+use crate::rpc_common_generated::*;
 
 crate::setup_log!(false);
 crate::gdb_print_init!();
@@ -48,8 +48,8 @@ pub fn rpc_dispatch(input: &[u8]) -> bool {
 
 // ── GEN dispatch ──
 pub mod rpc_gen_impl {
-    use crate::native::rpc_target::*;
     use crate::native::rpc_target::rpc_parser::RpcParameterParser;
+    use crate::native::rpc_target::*;
     use crate::rpc_common_generated::*;
 
     pub fn dispatch(parser: &mut RpcParameterParser) -> bool {
@@ -66,7 +66,11 @@ pub mod rpc_gen_impl {
             Ok(GenCommand::PwrGet) => cmd_pwr_get(parser),
             Ok(GenCommand::GpioReset) => cmd_gpio_reset(parser),
             _ => {
-                bmplog!("unknown command {:#x} in {} packet\n", cmd_byte, stringify!(GEN));
+                bmplog!(
+                    "unknown command {:#x} in {} packet\n",
+                    cmd_byte,
+                    stringify!(GEN)
+                );
                 false
             }
         }
@@ -137,13 +141,12 @@ pub mod rpc_gen_impl {
         rpc_reply_ok();
         true
     }
-
 }
 
 // ── SWDP dispatch ──
 pub mod rpc_swdp_impl {
-    use crate::native::rpc_target::*;
     use crate::native::rpc_target::rpc_parser::RpcParameterParser;
+    use crate::native::rpc_target::*;
     use crate::rpc_common_generated::*;
 
     pub fn dispatch(parser: &mut RpcParameterParser) -> bool {
@@ -151,7 +154,11 @@ pub mod rpc_swdp_impl {
         match SwdpCommand::try_from(cmd_byte) {
             Ok(SwdpCommand::Init) => cmd_init(parser),
             _ => {
-                bmplog!("unknown command {:#x} in {} packet\n", cmd_byte, stringify!(SWDP));
+                bmplog!(
+                    "unknown command {:#x} in {} packet\n",
+                    cmd_byte,
+                    stringify!(SWDP)
+                );
                 false
             }
         }
@@ -162,13 +169,12 @@ pub mod rpc_swdp_impl {
         rpc_reply_ok();
         true
     }
-
 }
 
 // ── HL dispatch ──
 pub mod rpc_hl_impl {
-    use crate::native::rpc_target::*;
     use crate::native::rpc_target::rpc_parser::RpcParameterParser;
+    use crate::native::rpc_target::*;
     use crate::rpc_common_generated::*;
 
     pub fn dispatch(parser: &mut RpcParameterParser) -> bool {
@@ -177,7 +183,11 @@ pub mod rpc_hl_impl {
             Ok(HlCommand::Check) => cmd_check(parser),
             Ok(HlCommand::Accel) => cmd_accel(parser),
             _ => {
-                bmplog!("unknown command {:#x} in {} packet\n", cmd_byte, stringify!(HL));
+                bmplog!(
+                    "unknown command {:#x} in {} packet\n",
+                    cmd_byte,
+                    stringify!(HL)
+                );
                 false
             }
         }
@@ -196,13 +206,12 @@ pub mod rpc_hl_impl {
         rpc_reply_u8(val as u8);
         true
     }
-
 }
 
 // ── SDI dispatch ──
 pub mod rpc_sdi_impl {
-    use crate::native::rpc_target::*;
     use crate::native::rpc_target::rpc_parser::RpcParameterParser;
+    use crate::native::rpc_target::*;
     use crate::rpc_common_generated::*;
 
     pub fn dispatch(parser: &mut RpcParameterParser) -> bool {
@@ -213,7 +222,11 @@ pub mod rpc_sdi_impl {
             Ok(SdiCommand::DmWrite) => cmd_dm_write(parser),
             Ok(SdiCommand::SetWire) => cmd_set_wire(parser),
             _ => {
-                bmplog!("unknown command {:#x} in {} packet\n", cmd_byte, stringify!(SDI));
+                bmplog!(
+                    "unknown command {:#x} in {} packet\n",
+                    cmd_byte,
+                    stringify!(SDI)
+                );
                 false
             }
         }
@@ -246,17 +259,18 @@ pub mod rpc_sdi_impl {
         let low0_ns = parser.next_u32();
         let sample_ns = parser.next_u32();
         let no_trim = parser.next_bool();
-        crate::native::rpc_target_impl::rpc_sdi_impl::set_wire(tbit_ns, low1_ns, low0_ns, sample_ns, no_trim);
+        crate::native::rpc_target_impl::rpc_sdi_impl::set_wire(
+            tbit_ns, low1_ns, low0_ns, sample_ns, no_trim,
+        );
         rpc_reply_ok();
         true
     }
-
 }
 
 // ── RV dispatch ──
 pub mod rpc_rv_impl {
-    use crate::native::rpc_target::*;
     use crate::native::rpc_target::rpc_parser::RpcParameterParser;
+    use crate::native::rpc_target::*;
     use crate::rpc_common_generated::*;
 
     pub fn dispatch(parser: &mut RpcParameterParser) -> bool {
@@ -268,7 +282,11 @@ pub mod rpc_rv_impl {
             Ok(RvCommand::MemRead) => cmd_mem_read(parser),
             Ok(RvCommand::MemWrite) => cmd_mem_write(parser),
             _ => {
-                bmplog!("unknown command {:#x} in {} packet\n", cmd_byte, stringify!(RV));
+                bmplog!(
+                    "unknown command {:#x} in {} packet\n",
+                    cmd_byte,
+                    stringify!(RV)
+                );
                 false
             }
         }
@@ -301,7 +319,9 @@ pub mod rpc_rv_impl {
         let address = parser.next_u32();
         let length = parser.next_u32();
         let buffer = crate::native::rpc_target::rpc_reply::get_temp_buffer();
-        let (fault, len) = crate::native::rpc_target_impl::rpc_rv_impl::mem_read(method, leg, address, length, buffer);
+        let (fault, len) = crate::native::rpc_target_impl::rpc_rv_impl::mem_read(
+            method, leg, address, length, buffer,
+        );
         rpc_reply_fault_bytes(fault, &buffer[..len]);
         true
     }
@@ -312,17 +332,18 @@ pub mod rpc_rv_impl {
         let address = parser.next_u32();
         let length = parser.next_u32();
         let data = parser.end();
-        let (fault, value) = crate::native::rpc_target_impl::rpc_rv_impl::mem_write(method, leg, address, length, data);
+        let (fault, value) = crate::native::rpc_target_impl::rpc_rv_impl::mem_write(
+            method, leg, address, length, data,
+        );
         rpc_reply_fault_u32(fault, value);
         true
     }
-
 }
 
 // ── LNADIV dispatch ──
 pub mod rpc_lnadiv_impl {
-    use crate::native::rpc_target::*;
     use crate::native::rpc_target::rpc_parser::RpcParameterParser;
+    use crate::native::rpc_target::*;
     use crate::rpc_common_generated::*;
 
     pub fn dispatch(parser: &mut RpcParameterParser) -> bool {
@@ -333,7 +354,11 @@ pub mod rpc_lnadiv_impl {
             Ok(LnadivCommand::RawWrite) => cmd_raw_write(parser),
             Ok(LnadivCommand::Lowlevel) => cmd_lowlevel(parser),
             _ => {
-                bmplog!("unknown command {:#x} in {} packet\n", cmd_byte, stringify!(LNADIV));
+                bmplog!(
+                    "unknown command {:#x} in {} packet\n",
+                    cmd_byte,
+                    stringify!(LNADIV)
+                );
                 false
             }
         }
@@ -357,7 +382,8 @@ pub mod rpc_lnadiv_impl {
     fn cmd_raw_write(parser: &mut RpcParameterParser) -> bool {
         let tick_count = parser.next_u32();
         let value = parser.next_u32();
-        let (ok, value) = crate::native::rpc_target_impl::rpc_lnadiv_impl::raw_write(tick_count, value);
+        let (ok, value) =
+            crate::native::rpc_target_impl::rpc_lnadiv_impl::raw_write(tick_count, value);
         rpc_reply_bool_u32(ok, value);
         true
     }
@@ -366,7 +392,8 @@ pub mod rpc_lnadiv_impl {
         let rnw = parser.next_u8();
         let address = parser.next_u16();
         let value = parser.next_u32();
-        let (response, fault) = crate::native::rpc_target_impl::rpc_lnadiv_impl::lowlevel(rnw, address, value);
+        let (response, fault) =
+            crate::native::rpc_target_impl::rpc_lnadiv_impl::lowlevel(rnw, address, value);
         let mut reply = rpc_reply_encoder::new();
         reply.array(2);
         reply.u32(response);
@@ -374,13 +401,12 @@ pub mod rpc_lnadiv_impl {
         reply.end();
         true
     }
-
 }
 
 // ── ADIV5 dispatch ──
 pub mod rpc_adiv5_impl {
-    use crate::native::rpc_target::*;
     use crate::native::rpc_target::rpc_parser::RpcParameterParser;
+    use crate::native::rpc_target::*;
     use crate::rpc_common_generated::*;
 
     pub fn dispatch(parser: &mut RpcParameterParser) -> bool {
@@ -393,7 +419,11 @@ pub mod rpc_adiv5_impl {
             Ok(Adiv5Command::MemRead) => cmd_mem_read(parser),
             Ok(Adiv5Command::MemWrite) => cmd_mem_write(parser),
             _ => {
-                bmplog!("unknown command {:#x} in {} packet\n", cmd_byte, stringify!(ADIV5));
+                bmplog!(
+                    "unknown command {:#x} in {} packet\n",
+                    cmd_byte,
+                    stringify!(ADIV5)
+                );
                 false
             }
         }
@@ -404,7 +434,12 @@ pub mod rpc_adiv5_impl {
         let ap_selection = parser.next_u8();
         let address = parser.next_u16();
         let value = parser.next_u32();
-        let (outvalue, fault) = crate::native::rpc_target_impl::rpc_adiv5_impl::raw_access_v3(device_index, ap_selection, address, value);
+        let (outvalue, fault) = crate::native::rpc_target_impl::rpc_adiv5_impl::raw_access_v3(
+            device_index,
+            ap_selection,
+            address,
+            value,
+        );
         if fault != 0 {
             rpc_reply_error(fault as i32);
             return true;
@@ -421,7 +456,11 @@ pub mod rpc_adiv5_impl {
         let device_index = parser.next_u8();
         let ap_selection = parser.next_u8();
         let address = parser.next_u32();
-        let (fault, value) = crate::native::rpc_target_impl::rpc_adiv5_impl::dp_read(device_index, ap_selection, address);
+        let (fault, value) = crate::native::rpc_target_impl::rpc_adiv5_impl::dp_read(
+            device_index,
+            ap_selection,
+            address,
+        );
         rpc_reply_fault_u32(fault, value);
         true
     }
@@ -430,7 +469,11 @@ pub mod rpc_adiv5_impl {
         let device_index = parser.next_u8();
         let ap_selection = parser.next_u8();
         let address = parser.next_u16();
-        let (fault, value) = crate::native::rpc_target_impl::rpc_adiv5_impl::ap_read(device_index, ap_selection, address);
+        let (fault, value) = crate::native::rpc_target_impl::rpc_adiv5_impl::ap_read(
+            device_index,
+            ap_selection,
+            address,
+        );
         rpc_reply_fault_u32(fault, value);
         true
     }
@@ -440,7 +483,12 @@ pub mod rpc_adiv5_impl {
         let ap_selection = parser.next_u8();
         let address = parser.next_u16();
         let value = parser.next_u32();
-        let (fault, value) = crate::native::rpc_target_impl::rpc_adiv5_impl::ap_write(device_index, ap_selection, address, value);
+        let (fault, value) = crate::native::rpc_target_impl::rpc_adiv5_impl::ap_write(
+            device_index,
+            ap_selection,
+            address,
+            value,
+        );
         rpc_reply_fault_u32(fault, value);
         true
     }
@@ -452,7 +500,14 @@ pub mod rpc_adiv5_impl {
         let address = parser.next_u32();
         let length = parser.next_u32();
         let buffer = crate::native::rpc_target::rpc_reply::get_temp_buffer();
-        let (fault, len) = crate::native::rpc_target_impl::rpc_adiv5_impl::mem_read(device_index, ap_selection, csw, address, length, buffer);
+        let (fault, len) = crate::native::rpc_target_impl::rpc_adiv5_impl::mem_read(
+            device_index,
+            ap_selection,
+            csw,
+            address,
+            length,
+            buffer,
+        );
         rpc_reply_fault_bytes(fault, &buffer[..len]);
         true
     }
@@ -465,17 +520,24 @@ pub mod rpc_adiv5_impl {
         let address = parser.next_u32();
         let length = parser.next_u32();
         let data = parser.end();
-        let (fault, value) = crate::native::rpc_target_impl::rpc_adiv5_impl::mem_write(device_index, ap_selection, csw, align, address, length, data);
+        let (fault, value) = crate::native::rpc_target_impl::rpc_adiv5_impl::mem_write(
+            device_index,
+            ap_selection,
+            csw,
+            align,
+            address,
+            length,
+            data,
+        );
         rpc_reply_fault_u32(fault, value);
         true
     }
-
 }
 
 // ── SWINDLE dispatch ──
 pub mod rpc_swindle_impl {
-    use crate::native::rpc_target::*;
     use crate::native::rpc_target::rpc_parser::RpcParameterParser;
+    use crate::native::rpc_target::*;
     use crate::rpc_common_generated::*;
 
     pub fn dispatch(parser: &mut RpcParameterParser) -> bool {
@@ -485,7 +547,11 @@ pub mod rpc_swindle_impl {
             Ok(SwindleCommand::GetFq) => cmd_get_fq(parser),
             Ok(SwindleCommand::SetFq) => cmd_set_fq(parser),
             _ => {
-                bmplog!("unknown command {:#x} in {} packet\n", cmd_byte, stringify!(SWINDLE));
+                bmplog!(
+                    "unknown command {:#x} in {} packet\n",
+                    cmd_byte,
+                    stringify!(SWINDLE)
+                );
                 false
             }
         }
@@ -511,6 +577,4 @@ pub mod rpc_swindle_impl {
         rpc_reply_ok();
         true
     }
-
 }
-

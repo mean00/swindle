@@ -6,8 +6,10 @@ use ufmt::uWrite;
 //
 //---------------------------------
 
+use crate::format_util::{
+    HEX_BUFFER_SIZE, HexCase, MAX_HEX_DIGITS, hex_digits, hex_padded, hex_width,
+};
 use ufmt::uwrite;
-use crate::format_util::{hex_digits, hex_padded, hex_width, HexCase, HEX_BUFFER_SIZE, MAX_HEX_DIGITS};
 pub struct G;
 
 impl uWrite for G {
@@ -191,14 +193,18 @@ macro_rules! setup_log {
         $crate::logger_init!();
         #[allow(unused_macros)]
         macro_rules! bmplog_enabled {
-            () => { true };
+            () => {
+                true
+            };
         }
     };
     (false) => {
         $crate::logger_init!();
         #[allow(unused_macros)]
         macro_rules! bmplog_enabled {
-            () => { false };
+            () => {
+                false
+            };
         }
     };
 }

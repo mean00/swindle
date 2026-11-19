@@ -19,7 +19,6 @@
 //! - <https://sourceware.org/gdb/onlinedocs/gdb/Packets.html>
 //! - <https://sourceware.org/gdb/onlinedocs/gdb/General-Query-Packets.html>
 
-
 use crate::bmp;
 use crate::encoder::encoder;
 use crate::parsing_util;
@@ -322,11 +321,15 @@ pub fn exec_one(tree: &[CommandTree], command: &[u8], partial_match: bool) -> bo
                 return match c.cb {
                     CallbackType::text(y) => {
                         let as_string = unsafe { core::str::from_utf8_unchecked(command) };
-                        let prefix_size = c.command.len() + if c.start_separator != 0 { 1 } else { 0 };
+                        let prefix_size =
+                            c.command.len() + if c.start_separator != 0 { 1 } else { 0 };
                         let mut conf_arr = [""; 4];
                         let mut conf_len = 0;
                         if as_string.len() > prefix_size && c.next_separator != 0 {
-                            for (i, p) in as_string[prefix_size..].split(c.next_separator as char).enumerate() {
+                            for (i, p) in as_string[prefix_size..]
+                                .split(c.next_separator as char)
+                                .enumerate()
+                            {
                                 if i < conf_arr.len() {
                                     conf_arr[i] = parsing_util::chomp(p);
                                     conf_len = i + 1;
@@ -343,9 +346,7 @@ pub fn exec_one(tree: &[CommandTree], command: &[u8], partial_match: bool) -> bo
                         }
                         (y)(as_string, conf)
                     }
-                    CallbackType::raw(x) => {
-                        (x)(command)
-                    }
+                    CallbackType::raw(x) => (x)(command),
                 };
             }
         }

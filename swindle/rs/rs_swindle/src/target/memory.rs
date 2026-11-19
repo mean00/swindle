@@ -31,7 +31,11 @@ pub fn read_u32<D: TargetDriver + ?Sized>(driver: &D, addr: u32) -> Result<u32, 
 }
 
 /// Write a 32-bit little-endian word to target memory.
-pub fn write_u32<D: TargetDriver + ?Sized>(driver: &D, addr: u32, val: u32) -> Result<(), TargetError> {
+pub fn write_u32<D: TargetDriver + ?Sized>(
+    driver: &D,
+    addr: u32,
+    val: u32,
+) -> Result<(), TargetError> {
     driver.mem_write(addr, &val.to_le_bytes())
 }
 
@@ -43,7 +47,11 @@ pub fn read_u16<D: TargetDriver + ?Sized>(driver: &D, addr: u32) -> Result<u16, 
 }
 
 /// Write a 16-bit little-endian halfword to target memory.
-pub fn write_u16<D: TargetDriver + ?Sized>(driver: &D, addr: u32, val: u16) -> Result<(), TargetError> {
+pub fn write_u16<D: TargetDriver + ?Sized>(
+    driver: &D,
+    addr: u32,
+    val: u16,
+) -> Result<(), TargetError> {
     driver.mem_write(addr, &val.to_le_bytes())
 }
 
@@ -55,6 +63,10 @@ pub fn read_u8<D: TargetDriver + ?Sized>(driver: &D, addr: u32) -> Result<u8, Ta
 }
 
 /// Write an 8-bit byte to target memory.
-pub fn write_u8<D: TargetDriver + ?Sized>(driver: &D, addr: u32, val: u8) -> Result<(), TargetError> {
+pub fn write_u8<D: TargetDriver + ?Sized>(
+    driver: &D,
+    addr: u32,
+    val: u8,
+) -> Result<(), TargetError> {
     driver.mem_write(addr, &[val])
 }

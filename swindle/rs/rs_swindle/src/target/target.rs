@@ -1,7 +1,7 @@
 //! Pure Rust Target representation and lifecycle management.
 
-use core::ffi::c_void;
 use super::driver::TargetDriver;
+use core::ffi::c_void;
 
 /// Representation of a target instance in pure Rust.
 #[repr(C)]
@@ -89,7 +89,9 @@ impl TargetView {
 
     pub fn set_is_cortexm(self, is_cm: bool) {
         if !self.is_null() {
-            unsafe { (*self.target).is_cortexm = is_cm; }
+            unsafe {
+                (*self.target).is_cortexm = is_cm;
+            }
         }
     }
 
@@ -125,7 +127,9 @@ impl TargetView {
 
     pub fn set_designer_code(self, designer_code: u32) {
         if !self.is_null() {
-            unsafe { (*self.target).designer_code = designer_code as u16; }
+            unsafe {
+                (*self.target).designer_code = designer_code as u16;
+            }
         }
     }
 
@@ -139,7 +143,9 @@ impl TargetView {
 
     pub fn set_part_id(self, part_id: u32) {
         if !self.is_null() {
-            unsafe { (*self.target).part_id = part_id as u16; }
+            unsafe {
+                (*self.target).part_id = part_id as u16;
+            }
         }
     }
 
@@ -153,13 +159,17 @@ impl TargetView {
 
     pub fn set_cpuid(self, cpuid: u32) {
         if !self.is_null() {
-            unsafe { (*self.target).cpuid = cpuid; }
+            unsafe {
+                (*self.target).cpuid = cpuid;
+            }
         }
     }
 
     pub fn set_core(self, name: &'static str) {
         if !self.is_null() {
-            unsafe { (*self.target).core = name; }
+            unsafe {
+                (*self.target).core = name;
+            }
         }
     }
 
@@ -174,7 +184,9 @@ impl TargetView {
 
     pub fn set_driver(self, name: &'static str) {
         if !self.is_null() {
-            unsafe { (*self.target).driver = name; }
+            unsafe {
+                (*self.target).driver = name;
+            }
         }
     }
 
@@ -201,7 +213,9 @@ impl TargetView {
 
     pub fn set_attached(self, attached: bool) {
         if !self.is_null() {
-            unsafe { (*self.target).attached = attached; }
+            unsafe {
+                (*self.target).attached = attached;
+            }
         }
     }
 
@@ -217,7 +231,9 @@ impl TargetView {
 
     pub fn set_options(self, options: u32) {
         if !self.is_null() {
-            unsafe { (*self.target).target_options = options; }
+            unsafe {
+                (*self.target).target_options = options;
+            }
         }
     }
 
@@ -238,7 +254,9 @@ impl TargetView {
 
     pub fn set_no_hw_breakpoint(self, no_hw: bool) {
         if !self.is_null() {
-            unsafe { (*self.target).no_hw_breakpoint = no_hw; }
+            unsafe {
+                (*self.target).no_hw_breakpoint = no_hw;
+            }
         }
     }
 
@@ -258,13 +276,17 @@ impl TargetView {
 
     pub fn set_priv<T>(self, state: *mut T) {
         if !self.is_null() {
-            unsafe { (*self.target).priv_state = state.cast(); }
+            unsafe {
+                (*self.target).priv_state = state.cast();
+            }
         }
     }
 
     pub fn set_priv_free(self, hook: PrivFreeHook) {
         if !self.is_null() {
-            unsafe { (*self.target).priv_free = Some(hook); }
+            unsafe {
+                (*self.target).priv_free = Some(hook);
+            }
         }
     }
 
@@ -280,7 +302,9 @@ impl TargetView {
 
     pub fn set_regs_size(self, regs_size: usize) {
         if !self.is_null() {
-            unsafe { (*self.target).regs_size = regs_size; }
+            unsafe {
+                (*self.target).regs_size = regs_size;
+            }
         }
     }
 
@@ -288,25 +312,33 @@ impl TargetView {
 
     pub fn set_attach(self, hook: TargetAttach) {
         if !self.is_null() {
-            unsafe { (*self.target).attach = Some(hook); }
+            unsafe {
+                (*self.target).attach = Some(hook);
+            }
         }
     }
 
     pub fn set_detach(self, hook: TargetDetach) {
         if !self.is_null() {
-            unsafe { (*self.target).detach = Some(hook); }
+            unsafe {
+                (*self.target).detach = Some(hook);
+            }
         }
     }
 
     pub fn set_mass_erase(self, hook: TargetMassErase) {
         if !self.is_null() {
-            unsafe { (*self.target).mass_erase = Some(hook); }
+            unsafe {
+                (*self.target).mass_erase = Some(hook);
+            }
         }
     }
 
     pub fn set_enter_flash_mode_stub(self) {
         if !self.is_null() {
-            unsafe { (*self.target).enter_flash_mode_stub = true; }
+            unsafe {
+                (*self.target).enter_flash_mode_stub = true;
+            }
         }
     }
 

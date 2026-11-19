@@ -1,7 +1,7 @@
 //! ARM Cortex-M33 FreeRTOS Switch Handler
 //!
 //! Implements `freertos_switch_handler` for Cortex-M33 cores without FPU and without MPU.
-//! 
+//!
 //! Real FreeRTOS M33 PendSV (non-MPU) does:
 //! ```text
 //!    mrs r0, psp
@@ -10,7 +10,7 @@
 //!    stmdb r0!, {r2-r11} // push PSPLIM, EXC_RETURN, R4-R11
 //!    str r0, [r1]        // TCB[0] = pxTopOfStack
 //! ```
-//! 
+//!
 //! Stack Layout (Descending):
 //! ```text
 //!  pxTopOfStack → [PSPLIM]     (r2)
@@ -89,7 +89,7 @@ impl freertos_switch_handler for freertos_switch_handler_m33 {
         // *last* push lands at the lowest address (top_of_stack).
         // Push exception frame first (higher addresses), then R4..R11, then PSPLIM/EXC_RETURN.
         self.gpr.push_exception_frame();
-        self.gpr.push_ascending(4, 12);  // R4..R11
+        self.gpr.push_ascending(4, 12); // R4..R11
         // EXC_RETURN: real PendSV saves r3 (EXC_RETURN value) after PSPLIM
         self.gpr.write_ascending(EXC_RETURN);
         // PSPLIM: real PendSV saves r2 (PSPLIM) as the first word
@@ -120,6 +120,5 @@ impl freertos_switch_handler for freertos_switch_handler_m33 {
         bmplog!("Reading SP =  0x{:x}\n", self.gpr.get_sp());
         self.gpr.get_sp()
     }
-
 }
 // EOF
