@@ -457,6 +457,8 @@ pub static mut target_list: *mut Target = core::ptr::null_mut();
 // Pure Rust Target Lifecycle Management
 // ---------------------------------------------------------------------------
 
+/// # Safety
+/// Must be called from the BMP probe context with an initialized session arena.
 pub unsafe fn target_new() -> *mut Target {
     unsafe {
         let size = core::mem::size_of::<Target>();
@@ -481,6 +483,8 @@ pub unsafe fn target_new() -> *mut Target {
     }
 }
 
+/// # Safety
+/// Must be called from the BMP probe/GDB context when `target_list` is valid.
 pub unsafe fn target_attach_n(n: usize) -> *mut Target {
     unsafe {
         let mut idx = 0;
@@ -496,6 +500,8 @@ pub unsafe fn target_attach_n(n: usize) -> *mut Target {
     }
 }
 
+/// # Safety
+/// `target` must be null or a valid pointer to an initialized BMP `Target`.
 pub unsafe fn target_attach(target: *mut Target) -> *mut Target {
     if target.is_null() {
         return core::ptr::null_mut();
@@ -522,6 +528,8 @@ pub unsafe fn target_attach(target: *mut Target) -> *mut Target {
     }
 }
 
+/// # Safety
+/// `target` must be null or a valid pointer to an initialized BMP `Target`.
 pub unsafe fn target_detach(target: *mut Target) {
     if target.is_null() {
         return;
@@ -537,6 +545,8 @@ pub unsafe fn target_detach(target: *mut Target) {
     }
 }
 
+/// # Safety
+/// Must be called from the BMP probe/cleanup context when no targets are in use.
 pub unsafe fn target_list_free() {
     unsafe {
         let mut cur = target_list;
@@ -554,11 +564,10 @@ pub unsafe fn target_list_free() {
                 set_cur_target(core::ptr::null_mut());
             }
 
-            if !(*cur).priv_state.is_null() {
-                if let Some(priv_free) = (*cur).priv_free {
+            if !(*cur).priv_state.is_null()
+                && let Some(priv_free) = (*cur).priv_free {
                     priv_free((*cur).priv_state);
                 }
-            }
 
             crate::arena::swindle_session_free(cur.cast());
 
@@ -570,6 +579,8 @@ pub unsafe fn target_list_free() {
     }
 }
 
+/// # Safety
+/// `target` must be null or a valid pointer to an initialized BMP `Target`.
 pub unsafe fn target_check_error(target: *mut Target) -> bool {
     if target.is_null() {
         return false;

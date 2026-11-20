@@ -213,7 +213,7 @@ impl F4Driver {
             if !enabled[source] {
                 continue;
             }
-            for group in 0..GROUP_FIRST_SECTOR.len() {
+            for (group, &first_sector) in GROUP_FIRST_SECTOR.iter().enumerate() {
                 let Some((offset, length, blocksize)) = bank_group(group, bank_length, *large) else {
                     break;
                 };
@@ -222,7 +222,7 @@ impl F4Driver {
                         start: start + offset as u32,
                         length,
                         blocksize,
-                        base_sector: base_sector + GROUP_FIRST_SECTOR[group],
+                        base_sector: base_sector + first_sector,
                     });
                 }
                 slot += 1;
@@ -289,9 +289,7 @@ pub fn probe_stm32(cm: &mut CortexMAccess) -> Option<F4Driver> {
 /// Probe a GD32F4 part (C `gd32f4_probe`).
 pub fn probe_gd32(cm: &mut CortexMAccess) -> Option<F4Driver> {
     let part_id = read_idcode(cm);
-    let Some(part) = GD32F4_PARTS.iter().find(|part| part.id == part_id) else {
-        return None;
-    };
+    let part = GD32F4_PARTS.iter().find(|part| part.id == part_id)?;
     Some(
         F4Driver::new(part, false, true, TOPT_NON_HALTING_MEM_IO).finish(cm),
     )

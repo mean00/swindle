@@ -84,6 +84,9 @@ pub fn active_riscv_driver_as<D: RustRiscvTargetDriver + 'static>() -> Option<&'
 /// The mutable sibling of [`active_riscv_driver_as`], for a `mon` command that *sets* driver
 /// state. `unsafe` for the same reason as its ARM counterpart: the caller must not hold the
 /// borrow across a call into one of the driver's own hooks.
+///
+/// # Safety
+/// The caller must not hold the returned mutable reference across any call into driver hooks.
 pub unsafe fn active_riscv_driver_as_mut<D: RustRiscvTargetDriver + 'static>()
 -> Option<&'static mut D> {
     let driver: &'static mut (dyn RustRiscvTargetDriver + 'static) = ACTIVE_DRIVER.get_mut()?;
@@ -105,6 +108,9 @@ pub fn active_hw_breakpoint_count() -> u32 {
 /// probe entry point owns them because only it knows the concrete type. The driver itself goes
 /// into the one shared `DRIVER_STORAGE` cell. The probe order across families is the caller's
 /// business, so a probe entry point chains one call per driver crate.
+///
+/// # Safety
+/// `target` must be null or a valid pointer to an initialized BMP `Target`.
 pub unsafe fn probe<D>(
     target: *mut Target,
     slot: &'static DriverSlot<D>,
@@ -136,6 +142,9 @@ where
 ///
 /// Kept out of line: every RISC-V probe entry point (`riscv_shim`) calls it, and inlining it
 /// there would give each caller its own copy of the same dozen instructions.
+///
+/// # Safety
+/// `target` must be null or a valid pointer to an initialized BMP `Target`.
 #[inline(never)]
 pub unsafe fn attach(target: *mut Target, tag: DriverTag, driver: ActiveRiscvDriver) -> bool {
     if target.is_null() {

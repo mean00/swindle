@@ -327,11 +327,10 @@ impl RiscvHart {
         if let Some(sel) = resolve_in_slice(&[RISCV_PC_DESC], canonical, gpr_count as u32) {
             return Ok(sel);
         }
-        if isa.has_single_fpu() {
-            if let Some(sel) = resolve_in_slice(&RISCV_FPU_REGS, canonical, 0) {
+        if isa.has_single_fpu()
+            && let Some(sel) = resolve_in_slice(&RISCV_FPU_REGS, canonical, 0) {
                 return Ok(sel);
             }
-        }
         match canonical {
             RegId::Riscv(RiscvRegId::Csr(csr)) if csr <= 0xfff => Ok(csr),
             RegId::Gdb(reg) if reg >= RV_CSR_GDB_OFFSET => {
@@ -741,6 +740,8 @@ impl RiscvHart {
     /// [`Self::run_stub_with_stack`] with an explicit bound on how long the polling may
     /// take, in milliseconds; `None` means the default of one second (see
     /// [`super::stub::run_stub_with_stack_timeout`]).
+    // Stub entry takes 4 register parameters alongside self, address, stack, and timeout.
+    #[allow(clippy::too_many_arguments)]
     pub fn run_stub_with_stack_timeout(
         &mut self,
         loadaddr: u32,

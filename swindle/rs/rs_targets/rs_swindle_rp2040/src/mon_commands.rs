@@ -151,7 +151,7 @@ pub fn _reset_usb_boot(_command: &str, args: &[&str]) -> bool {
 
     // The register file is a little-endian array of 32-bit words.
     let mut data = [0u8; REGISTER_COUNT * 4];
-    for (word, chunk) in regs.iter().zip(data.chunks_exact_mut(4)) {
+    for (word, chunk) in regs.iter().zip(data.as_chunks_mut::<4>().0) {
         chunk.copy_from_slice(&word.to_le_bytes());
     }
 

@@ -114,11 +114,7 @@ impl<'a> XmlSink<'a> {
                 let chunk_start = *offset;
                 let chunk_end = chunk_start + chunk_len;
                 if chunk_end > *start && chunk_start < *end {
-                    let s_start = if *start > chunk_start {
-                        *start - chunk_start
-                    } else {
-                        0
-                    };
+                    let s_start = (*start).saturating_sub(chunk_start);
                     let s_end = if *end < chunk_end {
                         *end - chunk_start
                     } else {
@@ -177,7 +173,7 @@ fn emit_reg(sink: &mut XmlSink, name: &str, suffix: &str, tail: &str) {
 #[inline(never)]
 fn emit_reg_desc(sink: &mut XmlSink, desc: &RegDesc) {
     match desc.xml_kind {
-        XmlRegKind::OmitFromXml => return,
+        XmlRegKind::OmitFromXml => (),
         XmlRegKind::Bits32 => emit_reg(sink, desc.xml_name, "", BIT32_CLOSE),
         XmlRegKind::DataPtr => emit_reg(sink, desc.xml_name, "", BIT32_DATA_PTR),
         XmlRegKind::CodePtr => emit_reg(sink, desc.xml_name, "", BIT32_CODE_PTR),
@@ -255,8 +251,8 @@ fn for_each_cortexm_features(target_options: u32, sink: &mut XmlSink) {
     if (target_options & CORTEXM_TOPT_FLAVOUR_FLOAT) != 0 {
         emit_feature_open(sink, "arm.vfp", false);
         emit_reg_slice(sink, &CORTEXM_FPU_REGS);
-        for i in 0..16 {
-            emit_reg(sink, "d", DEC_STR[i], "\" bitsize=\"64\" type=\"float\"/>");
+        for dec in &DEC_STR[..16] {
+            emit_reg(sink, "d", dec, "\" bitsize=\"64\" type=\"float\"/>");
         }
     }
 }

@@ -92,28 +92,28 @@ impl CortexMAccess {
     #[inline(never)]
     pub fn read32(&self, addr: u32) -> u32 {
         let mut buf = [0u8; 4];
-        let _ = self.mem_read(&mut buf, addr);
+        self.mem_read(&mut buf, addr);
         u32::from_le_bytes(buf)
     }
 
     /// Write a 32-bit word (matches `target_mem32_write32`).
     #[inline(never)]
     pub fn write32(&self, addr: u32, value: u32) {
-        let _ = self.mem_write(addr, &value.to_le_bytes());
+        self.mem_write(addr, &value.to_le_bytes());
     }
 
     /// Read a 16-bit halfword.
     #[inline(never)]
     pub fn read16(&self, addr: u32) -> u16 {
         let mut buf = [0u8; 2];
-        let _ = self.mem_read(&mut buf, addr);
+        self.mem_read(&mut buf, addr);
         u16::from_le_bytes(buf)
     }
 
     /// Write a 16-bit halfword (matches `target_mem32_write16`).
     #[inline(never)]
     pub fn write16(&self, addr: u32, value: u16) {
-        let _ = self.mem_write(addr, &value.to_le_bytes());
+        self.mem_write(addr, &value.to_le_bytes());
     }
 
     /// Read `dest.len()` bytes from `addr`.
@@ -338,6 +338,8 @@ impl CortexMAccess {
     }
 
     /// Run a Cortex-M stub with an explicit stack pointer and return its result register.
+    // Stub entry takes 4 register parameters alongside self, address, stack, and result_reg.
+    #[allow(clippy::too_many_arguments)]
     pub fn run_stub_with_stack_result(
         &self,
         loadaddr: u32,

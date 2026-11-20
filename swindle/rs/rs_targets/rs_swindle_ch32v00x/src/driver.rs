@@ -190,7 +190,7 @@ impl Ch32v00xDriver {
         let mut success = true;
         let mut offset = 0;
         while offset < len {
-            let page_addr = ((addr + offset as u32) | FLASH_PHYSICAL_ADDRESS) as u32;
+            let page_addr = (addr + offset as u32) | FLASH_PHYSICAL_ADDRESS;
 
             self.write_reg(hart, flash_reg!(addr), page_addr);
             self.write_reg(hart, flash_reg!(ctlr), FMC_CTL_FTER | FMC_CTL_STRT);
@@ -211,7 +211,7 @@ impl Ch32v00xDriver {
         let page_size = self.info.page_size as usize;
         let len = data.len();
 
-        if (dest as usize % page_size) != 0 || (len % page_size) != 0 {
+        if !(dest as usize).is_multiple_of(page_size) || !len.is_multiple_of(page_size) {
             return false;
         }
 
@@ -224,7 +224,7 @@ impl Ch32v00xDriver {
         let mut offset = 0;
 
         while offset < len {
-            let page_base = ((dest + offset as u32) | FLASH_PHYSICAL_ADDRESS) as u32;
+            let page_base = (dest + offset as u32) | FLASH_PHYSICAL_ADDRESS;
 
             self.write_reg(hart, flash_reg!(ctlr), FMC_CTL_FTPG);
             self.write_reg(hart, flash_reg!(ctlr), FMC_CTL_FTPG | FMC_CTL_BUFRST);
@@ -333,7 +333,7 @@ impl Ch32v00xDriver {
 
         let ctlr_saved = self.read_reg(hart, flash_reg!(ctlr));
         let mut remaining = data.len();
-        let mut curr_addr = (dest | FLASH_PHYSICAL_ADDRESS) as u32;
+        let mut curr_addr = dest | FLASH_PHYSICAL_ADDRESS;
         let mut src_offset = 0;
         let page_size = self.info.page_size;
 

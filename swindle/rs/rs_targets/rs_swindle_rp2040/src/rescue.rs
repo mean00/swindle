@@ -72,7 +72,7 @@ const RESET_TIMEOUT_MS: u32 = 100;
 const RESET_POLL_MS: u32 = 1;
 
 /// Name this pseudo-target reports (C `target->driver`).
-const DRIVER_NAME: &'static str = "RP2040 Rescue (Attach to reset)";
+const DRIVER_NAME: &str = "RP2040 Rescue (Attach to reset)";
 
 /// Ask the DP for debug power and a debug reset, and wait for it to be acknowledged.
 ///

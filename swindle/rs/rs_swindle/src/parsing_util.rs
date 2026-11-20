@@ -27,7 +27,7 @@ pub fn ascii_hex_to_u32(sin: &str) -> u32 {
 /// Convert a hex ASCII byte buffer to a byte array.
 ///
 /// e.g. `"00AABB"` => `[0x00, 0xAA, 0xBB]`
-pub fn u8_hex_string_to_u8s<'a, 'b>(sin: &'a [u8], sout: &'b mut [u8]) -> &'b mut [u8] {
+pub fn u8_hex_string_to_u8s<'b>(sin: &[u8], sout: &'b mut [u8]) -> &'b mut [u8] {
     let s = sin.len() / 2;
     for i in 0..s {
         sout[i] = ascii_octet_to_hex(sin[i * 2], sin[i * 2 + 1]);
@@ -91,7 +91,7 @@ pub fn try_ascii_hex_or_dec_to_u32(input: &str) -> Option<u32> {
         if trimmed.is_empty() || !trimmed.bytes().all(|b| b.is_ascii_digit()) {
             return None;
         }
-        u32::from_str_radix(trimmed, 10).ok()
+        trimmed.parse::<u32>().ok()
     }
 }
 /// Convert a string to a boolean value.

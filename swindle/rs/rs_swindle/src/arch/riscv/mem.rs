@@ -434,7 +434,7 @@ impl RiscvMem {
         if !dest.is_empty() {
             dmi.write(RV_DM_DATA1, addr)
                 .map_err(|_| TargetError::AccessFault)?;
-            let cmd = (2 << 24) | (0 << 20) | (1 << 19); // 8-bit, postincrement
+            let cmd = (2 << 24) | (1 << 19); // 8-bit, postincrement
             while !dest.is_empty() {
                 exec_command(dmi, cmd).map_err(|_| TargetError::AccessFault)?;
                 let val = dmi
@@ -491,7 +491,7 @@ impl RiscvMem {
         if !src.is_empty() {
             dmi.write(RV_DM_DATA1, addr)
                 .map_err(|_| TargetError::AccessFault)?;
-            let cmd = (2 << 24) | (1 << 16) | (0 << 20) | (1 << 19); // write, 8-bit, postincrement
+            let cmd = ((2 << 24) | (1 << 16)) | (1 << 19); // write, 8-bit, postincrement
             while !src.is_empty() {
                 let val = src[0] as u32;
                 dmi.write(RV_DM_DATA0, val)
@@ -703,7 +703,7 @@ impl RiscvMem {
             }
 
             let cmd = make_reg_access_cmd(Self::gpr_reg(RV_REG_A1), true, true, true);
-            for chunk in src[..fast_len].chunks_exact(4) {
+            for chunk in src[..fast_len].as_chunks::<4>().0 {
                 let word = u32::from_le_bytes([chunk[0], chunk[1], chunk[2], chunk[3]]);
                 if dmi.write(RV_DM_DATA0, word).is_err() || exec_command(dmi, cmd).is_err() {
                     Self::progbuf_restore_state(dmi, saved);
@@ -781,7 +781,7 @@ impl RiscvMem {
 
         dmi.write(RV_DM_DATA1, addr)
             .map_err(|_| TargetError::AccessFault)?;
-        let cmd = (2 << 24) | (0 << 16) | (2 << 20) | (1 << 19); // read, 32-bit, postincrement
+        let cmd = (2 << 24) | (2 << 20) | (1 << 19); // read, 32-bit, postincrement
         exec_command(dmi, cmd).map_err(|_| TargetError::AccessFault)?;
 
         if word_count == 1 {
@@ -844,7 +844,7 @@ impl RiscvMem {
 
         dmi.write(RV_DM_ABSTRACTAUTO, 1)
             .map_err(|_| TargetError::AccessFault)?;
-        for chunk in rest[..(word_count - 1) * 4].chunks_exact(4) {
+        for chunk in rest[..(word_count - 1) * 4].as_chunks::<4>().0 {
             let val = u32::from_le_bytes([chunk[0], chunk[1], chunk[2], chunk[3]]);
             if dmi.write(RV_DM_DATA0, val).is_err() {
                 let _ = dmi.write(RV_DM_ABSTRACTAUTO, 0);

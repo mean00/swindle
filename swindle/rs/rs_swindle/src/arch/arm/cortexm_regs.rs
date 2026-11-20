@@ -185,8 +185,8 @@ pub(crate) fn regs_read(target: *mut Target, dest: &mut [u8]) -> Result<(), Targ
     }
     let mut regs = [0u32; CORTEXM_MAX_REG_COUNT];
     regs_read_into(target, &mut regs[..count])?;
-    for (word, chunk) in regs[..count].iter().zip(dest.chunks_exact_mut(4)) {
-        chunk.copy_from_slice(&word.to_le_bytes());
+    for (word, chunk) in regs[..count].iter().zip(dest.as_chunks_mut::<4>().0) {
+        *chunk = word.to_le_bytes();
     }
     Ok(())
 }
@@ -198,8 +198,8 @@ pub(crate) fn regs_write(target: *mut Target, data: &[u8]) -> Result<(), TargetE
         return Err(TargetError::InternalError);
     }
     let mut regs = [0u32; CORTEXM_MAX_REG_COUNT];
-    for (word, chunk) in regs[..count].iter_mut().zip(data.chunks_exact(4)) {
-        *word = u32::from_le_bytes([chunk[0], chunk[1], chunk[2], chunk[3]]);
+    for (word, &chunk) in regs[..count].iter_mut().zip(data.as_chunks::<4>().0) {
+        *word = u32::from_le_bytes(chunk);
     }
     regs_write_from(target, &regs[..count])
 }
@@ -221,11 +221,10 @@ pub(crate) fn resolve_reg(options: u32, id: RegId) -> Result<u16, TargetError> {
     }
 
     let has_tz = (options & CORTEXM_TOPT_TRUSTZONE) != 0;
-    if has_tz {
-        if let Some(sel) = resolve_in_slice(&CORTEXM_TRUSTZONE_REGS, canonical, 0) {
+    if has_tz
+        && let Some(sel) = resolve_in_slice(&CORTEXM_TRUSTZONE_REGS, canonical, 0) {
             return Ok(sel);
         }
-    }
 
     if (options & CORTEXM_TOPT_FLAVOUR_FLOAT) != 0 {
         let fpu_gdb_base = 29

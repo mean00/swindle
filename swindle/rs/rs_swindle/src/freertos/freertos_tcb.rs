@@ -99,7 +99,7 @@ fn read_tcb(tcb: u32, state: freertos_task_state) -> Option<freertos_task_info> 
     let stack = data[1];
 
     // Read task name from dynamic offset using stack buffer (no heap allocation)
-    let name_len = core::cmp::min(core::cmp::max(off.max_task_name_len as usize, 1), 32);
+    let name_len = (off.max_task_name_len as usize).clamp(1, 32);
     let mut name: [u8; 32] = [b' '; 32];
     if !bmp_read_mem(tcb + off.offset_task_name, &mut name[..name_len]) {
         bmpwarning!("cannot read name\n");

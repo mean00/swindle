@@ -206,6 +206,9 @@ unsafe fn rp2040_probe(target: *mut Target) -> bool {
 /// Not a target probe: `adiv5.c` calls it with a fabricated AP when the DP answers but has no
 /// AP, i.e. when the chip's cores are wedged. It is exported here because it is the same
 /// cargo feature that keeps the C `rp2040.c` out of the build.
+///
+/// # Safety
+/// `ap` must be a valid pointer to an initialized BMP `adiv5_access_port_s`.
 #[cfg(feature = "rust_rp2040")]
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn rp2040_rescue_probe(ap: *mut c_void) -> bool {
@@ -238,6 +241,9 @@ unsafe fn nrf51_probe(target: *mut Target) -> bool {
 }
 
 /// The ADIv5 nRF52 CTRL-AP recovery probe (C `nrf51_ctrl_ap_probe`).
+///
+/// # Safety
+/// `ap` must be a valid pointer to an initialized BMP `adiv5_access_port_s`.
 #[cfg(feature = "rust_nrf51")]
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn nrf51_ctrl_ap_probe(ap: *mut c_void) -> bool {
@@ -256,6 +262,9 @@ unsafe fn nrf54l_probe(target: *mut Target) -> bool {
 }
 
 /// The ADIv5 nRF54L CTRL-AP recovery probe (C `nrf54l_ctrl_ap_probe`).
+///
+/// # Safety
+/// `ap` must be a valid pointer to an initialized BMP `adiv5_access_port_s`.
 #[cfg(feature = "rust_nrf54l")]
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn nrf54l_ctrl_ap_probe(ap: *mut c_void) -> bool {
@@ -317,6 +326,9 @@ unsafe fn step(target: *mut Target, probe: ProbeFn) -> bool {
 ///
 /// Restricted exclusively to active Rust target drivers. Returns `false` when no driver claimed
 /// the target.
+///
+/// # Safety
+/// `target` must be null or a valid pointer to an initialized BMP `Target`.
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn cortexm_probe_chain(target: *mut Target) -> bool {
     if target.is_null() {

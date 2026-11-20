@@ -107,6 +107,8 @@ pub fn run_stub_result(
 
 /// Run the stub at `loadaddr` with an explicit stack pointer and `r0..r3`, returning the
 /// value it left in `result_reg`; `None` means the run failed (see [`run_stub_result`]).
+// Stub entry takes 4 register parameters alongside target, address, stack, and result_reg.
+#[allow(clippy::too_many_arguments)]
 pub fn run_stub_with_stack_result(
     cm: &CortexMAccess,
     loadaddr: u32,
@@ -216,8 +218,8 @@ fn run_stub_ret_internal(
     cm.reg_write(RegId::Arg(2), &r2.to_le_bytes()).ok()?;
     cm.reg_write(RegId::Arg(3), &r3.to_le_bytes()).ok()?;
 
-    if let Some(sp_val) = stack {
-        if sp_val != 0 {
+    if let Some(sp_val) = stack
+        && sp_val != 0 {
             cm.reg_write(RegId::Sp, &sp_val.to_le_bytes()).ok()?;
             cm.reg_write(ArmRegId::Msp, &sp_val.to_le_bytes()).ok()?;
             if cm.has_trustzone() {
@@ -229,7 +231,6 @@ fn run_stub_ret_internal(
                 cm.reg_write(ArmRegId::PsplimS, &0u32.to_le_bytes()).ok()?;
             }
         }
-    }
     cm.reg_write(RegId::Pc, &loadaddr.to_le_bytes()).ok()?;
     cm.reg_write(RegId::Status, &CORTEXM_XPSR_THUMB.to_le_bytes())
         .ok()?;

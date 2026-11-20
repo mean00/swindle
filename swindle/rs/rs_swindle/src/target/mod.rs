@@ -16,6 +16,8 @@ pub mod part_descriptor;
 pub mod reg_id;
 pub mod registry;
 pub mod riscv_driver;
+// `target/target.rs` holds the `Target` wrapper; keep module name for layout compatibility.
+#[allow(clippy::module_inception)]
 pub mod target;
 
 /// Describes a contiguous RAM region on target.

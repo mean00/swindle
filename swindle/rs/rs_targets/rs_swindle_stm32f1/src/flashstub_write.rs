@@ -137,8 +137,8 @@ pub fn program(cm: &mut CortexMAccess, layout: &FpecLayout, dest: u32, data: &[u
     let step = stub.step();
     if data.is_empty() ||
         data.len() > WRITE_CHUNK ||
-        dest % step != 0 ||
-        data.len() % step as usize != 0
+        !dest.is_multiple_of(step) ||
+        !data.len().is_multiple_of(step as usize)
     {
         return None;
     }

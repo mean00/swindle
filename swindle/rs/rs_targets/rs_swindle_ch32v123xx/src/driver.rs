@@ -223,22 +223,20 @@ impl Ch32v123xxDriver {
 
     fn wait_bit(&self, hart: &mut RiscvHart, addr: u32, mask: u32, iters: usize) -> bool {
         for _ in 0..iters {
-            if let Ok(val) = hart.mem_read32(addr) {
-                if (val & mask) != 0 {
+            if let Ok(val) = hart.mem_read32(addr)
+                && (val & mask) != 0 {
                     return true;
                 }
-            }
         }
         false
     }
 
     fn wait_clear(&self, hart: &mut RiscvHart, addr: u32, mask: u32, iters: usize) -> bool {
         for _ in 0..iters {
-            if let Ok(val) = hart.mem_read32(addr) {
-                if (val & mask) == 0 {
+            if let Ok(val) = hart.mem_read32(addr)
+                && (val & mask) == 0 {
                     return true;
                 }
-            }
         }
         false
     }
@@ -648,7 +646,7 @@ impl Ch32v123xxDriver {
         self.write_flash_reg(hart, flash_reg!(ctlr), ctl | FMC_CTL_FASTPROGRAM);
         self.wait_not_busy(hart);
 
-        for chunk in data.chunks_exact(4) {
+        for chunk in data.as_chunks::<4>().0 {
             let val32 = u32::from_le_bytes([chunk[0], chunk[1], chunk[2], chunk[3]]);
             let _ = hart.mem_write32(curr_addr, val32);
             curr_addr += 4;

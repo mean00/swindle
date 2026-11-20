@@ -125,7 +125,10 @@ impl<D> DriverSlot<D> {
     }
 
     /// Store `driver` in the shared cell under `tag`, and return the tag with the reference the
-    /// dispatcher keeps. See [`DriverStorage::install`] for the safety contract.
+    /// dispatcher keeps.
+    ///
+    /// # Safety
+    /// See [`DriverStorage::install`] for the safety contract.
     pub unsafe fn install(&'static self, tag: DriverTag, driver: D) -> (DriverTag, &'static mut D) {
         unsafe { DRIVER_STORAGE.install(tag, driver) }
     }

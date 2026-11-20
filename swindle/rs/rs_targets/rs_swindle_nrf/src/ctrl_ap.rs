@@ -63,6 +63,9 @@ unsafe fn nrf51_ctrl_ap_mass_erase(target: *mut Target, _timeout: *mut c_void) -
 }
 
 /// Probe an nRF52 CTRL-AP access port (C `nrf51_ctrl_ap_probe`).
+///
+/// # Safety
+/// `ap` must be null or a valid pointer to an initialized BMP `AccessPort`.
 pub unsafe fn nrf51_ctrl_ap_probe(ap: *mut AccessPort) -> bool {
     if ap.is_null() {
         return false;
@@ -124,6 +127,9 @@ unsafe fn nrf54l_ctrl_ap_mass_erase(target: *mut Target, _timeout: *mut c_void) 
 }
 
 /// Probe an nRF54L CTRL-AP access port (C `nrf54l_ctrl_ap_probe`).
+///
+/// # Safety
+/// `ap` must be null or a valid pointer to an initialized BMP `AccessPort`.
 pub unsafe fn nrf54l_ctrl_ap_probe(ap: *mut AccessPort) -> bool {
     if ap.is_null() {
         return false;

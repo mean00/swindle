@@ -70,8 +70,13 @@ unsafe fn rp2350_probe(target: *mut Target) -> bool {
 /// the RP2350 probe and vice versa — and the other one is the fallback for a core behind a
 /// designer code that is not known here. The dispatcher
 /// (`rsbmp::arch::riscv::driver_registry`) keeps whichever driver recognized the target.
+///
+/// # Safety
+/// `target` must be a valid, non-null pointer to an initialized BMP `Target`.
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn riscv_rust_target_probe(target: *mut Target) -> bool {
+    // Order matters for short-circuiting: try the matching family probe first.
+    #[allow(clippy::if_same_then_else)]
     if TargetView::new(target).designer_code() == jep106::RASPBERRY {
         rp2350_probe(target) || wch_probe(target)
     } else {

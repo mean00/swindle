@@ -156,6 +156,7 @@ fn restore_state(hart: &mut RiscvHart, saved_mie: u32, saved_pc: u32, saved_sp: 
 /// - Current SP is saved
 /// - SP is set to `val`
 /// - At exit, SP is restored to its original saved value.
+///
 /// If `sp` is `None`: SP is untouched.
 /// Best-effort counter bump.
 ///
@@ -167,6 +168,8 @@ fn stub_stat_bump(counter: &AtomicU32, by: u32) {
     counter.store(value, Ordering::Relaxed);
 }
 
+// Stub entry takes 4 register parameters alongside target, address, stack, timeout, and hold.
+#[allow(clippy::too_many_arguments)]
 fn run_stub_internal(
     hart: &mut RiscvHart,
     loadaddr: u32,
@@ -193,11 +196,10 @@ fn run_stub_internal(
     let mut ok = hart.csr_write(RV_CSR_MIE, 0).is_ok();
 
     // 3. Set SP if specified and non-zero
-    if let Some(sp_val) = sp {
-        if sp_val != 0 {
+    if let Some(sp_val) = sp
+        && sp_val != 0 {
             ok = ok && hart.gpr_write(RV_REG_SP, sp_val).is_ok();
         }
-    }
 
     // 4. Load parameters into a0..a3
     ok = ok
@@ -343,6 +345,8 @@ pub fn run_stub_with_stack(
 
 /// [`run_stub_with_stack`] with an explicit bound on how long the polling may take, in
 /// milliseconds; `None` means [`STUB_TIMEOUT_DEFAULT_MS`].
+// Stub entry takes 4 register parameters alongside target, address, stack, and timeout.
+#[allow(clippy::too_many_arguments)]
 pub fn run_stub_with_stack_timeout(
     hart: &mut RiscvHart,
     loadaddr: u32,
@@ -375,6 +379,8 @@ pub fn run_stub_with_stack_timeout(
 /// the stub had finished -> 0/5), so its page-write stub is started with a few
 /// milliseconds of silence; by then the work (~1 ms) is done and the first poll sees the
 /// breakpoint.
+// Stub entry takes 4 register parameters alongside target, address, stack, timeout, and hold.
+#[allow(clippy::too_many_arguments)]
 pub fn run_stub_with_stack_hold(
     hart: &mut RiscvHart,
     loadaddr: u32,

@@ -91,7 +91,7 @@ const HEADER_SIZE: u32 = core::mem::size_of::<RttControlBlock>() as u32;
 /// can perform memory I/O while the CPU keeps running (eg. a RISC-V hart with a
 /// verified system bus), so RTT never needs to know which chip it is attached to.
 fn get_stop_flag() -> bool {
-    target::current_driver().map_or(true, |drv| drv.needs_halt_for_mem())
+    target::current_driver().is_none_or(|drv| drv.needs_halt_for_mem())
 }
 
 /// Read target memory, using the non-halting path when the target supports it.

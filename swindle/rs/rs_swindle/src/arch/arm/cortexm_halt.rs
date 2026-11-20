@@ -125,11 +125,10 @@ pub(crate) fn halt_resume(target: *mut Target, step: bool) {
 
     /* Stepping off a breakpoint instruction must not trap on it again. */
     if on_bkpt {
-        if let Ok(pc) = pc_read(target) {
-            if read16(target, pc) & 0xff00 == 0xbe00 {
+        if let Ok(pc) = pc_read(target)
+            && read16(target, pc) & 0xff00 == 0xbe00 {
                 let _ = pc_write(target, pc.wrapping_add(2));
             }
-        }
         let _ = with_priv(target, |priv_| priv_.on_bkpt = false);
     }
 
@@ -264,8 +263,8 @@ fn fault_unwind(target: *mut Target) -> bool {
         return false;
     }
     let mut stack = [0u32; 8];
-    for (value, bytes) in stack.iter_mut().zip(stack_bytes.chunks_exact(4)) {
-        *value = u32::from_le_bytes([bytes[0], bytes[1], bytes[2], bytes[3]]);
+    for (value, &bytes) in stack.iter_mut().zip(stack_bytes.as_chunks::<4>().0) {
+        *value = u32::from_le_bytes(bytes);
     }
     if check_error(target) {
         return false;

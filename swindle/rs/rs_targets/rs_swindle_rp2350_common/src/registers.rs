@@ -137,7 +137,7 @@ const _: () = assert!(::core::mem::offset_of!(ResetsRegisters, reset_done) == 0x
 #[macro_export]
 macro_rules! resets_reg {
     ($member:ident) => {
-        $crate::registers::RESETS_BASE + ::core::mem::offset_of!($crate::registers::ResetsRegisters, $member) as u32
+        ($crate::registers::RESETS_BASE + ::core::mem::offset_of!($crate::registers::ResetsRegisters, $member) as u32)
     };
 }
 pub use resets_reg;
@@ -272,7 +272,7 @@ const _: () = assert!(::core::mem::offset_of!(QmiRegisters, direct_rx) == 0x08);
 #[macro_export]
 macro_rules! qmi_reg {
     ($member:ident) => {
-        $crate::registers::QMI_BASE + ::core::mem::offset_of!($crate::registers::QmiRegisters, $member) as u32
+        ($crate::registers::QMI_BASE + ::core::mem::offset_of!($crate::registers::QmiRegisters, $member) as u32)
     };
 }
 pub use qmi_reg;

@@ -180,7 +180,7 @@ impl SpiFlash {
         start: u32,
         fallback_length: usize,
     ) -> Self {
-        let parameters = sfdp::read_parameters(m, transport).unwrap_or_else(|| {
+        let parameters = sfdp::read_parameters(m, transport).unwrap_or({
             // SFDP readout failed, so make some assumptions and hope for the best.
             SpiParameters {
                 page_size: DEFAULT_PAGE_SIZE,

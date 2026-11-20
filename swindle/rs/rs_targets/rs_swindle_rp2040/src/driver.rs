@@ -174,7 +174,7 @@ fn read_rom_func_table(cm: &CortexMAccess) -> Option<u16> {
         return None;
     }
 
-    for entry in table.chunks_exact(ROM_ENTRY_BYTES) {
+    for entry in table.as_chunks::<ROM_ENTRY_BYTES>().0 {
         let tag = u16::from_le_bytes([entry[0], entry[1]]);
         if tag == BOOTROM_FUNC_TABLE_TAG_UB {
             return Some(u16::from_le_bytes([entry[2], entry[3]]));

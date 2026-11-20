@@ -105,6 +105,9 @@ pub unsafe fn active_arm_driver_as_mut<D: RustArmTargetDriver + 'static>() -> Op
 /// `slot` is the caller's handle for the one driver family and `tag` names that family: the
 /// probe entry point owns them because only it knows the concrete type. The driver itself goes
 /// into the one shared `DRIVER_STORAGE` cell.
+///
+/// # Safety
+/// `target` must be null or a valid pointer to an initialized BMP `Target`.
 pub unsafe fn probe<D>(
     target: *mut Target,
     slot: &'static DriverSlot<D>,
@@ -137,6 +140,9 @@ where
 ///
 /// Kept out of line: every ARM probe entry point (`arm_probe_chain`) calls it, and inlining it
 /// there would give each caller its own copy of the same dozen instructions.
+///
+/// # Safety
+/// `target` must be null or a valid pointer to an initialized BMP `Target`.
 #[inline(never)]
 pub unsafe fn attach(target: *mut Target, tag: DriverTag, driver: ActiveArmDriver) -> bool {
     if target.is_null() {

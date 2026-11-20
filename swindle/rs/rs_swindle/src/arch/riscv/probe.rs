@@ -131,6 +131,8 @@ unsafe extern "C" {
 // Target lifecycle and probe entry point
 // ---------------------------------------------------------------------------
 
+/// # Safety
+/// `dmi` must be null or a valid pointer to an initialized `RiscvDmiC`.
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn riscv_dmi_init(dmi: *mut RiscvDmiC) {
     if dmi.is_null() {
@@ -191,6 +193,8 @@ pub unsafe extern "C" fn riscv_dmi_init(dmi: *mut RiscvDmiC) {
     let _ = ctx_ref.hart.halt_resume(false);
 }
 
+/// # Safety
+/// `target` must be null or a valid pointer to an initialized BMP `Target`.
 pub unsafe fn riscv32_probe(target: *mut Target) -> bool {
     if target.is_null() {
         false

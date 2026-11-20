@@ -253,7 +253,7 @@ fn wait_flash_ready(cm: &mut CortexMAccess, addr: u32) -> bool {
 /// Load one 16 byte group of the write buffer at `addr` (C `ch32f1_upload()`).
 fn upload(cm: &mut CortexMAccess, addr: u32, group: &[u8]) -> bool {
     ctrl_set(cm, FPEC_CTRL_FTPG);
-    for (index, word) in group.chunks_exact(4).enumerate() {
+    for (index, word) in group.as_chunks::<4>().0.iter().enumerate() {
         cm.write32(
             addr + index as u32 * 4,
             u32::from_le_bytes([word[0], word[1], word[2], word[3]]),
