@@ -3586,6 +3586,26 @@
 	)
 	(wire
 		(pts
+			(xy 21.59 138.43) (xy 50.8 138.43)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "482b16eb-4eff-4257-b5f5-bbd522901dea")
+	)
+	(wire
+		(pts
+			(xy 21.59 138.43) (xy 21.59 147.32)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "4b347417-b257-4d26-b6aa-78cc071d3469")
+	)
+	(wire
+		(pts
 			(xy 39.37 83.82) (xy 50.8 83.82)
 		)
 		(stroke
@@ -3633,6 +3653,16 @@
 			(type default)
 		)
 		(uuid "595f8790-3452-40fa-90d5-291a83937335")
+	)
+	(wire
+		(pts
+			(xy 86.36 140.97) (xy 88.9 140.97)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "5ac968b2-519b-4f3d-90db-2f0af05ec640")
 	)
 	(wire
 		(pts
@@ -3836,16 +3866,6 @@
 	)
 	(wire
 		(pts
-			(xy 152.4 121.92) (xy 149.86 121.92)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "84e25a25-906e-49bf-9c10-30a5c5a192f9")
-	)
-	(wire
-		(pts
 			(xy 128.27 135.89) (xy 128.27 137.16)
 		)
 		(stroke
@@ -3923,6 +3943,16 @@
 			(type default)
 		)
 		(uuid "9279b8a7-6aa1-4264-a35c-1bbf609beb03")
+	)
+	(wire
+		(pts
+			(xy 21.59 156.21) (xy 21.59 157.48)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "962234d5-61aa-46a6-a7c5-2d5c33c1b87b")
 	)
 	(wire
 		(pts
@@ -4046,6 +4076,16 @@
 	)
 	(wire
 		(pts
+			(xy 21.59 149.86) (xy 21.59 151.13)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "aae04663-8b03-4cd6-a8d2-5d2083775ddb")
+	)
+	(wire
+		(pts
 			(xy 93.98 151.13) (xy 95.25 151.13)
 		)
 		(stroke
@@ -4126,6 +4166,16 @@
 	)
 	(wire
 		(pts
+			(xy 48.26 140.97) (xy 50.8 140.97)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "bfeb838a-fca1-46a7-8391-f4368f51682f")
+	)
+	(wire
+		(pts
 			(xy 113.03 29.21) (xy 119.38 29.21)
 		)
 		(stroke
@@ -4173,16 +4223,6 @@
 			(type default)
 		)
 		(uuid "c99c8a81-8b90-480a-9138-d9217bdf5493")
-	)
-	(wire
-		(pts
-			(xy 152.4 119.38) (xy 152.4 113.03)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "cbda25a7-b229-4b00-bd8d-fef04ef77bce")
 	)
 	(wire
 		(pts
@@ -4296,16 +4336,6 @@
 	)
 	(wire
 		(pts
-			(xy 149.86 121.92) (xy 149.86 123.19)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "fa9446cf-cb72-4f7a-87da-b5b30ee9d10b")
-	)
-	(wire
-		(pts
 			(xy 41.91 118.11) (xy 50.8 118.11)
 		)
 		(stroke
@@ -4372,30 +4402,6 @@
 			)
 		)
 	)
-	(global_label "DRIVE_RESET"
-		(shape bidirectional)
-		(at 129.54 120.65 0)
-		(fields_autoplaced yes)
-		(effects
-			(font
-				(size 1.27 1.27)
-			)
-			(justify left)
-		)
-		(uuid "0f844178-5b9f-4add-8b9f-8865a655e5ff")
-		(property "Intersheetrefs" "${INTERSHEET_REFS}"
-			(at 145.7316 120.65 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify left)
-			)
-		)
-	)
 	(global_label "PC8"
 		(shape input)
 		(at 45.72 130.81 180)
@@ -4444,19 +4450,19 @@
 			)
 		)
 	)
-	(global_label "IN_FORCE_DFU"
+	(global_label "PB4"
 		(shape input)
-		(at 129.54 123.19 180)
+		(at 129.54 120.65 0)
 		(fields_autoplaced yes)
 		(effects
 			(font
 				(size 1.27 1.27)
 			)
-			(justify right)
+			(justify left)
 		)
-		(uuid "15c4d799-6aca-44e4-bc95-9e2b1d65277d")
+		(uuid "1beeedf9-8588-4068-a9db-99a4a7ed0564")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
-			(at 112.8871 123.19 0)
+			(at 136.2747 120.65 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -4464,7 +4470,7 @@
 				(font
 					(size 1.27 1.27)
 				)
-				(justify right)
+				(justify left)
 			)
 		)
 	)
@@ -4505,30 +4511,6 @@
 		(uuid "22d5e7f2-a020-4e1c-8f22-cc94cbcb5b70")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
 			(at 118.0941 74.93 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify left)
-			)
-		)
-	)
-	(global_label "PB3"
-		(shape output)
-		(at 129.54 118.11 0)
-		(fields_autoplaced yes)
-		(effects
-			(font
-				(size 1.27 1.27)
-			)
-			(justify left)
-		)
-		(uuid "23d94b61-2919-487d-bf6c-6611c5c9923a")
-		(property "Intersheetrefs" "${INTERSHEET_REFS}"
-			(at 136.2747 118.11 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -4585,6 +4567,30 @@
 					(size 1.27 1.27)
 				)
 				(justify left)
+			)
+		)
+	)
+	(global_label "DRIVE_RESET"
+		(shape bidirectional)
+		(at 48.26 140.97 180)
+		(fields_autoplaced yes)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify right)
+		)
+		(uuid "37cfb89b-8bf3-40fd-9648-3b45a6cecb72")
+		(property "Intersheetrefs" "${INTERSHEET_REFS}"
+			(at 32.0684 140.97 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify right)
 			)
 		)
 	)
@@ -5033,6 +5039,30 @@
 		(uuid "bf77933a-0b6f-4ad3-acb8-5844bde3c77d")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
 			(at 153.8297 87.63 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify right)
+			)
+		)
+	)
+	(global_label "IN_FORCE_DFU"
+		(shape input)
+		(at 48.26 138.43 180)
+		(fields_autoplaced yes)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify right)
+		)
+		(uuid "c235b879-79ac-4abb-8859-6987690365c4")
+		(property "Intersheetrefs" "${INTERSHEET_REFS}"
+			(at 31.6071 138.43 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -5567,87 +5597,6 @@
 		)
 	)
 	(symbol
-		(lib_id "Device:R_Small")
-		(at 152.4 110.49 180)
-		(unit 1)
-		(body_style 1)
-		(exclude_from_sim no)
-		(in_bom yes)
-		(on_board yes)
-		(in_pos_files yes)
-		(dnp no)
-		(uuid "1f29626b-032b-4c3a-81e4-7db7583d1261")
-		(property "Reference" "R1"
-			(at 157.734 113.538 0)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify left)
-			)
-		)
-		(property "Value" "1k"
-			(at 157.48 111.506 0)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify left)
-			)
-		)
-		(property "Footprint" "Resistor_SMD:R_0603_1608Metric"
-			(at 152.4 110.49 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Datasheet" ""
-			(at 152.4 110.49 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Description" ""
-			(at 152.4 110.49 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(pin "1"
-			(uuid "3ee5c57d-2be3-4ce1-8552-ec745751452d")
-		)
-		(pin "2"
-			(uuid "3b566126-745d-4b04-ae21-1153c3b4ce84")
-		)
-		(instances
-			(project "swindle_ch32_revJ_mini_hs"
-				(path "/fbe443d6-6d74-4abc-9dee-16e0160553bc"
-					(reference "R1")
-					(unit 1)
-				)
-			)
-		)
-	)
-	(symbol
 		(lib_id "Connector:Conn_01x02_Pin")
 		(at 36.83 77.47 90)
 		(unit 1)
@@ -5979,6 +5928,84 @@
 			(project "swindle_ch32_revJ_mini_hs"
 				(path "/fbe443d6-6d74-4abc-9dee-16e0160553bc"
 					(reference "C9")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(symbol
+		(lib_id "power:GND")
+		(at 21.59 157.48 0)
+		(mirror y)
+		(unit 1)
+		(body_style 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(in_pos_files yes)
+		(dnp no)
+		(uuid "40357572-69a1-439f-9db6-38ef191700f0")
+		(property "Reference" "#PWR018"
+			(at 21.59 163.83 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Value" "GND"
+			(at 24.892 159.766 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Footprint" ""
+			(at 21.59 157.48 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Datasheet" ""
+			(at 21.59 157.48 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Description" ""
+			(at 21.59 157.48 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(pin "1"
+			(uuid "f9a16e63-015a-4f71-9734-078af1718eed")
+		)
+		(instances
+			(project "swindle_ch32_revJ_mini_hs"
+				(path "/fbe443d6-6d74-4abc-9dee-16e0160553bc"
+					(reference "#PWR018")
 					(unit 1)
 				)
 			)
@@ -7046,6 +7073,85 @@
 		)
 	)
 	(symbol
+		(lib_id "Connector:Conn_01x02_Pin")
+		(at 26.67 149.86 180)
+		(unit 1)
+		(body_style 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(in_pos_files yes)
+		(dnp no)
+		(uuid "7a70c654-053a-41d3-8121-898c511198db")
+		(property "Reference" "J2_DFU1"
+			(at 31.242 150.368 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Value" "con2"
+			(at 29.718 148.336 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Footprint" "Connector_PinHeader_1.27mm:PinHeader_1x02_P1.27mm_Vertical"
+			(at 26.67 149.86 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Datasheet" ""
+			(at 26.67 149.86 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Description" "Generic connector, single row, 01x02, script generated"
+			(at 26.67 149.86 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(pin "1"
+			(uuid "a6f14dba-a300-409a-ae18-269e018c7c95")
+		)
+		(pin "2"
+			(uuid "b15de93f-6336-4fb8-b96d-51f6b41f22a7")
+		)
+		(instances
+			(project "swindle_ch32_revJ_mini_hs"
+				(path "/fbe443d6-6d74-4abc-9dee-16e0160553bc"
+					(reference "J2_DFU1")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(symbol
 		(lib_id "power:GND")
 		(at 173.99 92.71 0)
 		(unit 1)
@@ -7600,85 +7706,6 @@
 		)
 	)
 	(symbol
-		(lib_id "Connector:Conn_01x02_Pin")
-		(at 157.48 121.92 180)
-		(unit 1)
-		(body_style 1)
-		(exclude_from_sim no)
-		(in_bom yes)
-		(on_board yes)
-		(in_pos_files yes)
-		(dnp no)
-		(uuid "9ea8790d-2ce7-41a6-b502-4bc5c7891421")
-		(property "Reference" "J2_DFU1"
-			(at 156.845 127 0)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Value" "con2"
-			(at 163.068 117.602 0)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Footprint" "Connector_PinHeader_1.27mm:PinHeader_1x02_P1.27mm_Vertical"
-			(at 157.48 121.92 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Datasheet" ""
-			(at 157.48 121.92 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Description" "Generic connector, single row, 01x02, script generated"
-			(at 157.48 121.92 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(pin "1"
-			(uuid "62a07a4b-1cae-4b94-8f83-bac6a477778b")
-		)
-		(pin "2"
-			(uuid "9c30b2fd-e1ec-46c5-a072-59a468e37da6")
-		)
-		(instances
-			(project "swindle_ch32_revJ_mini_hs"
-				(path "/fbe443d6-6d74-4abc-9dee-16e0160553bc"
-					(reference "J2_DFU1")
-					(unit 1)
-				)
-			)
-		)
-	)
-	(symbol
 		(lib_id "power:GND")
 		(at 24.13 83.82 0)
 		(unit 1)
@@ -7829,6 +7856,87 @@
 			(project "swindle_ch32_revJ_mini_hs"
 				(path "/fbe443d6-6d74-4abc-9dee-16e0160553bc"
 					(reference "#PWR04")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(symbol
+		(lib_id "Device:R_Small")
+		(at 21.59 153.67 180)
+		(unit 1)
+		(body_style 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(in_pos_files yes)
+		(dnp no)
+		(uuid "a9057dce-5d35-4af6-969b-8fb3bc884f5a")
+		(property "Reference" "R1"
+			(at 26.924 156.718 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(property "Value" "1k"
+			(at 26.67 154.686 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(property "Footprint" "Resistor_SMD:R_0603_1608Metric"
+			(at 21.59 153.67 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Datasheet" ""
+			(at 21.59 153.67 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Description" ""
+			(at 21.59 153.67 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(pin "1"
+			(uuid "50d4729d-71f7-422d-81c9-bdc8419b8e6d")
+		)
+		(pin "2"
+			(uuid "08c30a27-cd29-4f70-bb8f-b36fb67ec2af")
+		)
+		(instances
+			(project "swindle_ch32_revJ_mini_hs"
+				(path "/fbe443d6-6d74-4abc-9dee-16e0160553bc"
+					(reference "R1")
 					(unit 1)
 				)
 			)
@@ -8311,83 +8419,6 @@
 			(project "swindle_ch32_revJ_mini_hs"
 				(path "/fbe443d6-6d74-4abc-9dee-16e0160553bc"
 					(reference "Y1")
-					(unit 1)
-				)
-			)
-		)
-	)
-	(symbol
-		(lib_id "power:GND")
-		(at 152.4 107.95 180)
-		(unit 1)
-		(body_style 1)
-		(exclude_from_sim no)
-		(in_bom yes)
-		(on_board yes)
-		(in_pos_files yes)
-		(dnp no)
-		(uuid "da7f2f7c-9723-4c2e-a831-3ddd46ab766f")
-		(property "Reference" "#PWR018"
-			(at 152.4 101.6 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Value" "GND"
-			(at 156.972 107.442 0)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Footprint" ""
-			(at 152.4 107.95 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Datasheet" ""
-			(at 152.4 107.95 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Description" ""
-			(at 152.4 107.95 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(pin "1"
-			(uuid "ee04f9d8-3f87-4148-afb3-291cd1658f54")
-		)
-		(instances
-			(project "swindle_ch32_revJ_mini_hs"
-				(path "/fbe443d6-6d74-4abc-9dee-16e0160553bc"
-					(reference "#PWR018")
 					(unit 1)
 				)
 			)
