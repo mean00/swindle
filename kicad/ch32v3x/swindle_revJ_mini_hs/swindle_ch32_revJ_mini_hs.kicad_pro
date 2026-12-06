@@ -665,7 +665,11 @@
     },
     "net_chain_classes": {},
     "net_chain_netclasses": {},
-    "net_colors": {},
+    "net_colors": {
+      "+3.3V": "rgb(255, 0, 0)",
+      "D+": "rgb(255, 0, 255)",
+      "D-": "rgb(255, 0, 255)"
+    },
     "netclass_assignments": {},
     "netclass_patterns": []
   },
