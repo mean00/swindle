@@ -319,7 +319,8 @@ pub(crate) fn write(cm: &mut CortexMAccess, dest: u32, data: &[u8]) -> bool {
         page[chunk.len()..].fill(0xff);
         page[..chunk.len()].copy_from_slice(chunk);
         for step in 0..PAGE_SIZE / 16 {
-            if !upload(cm, addr, &page[step * 16..]) {
+            let start = step * 16;
+            if !upload(cm, addr + start as u32, &page[start..start + 16]) {
                 gdb_println!("CH32: cannot upload to buffer");
                 return false;
             }

@@ -46,12 +46,12 @@ pub const WORD_HEX_DIGITS: usize = 8;
 pub const UID_WORD_HEX_DIGITS: usize = WORD_HEX_DIGITS;
 
 /// `CPUID` part number field / mask.
-pub const CORTEX_CPUID_PARTNO_MASK: u32 = 0xfff0_0000;
-pub const CORTEX_M0: u32 = 0xc200_0000;
-pub const CORTEX_M3: u32 = 0xc230_0000;
-pub const CORTEX_M4: u32 = 0xc240_0000;
-pub const CORTEX_M23: u32 = 0xc270_0000;
-pub const CORTEX_M33: u32 = 0xd210_0000;
+pub const CORTEX_CPUID_PARTNO_MASK: u32 = 0x0000_fff0;
+pub const CORTEX_M0: u32 = 0xc200;
+pub const CORTEX_M3: u32 = 0xc230;
+pub const CORTEX_M4: u32 = 0xc240;
+pub const CORTEX_M23: u32 = 0xd200;
+pub const CORTEX_M33: u32 = 0xd210;
 
 /// First FPEC unlock key (the same pair on every STM32 flash controller).
 pub const FPEC_KEY1: u32 = 0x4567_0123;

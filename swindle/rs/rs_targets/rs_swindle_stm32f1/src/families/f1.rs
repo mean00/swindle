@@ -352,11 +352,16 @@ impl PartDescriptor for F1Driver {
         // region at all, only its RAM.
         let mut map = MemoryMap::new();
         if self.bank1_len != 0 {
+            let writesize = if self.ch32_fast {
+                self.bank1_block
+            } else {
+                flash::WRITE_CHUNK
+            };
             map = map.with_flash(
                 FLASH_BANK1_BASE,
                 self.bank1_len,
                 self.bank1_block,
-                flash::WRITE_CHUNK,
+                writesize,
             );
         }
         if self.bank2_len != 0 {
