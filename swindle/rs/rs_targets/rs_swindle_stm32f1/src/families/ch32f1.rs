@@ -283,7 +283,7 @@ pub(crate) fn erase(cm: &mut CortexMAccess, addr: u32, len: usize) -> bool {
         ctrl_set(cm, FPEC_STRT);
         ok = eop_wait(cm);
         cm.write32(FPEC_STATUS, FPEC_STATUS_EOP);
-        ctrl_clear(cm, FPEC_STRT);
+        ctrl_clear(cm, FPEC_STRT | FPEC_CTRL_FTER);
         write_magic(cm, addr + offset as u32);
         offset += PAGE_SIZE;
     }
