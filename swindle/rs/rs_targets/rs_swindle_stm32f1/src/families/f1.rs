@@ -31,10 +31,10 @@
 //! freeze bits), so a single driver covers them; what the probe picks out is the part
 //! name, the memory map and the two FPEC quirks (second bank, 32-bit program steps).
 
+use super::ch32f1;
 use crate::flash::{self, FpecLayout};
 use crate::registers::*;
 use crate::stm32_parts::*;
-use super::ch32f1;
 use rs_swindle_stm32_common::Stm32Driver;
 use rsbmp::target::{
     CortexMAccess, MemoryMap, PartDescriptor, RustArmTargetDriver, TOPT_NON_HALTING_MEM_IO,
@@ -135,8 +135,15 @@ impl F1Driver {
 
         Self {
             common,
-            info: F1Info { part_id, cpuid_partno, wide_writes },
-            layout: FpecLayout { dual_bank, wide_writes },
+            info: F1Info {
+                part_id,
+                cpuid_partno,
+                wide_writes,
+            },
+            layout: FpecLayout {
+                dual_bank,
+                wide_writes,
+            },
             bank1_len: 0,
             bank1_block: 0,
             bank2_len: 0,
@@ -199,7 +206,6 @@ impl F1Driver {
     }
 }
 
-
 /// Read the part's DBGMCU `IDCODE`, together with the address of the matching DBGMCU
 /// control register (the STM32F0 and GD32E5 parts hide it behind a different block).
 fn read_idcode(cm: &mut CortexMAccess) -> (u16, u32) {
@@ -221,9 +227,17 @@ pub fn probe_stm32(cm: &mut CortexMAccess) -> Option<F1Driver> {
     // Every part here programs 16 bits at a time, and only the XL density parts have a
     // second bank, so one constructor covers all but that one.
     let single_bank = |name: &'static str, ram: usize, flash: usize, page: usize| {
-        F1Driver::new(name, part_id, cpuid_partno, dbgmcu_config, false, false, options)
-            .with_ram(ram)
-            .with_flash(flash, page)
+        F1Driver::new(
+            name,
+            part_id,
+            cpuid_partno,
+            dbgmcu_config,
+            false,
+            false,
+            options,
+        )
+        .with_ram(ram)
+        .with_flash(flash, page)
     };
 
     let driver = match part_id {
@@ -235,7 +249,12 @@ pub fn probe_stm32(cm: &mut CortexMAccess) -> Option<F1Driver> {
             } else {
                 DRIVER_NAME_F1_LM
             };
-            single_bank(name, F1_LM_DENSITY_RAM, F1_LM_DENSITY_FLASH, F1_LM_DENSITY_PAGE)
+            single_bank(
+                name,
+                F1_LM_DENSITY_RAM,
+                F1_LM_DENSITY_FLASH,
+                F1_LM_DENSITY_PAGE,
+            )
         }
         // High density / connectivity line / value line high density
         PART_STM32F1_HIGH | PART_STM32F1_CONNECTIVITY | PART_STM32F1_VALUE_HD => single_bank(
@@ -301,7 +320,11 @@ pub fn probe_gd32(cm: &mut CortexMAccess) -> Option<F1Driver> {
     let signature = cm.read32(GD32FX_FLASHSIZE);
     let flash_kib = (signature & GD32_FLASH_KIB_MASK) as usize;
     let ram_kib = (signature >> GD32_RAM_KIB_SHIFT) as usize;
-    let options = if non_halting { TOPT_NON_HALTING_MEM_IO } else { 0 } | TOPT_32BIT_WRITES;
+    let options = if non_halting {
+        TOPT_NON_HALTING_MEM_IO
+    } else {
+        0
+    } | TOPT_32BIT_WRITES;
 
     let dual_bank = flash_kib > GD32_DUAL_BANK_MIN_KIB;
     let mut driver = F1Driver::new(
@@ -352,16 +375,11 @@ impl PartDescriptor for F1Driver {
         // region at all, only its RAM.
         let mut map = MemoryMap::new();
         if self.bank1_len != 0 {
-            let writesize = if self.ch32_fast {
-                self.bank1_block
-            } else {
-                flash::WRITE_CHUNK
-            };
             map = map.with_flash(
                 FLASH_BANK1_BASE,
                 self.bank1_len,
                 self.bank1_block,
-                writesize,
+                flash::WRITE_CHUNK,
             );
         }
         if self.bank2_len != 0 {
@@ -423,5 +441,3 @@ impl RustArmTargetDriver for F1Driver {
         self.common.detach(cm);
     }
 }
-
-

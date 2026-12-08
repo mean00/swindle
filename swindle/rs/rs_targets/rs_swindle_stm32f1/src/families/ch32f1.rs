@@ -60,8 +60,10 @@ const FPEC_CTRL_BUF_LOAD: u32 = 1 << 18;
 /// Reset the write buffer.
 const FPEC_CTRL_BUF_RESET: u32 = 1 << 19;
 
-/// Bytes the write buffer of the fast mode holds, i.e. one erase block of the part.
+/// Bytes the write buffer of the fast mode holds (one fast-mode page).
 pub const PAGE_SIZE: usize = 128;
+/// Standard page erase unit (1 KiB = 8 fast pages) exposed to the flash manager.
+pub const ERASE_BLOCK_SIZE: usize = 1024;
 /// The magic word is read from the programmed address XORed with this.
 const MAGIC_OFFSET: u32 = 0x100;
 
@@ -97,7 +99,8 @@ pub fn probe(cm: &mut CortexMAccess) -> Option<F1Driver> {
     let idcode = cm.read32(F1_DBGMCU_IDCODE);
     // The device id is the STM32F1 medium-density one; only the revision and the working
     // fast-mode lock bit below tell the CH32 apart.
-    if (idcode & IDCODE_DEV_ID_MASK) as u16 != DEVICE_ID || idcode >> REVISION_SHIFT != REVISION_ID {
+    if (idcode & IDCODE_DEV_ID_MASK) as u16 != DEVICE_ID || idcode >> REVISION_SHIFT != REVISION_ID
+    {
         return None;
     }
     // Not a CH32: the fast-mode lock cannot be released on a plain STM32F1.
@@ -125,7 +128,7 @@ pub fn probe(cm: &mut CortexMAccess) -> Option<F1Driver> {
         0,
     )
     .with_ram(RAM_SIZE)
-    .with_flash(flash_kib * KIB, PAGE_SIZE)
+    .with_flash(flash_kib * KIB, ERASE_BLOCK_SIZE)
     .with_ch32_fast()
     .finish(cm)
 }
@@ -160,10 +163,14 @@ fn fast_unlock(cm: &mut CortexMAccess) -> bool {
     unlock_keys(cm, FPEC_KEY);
     unlock_keys(cm, FPEC_MODEKEYR);
     let ctrl = cm.read32(FPEC_CTRL);
-    if ctrl & FPEC_CTRL_FLOCK != 0 {
+    // The fast mode needs both layers of lock released (datasheet 24.4.5): the stock LOCK
+    // (bit 7) gates every FPEC register write, so a stuck LOCK would silently drop the
+    // FTPG/STRT writes that follow.
+    if ctrl & (FPEC_CTRL_FLOCK | FPEC_LOCK) != 0 {
         gdb_println!("CH32: fast unlock failed, cr: 0x", Hex(ctrl));
+        return false;
     }
-    ctrl & FPEC_CTRL_FLOCK == 0
+    true
 }
 
 /// Lock both the stock and the fast mode again (C `ch32f1_flash_lock()`): the two lock
@@ -181,12 +188,6 @@ fn fast_lock(cm: &mut CortexMAccess) -> bool {
 fn ctrl_set(cm: &mut CortexMAccess, value: u32) {
     let ctrl = cm.read32(FPEC_CTRL);
     cm.write32(FPEC_CTRL, ctrl | value);
-}
-
-/// Clear `value` in the FPEC control register.
-fn ctrl_clear(cm: &mut CortexMAccess, value: u32) {
-    let ctrl = cm.read32(FPEC_CTRL);
-    cm.write32(FPEC_CTRL, ctrl & !value);
 }
 
 /// Poll the status register until the controller is idle.
@@ -222,70 +223,87 @@ fn write_magic(cm: &mut CortexMAccess, addr: u32) {
     cm.write32(FPEC_MAGIC, magic);
 }
 
-/// Reset the write buffer (C `ch32f1_buffer_clear()`).
+/// Reset the write buffer while keeping `FTPG` set (datasheet 24.4.6 steps 5-6).
 fn buffer_clear(cm: &mut CortexMAccess) -> bool {
-    ctrl_set(cm, FPEC_CTRL_FTPG);
-    ctrl_set(cm, FPEC_CTRL_BUF_RESET);
+    cm.write32(FPEC_CTRL, FPEC_CTRL_FTPG | FPEC_CTRL_BUF_RESET);
     let ok = busy_wait(cm);
-    ctrl_clear(cm, FPEC_CTRL_FTPG);
+    cm.write32(FPEC_STATUS, FPEC_STATUS_EOP);
     ok
 }
 
-/// Wait for the previous operation to drain and check that `addr` reads back erased.
+/// Check that `addr` reads back erased, falling back to a brief quiet pause only if needed.
 ///
-/// Some CH32F103C8T6 parts on Blue Pill boards need a pause with no SWD traffic in flight,
-/// hence the delay and the repeated reads (C `ch32f1_wait_flash_ready()`).
+/// Some CH32F103C8T6 parts on Blue Pill boards need a pause with no SWD traffic in flight
+/// after an erase; skipping the delay when the first read already sees `ERASED` avoids
+/// paying `READY_DELAY_MS` on every 128 byte page.
 fn wait_flash_ready(cm: &mut CortexMAccess, addr: u32) -> bool {
+    let mut value = cm.read32(addr);
+    if value == ERASED {
+        return true;
+    }
     delay_ms(READY_DELAY_MS);
-    let mut value = 0;
     for _ in 0..READY_ATTEMPTS {
         value = cm.read32(addr);
         if value == ERASED {
-            break;
+            return true;
         }
     }
-    if value != ERASED {
-        gdb_println!("CH32: not erased properly at 0x", Hex(addr));
-    }
-    value == ERASED
+    gdb_println!("CH32: not erased properly at 0x", Hex(addr));
+    false
 }
 
-/// Load one 16 byte group of the write buffer at `addr` (C `ch32f1_upload()`).
+/// Load one 16 byte group of the write buffer at `addr` with `FTPG` already set
+/// (datasheet 24.4.6 steps 7-8).
 fn upload(cm: &mut CortexMAccess, addr: u32, group: &[u8]) -> bool {
-    ctrl_set(cm, FPEC_CTRL_FTPG);
     for (index, word) in group.as_chunks::<4>().0.iter().enumerate() {
         cm.write32(
             addr + index as u32 * 4,
             u32::from_le_bytes([word[0], word[1], word[2], word[3]]),
         );
     }
-    ctrl_set(cm, FPEC_CTRL_BUF_LOAD);
+    cm.write32(FPEC_CTRL, FPEC_CTRL_FTPG | FPEC_CTRL_BUF_LOAD);
     let ok = eop_wait(cm);
     cm.write32(FPEC_STATUS, FPEC_STATUS_EOP);
-    ctrl_clear(cm, FPEC_CTRL_FTPG);
-    write_magic(cm, addr);
     ok
 }
 
-/// Erase the pages of `[addr, addr + len)`; the flash manager hands one block per call, but
-/// the loop over `len` is kept as in the C driver.
+/// Erase `[addr, addr + len)` using 1 KiB standard `PER` (datasheet 24.4.4) for aligned
+/// 1 KiB blocks and 128 B fast `FTER` (datasheet 24.4.7) for any unaligned tail.
 pub(crate) fn erase(cm: &mut CortexMAccess, addr: u32, len: usize) -> bool {
     if !fast_unlock(cm) {
         gdb_println!("CH32: unlock failed");
+        return false;
+    }
+    // Datasheet 24.4.7 step 2: make sure no previous operation is still running before
+    // starting erasure.
+    if !busy_wait(cm) {
+        gdb_println!("CH32: flash busy before erase");
+        fast_lock(cm);
         return false;
     }
 
     let mut offset = 0;
     let mut ok = true;
     while ok && offset < len {
-        ctrl_set(cm, FPEC_CTRL_FTER);
-        cm.write32(FPEC_ADDR, addr + offset as u32);
-        ctrl_set(cm, FPEC_STRT);
-        ok = eop_wait(cm);
-        cm.write32(FPEC_STATUS, FPEC_STATUS_EOP);
-        ctrl_clear(cm, FPEC_STRT | FPEC_CTRL_FTER);
-        write_magic(cm, addr + offset as u32);
-        offset += PAGE_SIZE;
+        let cur = addr + offset as u32;
+        if cur.is_multiple_of(ERASE_BLOCK_SIZE as u32) && len - offset >= ERASE_BLOCK_SIZE {
+            cm.write32(FPEC_CTRL, FPEC_PER);
+            cm.write32(FPEC_ADDR, cur);
+            cm.write32(FPEC_CTRL, FPEC_PER | FPEC_STRT);
+            ok = eop_wait(cm);
+            cm.write32(FPEC_STATUS, FPEC_STATUS_EOP);
+            cm.write32(FPEC_CTRL, 0);
+            offset += ERASE_BLOCK_SIZE;
+        } else {
+            cm.write32(FPEC_CTRL, FPEC_CTRL_FTER);
+            cm.write32(FPEC_ADDR, cur);
+            cm.write32(FPEC_CTRL, FPEC_CTRL_FTER | FPEC_STRT);
+            ok = eop_wait(cm);
+            cm.write32(FPEC_STATUS, FPEC_STATUS_EOP);
+            cm.write32(FPEC_CTRL, 0);
+            write_magic(cm, cur);
+            offset += PAGE_SIZE;
+        }
     }
 
     // The controller is locked again whatever the outcome, as in the C driver.
@@ -297,50 +315,73 @@ pub(crate) fn erase(cm: &mut CortexMAccess, addr: u32, len: usize) -> bool {
     ok && status & FPEC_STATUS_ERROR_MASK == 0
 }
 
-/// Program `data` at `dest` one 128 byte buffer at a time (C `ch32f1_flash_write()`).
+/// Program `data` at `dest` one 128 byte buffer at a time, keeping `FTPG` and the unlock
+/// state active across the whole transfer (datasheet 24.4.6).
 pub(crate) fn write(cm: &mut CortexMAccess, dest: u32, data: &[u8]) -> bool {
+    if !fast_unlock(cm) {
+        gdb_println!("CH32: cannot fast unlock");
+        return false;
+    }
+    if !busy_wait(cm) {
+        gdb_println!("CH32: flash busy before buffer reset");
+        fast_lock(cm);
+        return false;
+    }
+
+    cm.write32(FPEC_CTRL, FPEC_CTRL_FTPG);
+
     // The buffer always takes a full page, so a short tail is padded with the erased value.
     let mut page = [0xffu8; PAGE_SIZE];
+    let mut ok = true;
 
     for (index, chunk) in data.chunks(PAGE_SIZE).enumerate() {
         let addr = dest + (index * PAGE_SIZE) as u32;
-        if !fast_unlock(cm) {
-            gdb_println!("CH32: cannot fast unlock");
-            return false;
+        if !buffer_clear(cm) {
+            gdb_println!("CH32: buffer reset failed");
+            ok = false;
+            break;
         }
-        busy_wait(cm);
-        // Reset the buffer, then make sure the page this buffer will be committed to is
-        // gone: the controller needs the silence in between.
-        buffer_clear(cm);
         if !wait_flash_ready(cm, addr) {
-            return false;
+            ok = false;
+            break;
         }
 
-        page[chunk.len()..].fill(0xff);
-        page[..chunk.len()].copy_from_slice(chunk);
+        let buf = if chunk.len() == PAGE_SIZE {
+            chunk
+        } else {
+            page[..chunk.len()].copy_from_slice(chunk);
+            page[chunk.len()..].fill(0xff);
+            &page
+        };
+
         for step in 0..PAGE_SIZE / 16 {
             let start = step * 16;
-            if !upload(cm, addr + start as u32, &page[start..start + 16]) {
+            if !upload(cm, addr + start as u32, &buf[start..start + 16]) {
                 gdb_println!("CH32: cannot upload to buffer");
-                return false;
+                ok = false;
+                break;
             }
+        }
+        if !ok {
+            break;
         }
 
         // Commit the buffer to flash
-        ctrl_set(cm, FPEC_CTRL_FTPG);
         cm.write32(FPEC_ADDR, addr);
-        ctrl_set(cm, FPEC_STRT);
-        let ok = eop_wait(cm);
+        cm.write32(FPEC_CTRL, FPEC_CTRL_FTPG | FPEC_STRT);
+        ok = eop_wait(cm);
         cm.write32(FPEC_STATUS, FPEC_STATUS_EOP);
-        ctrl_clear(cm, FPEC_CTRL_FTPG);
-        write_magic(cm, addr);
-
-        let status = cm.read32(FPEC_STATUS);
-        fast_lock(cm);
-        if !ok || status & FPEC_STATUS_ERROR_MASK != 0 {
-            gdb_println!("CH32: flash write error 0x", Hex(status));
-            return false;
+        if !ok {
+            break;
         }
+    }
+
+    cm.write32(FPEC_CTRL, 0);
+    let status = cm.read32(FPEC_STATUS);
+    fast_lock(cm);
+    if !ok || status & FPEC_STATUS_ERROR_MASK != 0 {
+        gdb_println!("CH32: flash write error 0x", Hex(status));
+        return false;
     }
 
     true
