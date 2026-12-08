@@ -18,6 +18,7 @@
 pub mod crc32;
 pub mod families;
 pub mod flash;
+pub mod flashstub_ch32f1_write;
 pub mod flashstub_crc32;
 pub mod flashstub_write;
 pub mod flashstub_write16;

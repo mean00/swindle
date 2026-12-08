@@ -39,6 +39,7 @@
 //! the core is halted just like on the parts `stm32f1.c` drove.
 
 use super::f1::F1Driver;
+use crate::flashstub_ch32f1_write::{CH32F1_WRITE_BIN, CH32F1_WRITE_BIN_LEN};
 use crate::registers::*;
 use crate::stm32_parts::DRIVER_NAME_CH32F1;
 use rsbmp::gdb_println;
@@ -51,19 +52,15 @@ const FPEC_MAGIC: u32 = FPEC_BASE + 0x34;
 
 /// Fast-mode lock bit: set while the fast mode is locked.
 const FPEC_CTRL_FLOCK: u32 = 1 << 15;
-/// Fast page program.
-const FPEC_CTRL_FTPG: u32 = 1 << 16;
 /// Fast page erase.
 const FPEC_CTRL_FTER: u32 = 1 << 17;
-/// Load the write buffer into the flash controller.
-const FPEC_CTRL_BUF_LOAD: u32 = 1 << 18;
-/// Reset the write buffer.
-const FPEC_CTRL_BUF_RESET: u32 = 1 << 19;
 
 /// Bytes the write buffer of the fast mode holds (one fast-mode page).
 pub const PAGE_SIZE: usize = 128;
 /// Standard page erase unit (1 KiB = 8 fast pages) exposed to the flash manager.
 pub const ERASE_BLOCK_SIZE: usize = 1024;
+/// Where the write stub is loaded in target SRAM (above the CRC stub window).
+const STUB_ADDR: u32 = SRAM_BASE + 0x800;
 /// The magic word is read from the programmed address XORed with this.
 const MAGIC_OFFSET: u32 = 0x100;
 
@@ -82,12 +79,16 @@ const DEVICE_ID: u16 = 0x410;
 const REVISION_ID: u32 = 0x2000;
 /// Shift of the core revision inside `DBGMCU_IDCODE`.
 const REVISION_SHIFT: u32 = 16;
-/// Value the flash reads back as when erased.
-const ERASED: u32 = 0xffff_ffff;
-/// How many times the driver re-reads a page while waiting for it to read back erased.
-const READY_ATTEMPTS: usize = 32;
-/// Pause, in milliseconds, before those reads: the controller needs quiet time to settle.
-const READY_DELAY_MS: u32 = 2;
+
+const _: () = assert!(
+    STUB_ADDR + align_up(CH32F1_WRITE_BIN_LEN as u32, 4) + ERASE_BLOCK_SIZE as u32
+        <= SRAM_BASE + RAM_SIZE as u32
+);
+
+/// `value` rounded up to the next multiple of `align` (a power of two).
+const fn align_up(value: u32, align: u32) -> u32 {
+    (value + align - 1) & !(align - 1)
+}
 
 /// Probe a CH32F103 (C `ch32f1_probe()`).
 pub fn probe(cm: &mut CortexMAccess) -> Option<F1Driver> {
@@ -223,50 +224,6 @@ fn write_magic(cm: &mut CortexMAccess, addr: u32) {
     cm.write32(FPEC_MAGIC, magic);
 }
 
-/// Reset the write buffer while keeping `FTPG` set (datasheet 24.4.6 steps 5-6).
-fn buffer_clear(cm: &mut CortexMAccess) -> bool {
-    cm.write32(FPEC_CTRL, FPEC_CTRL_FTPG | FPEC_CTRL_BUF_RESET);
-    let ok = busy_wait(cm);
-    cm.write32(FPEC_STATUS, FPEC_STATUS_EOP);
-    ok
-}
-
-/// Check that `addr` reads back erased, falling back to a brief quiet pause only if needed.
-///
-/// Some CH32F103C8T6 parts on Blue Pill boards need a pause with no SWD traffic in flight
-/// after an erase; skipping the delay when the first read already sees `ERASED` avoids
-/// paying `READY_DELAY_MS` on every 128 byte page.
-fn wait_flash_ready(cm: &mut CortexMAccess, addr: u32) -> bool {
-    let mut value = cm.read32(addr);
-    if value == ERASED {
-        return true;
-    }
-    delay_ms(READY_DELAY_MS);
-    for _ in 0..READY_ATTEMPTS {
-        value = cm.read32(addr);
-        if value == ERASED {
-            return true;
-        }
-    }
-    gdb_println!("CH32: not erased properly at 0x", Hex(addr));
-    false
-}
-
-/// Load one 16 byte group of the write buffer at `addr` with `FTPG` already set
-/// (datasheet 24.4.6 steps 7-8).
-fn upload(cm: &mut CortexMAccess, addr: u32, group: &[u8]) -> bool {
-    for (index, word) in group.as_chunks::<4>().0.iter().enumerate() {
-        cm.write32(
-            addr + index as u32 * 4,
-            u32::from_le_bytes([word[0], word[1], word[2], word[3]]),
-        );
-    }
-    cm.write32(FPEC_CTRL, FPEC_CTRL_FTPG | FPEC_CTRL_BUF_LOAD);
-    let ok = eop_wait(cm);
-    cm.write32(FPEC_STATUS, FPEC_STATUS_EOP);
-    ok
-}
-
 /// Erase `[addr, addr + len)` using 1 KiB standard `PER` (datasheet 24.4.4) for aligned
 /// 1 KiB blocks and 128 B fast `FTER` (datasheet 24.4.7) for any unaligned tail.
 pub(crate) fn erase(cm: &mut CortexMAccess, addr: u32, len: usize) -> bool {
@@ -315,68 +272,39 @@ pub(crate) fn erase(cm: &mut CortexMAccess, addr: u32, len: usize) -> bool {
     ok && status & FPEC_STATUS_ERROR_MASK == 0
 }
 
-/// Program `data` at `dest` one 128 byte buffer at a time, keeping `FTPG` and the unlock
-/// state active across the whole transfer (datasheet 24.4.6).
+/// Program `data` at `dest` via the in-SRAM fast-mode flashstub (`CH32F1_WRITE_BIN`).
 pub(crate) fn write(cm: &mut CortexMAccess, dest: u32, data: &[u8]) -> bool {
+    if data.is_empty() {
+        return true;
+    }
     if !fast_unlock(cm) {
         gdb_println!("CH32: cannot fast unlock");
         return false;
     }
-    if !busy_wait(cm) {
-        gdb_println!("CH32: flash busy before buffer reset");
-        fast_lock(cm);
-        return false;
-    }
 
-    cm.write32(FPEC_CTRL, FPEC_CTRL_FTPG);
+    let buffer_addr = STUB_ADDR + align_up(CH32F1_WRITE_BIN_LEN as u32, 4);
+    cm.mem_write(STUB_ADDR, &CH32F1_WRITE_BIN);
 
-    // The buffer always takes a full page, so a short tail is padded with the erased value.
-    let mut page = [0xffu8; PAGE_SIZE];
+    let mut padded = [0xffu8; ERASE_BLOCK_SIZE];
     let mut ok = true;
 
-    for (index, chunk) in data.chunks(PAGE_SIZE).enumerate() {
-        let addr = dest + (index * PAGE_SIZE) as u32;
-        if !buffer_clear(cm) {
-            gdb_println!("CH32: buffer reset failed");
-            ok = false;
-            break;
-        }
-        if !wait_flash_ready(cm, addr) {
-            ok = false;
-            break;
-        }
-
-        let buf = if chunk.len() == PAGE_SIZE {
-            chunk
+    for (index, chunk) in data.chunks(ERASE_BLOCK_SIZE).enumerate() {
+        let addr = dest + (index * ERASE_BLOCK_SIZE) as u32;
+        let aligned_len = chunk.len().div_ceil(PAGE_SIZE) * PAGE_SIZE;
+        if chunk.len() == aligned_len {
+            cm.mem_write(buffer_addr, chunk);
         } else {
-            page[..chunk.len()].copy_from_slice(chunk);
-            page[chunk.len()..].fill(0xff);
-            &page
-        };
-
-        for step in 0..PAGE_SIZE / 16 {
-            let start = step * 16;
-            if !upload(cm, addr + start as u32, &buf[start..start + 16]) {
-                gdb_println!("CH32: cannot upload to buffer");
-                ok = false;
-                break;
-            }
-        }
-        if !ok {
-            break;
+            padded[..chunk.len()].copy_from_slice(chunk);
+            padded[chunk.len()..aligned_len].fill(0xff);
+            cm.mem_write(buffer_addr, &padded[..aligned_len]);
         }
 
-        // Commit the buffer to flash
-        cm.write32(FPEC_ADDR, addr);
-        cm.write32(FPEC_CTRL, FPEC_CTRL_FTPG | FPEC_STRT);
-        ok = eop_wait(cm);
-        cm.write32(FPEC_STATUS, FPEC_STATUS_EOP);
-        if !ok {
+        if !cm.run_stub(STUB_ADDR + 1, addr, buffer_addr, aligned_len as u32, 0) {
+            ok = false;
             break;
         }
     }
 
-    cm.write32(FPEC_CTRL, 0);
     let status = cm.read32(FPEC_STATUS);
     fast_lock(cm);
     if !ok || status & FPEC_STATUS_ERROR_MASK != 0 {
