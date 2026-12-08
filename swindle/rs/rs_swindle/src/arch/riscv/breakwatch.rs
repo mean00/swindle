@@ -261,12 +261,13 @@ pub fn clear(hart: &mut RiscvHart, breakwatch: &Breakwatch) -> Result<(), Target
 
     // Fast path: if the breakwatch recorded its slot from set(), check that slot directly
     if let Some(slot) = breakwatch.slot()
-        && slot < hart.triggers.slots {
-            let (tdata1, tdata2) = read_slot(hart, slot)?;
-            if tdata1 & RV32_MATCH_ID_MASK == config & RV32_MATCH_ID_MASK && tdata2 == addr {
-                return disarm_slot(hart, slot);
-            }
+        && slot < hart.triggers.slots
+    {
+        let (tdata1, tdata2) = read_slot(hart, slot)?;
+        if tdata1 & RV32_MATCH_ID_MASK == config & RV32_MATCH_ID_MASK && tdata2 == addr {
+            return disarm_slot(hart, slot);
         }
+    }
 
     for slot in 0..hart.triggers.slots {
         let (tdata1, tdata2) = read_slot(hart, slot)?;

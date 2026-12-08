@@ -526,9 +526,10 @@ pub fn vector_catch_cmd(target: *mut Target, args: &[&str]) -> bool {
     for (bit, name) in VECTOR_NAMES.iter().enumerate() {
         if let Some(name) = name
             && demcr & (1 << bit) != 0
-            && let Ok(s) = name.to_str() {
-                crate::gdb_print!("{} ", s);
-            }
+            && let Ok(s) = name.to_str()
+        {
+            crate::gdb_print!("{} ", s);
+        }
     }
     crate::gdb_println!("");
     true

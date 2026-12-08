@@ -45,10 +45,10 @@
 //! answer the same probe test, but they are driven through `rsbmp::arch::riscv` and have their own
 //! driver crate (`rs_swindle_rp2350_riscv`): this one is what the probe list of `cortexm.c` reaches.
 
+use rs_swindle_rp_common::spi::SpiFlash;
 use rs_swindle_rp2350_common::flash::{self, QmiEngine};
 use rs_swindle_rp2350_common::flashstub::RP2350_WRITE_ARM_BIN;
 use rs_swindle_rp2350_common::registers::*;
-use rs_swindle_rp_common::spi::SpiFlash;
 use rsbmp::bmplogger::G;
 use rsbmp::flash::{FlashOperation, StubCaps, StubState};
 use rsbmp::format_util::HexCase;

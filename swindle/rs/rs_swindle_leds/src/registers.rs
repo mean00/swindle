@@ -37,8 +37,11 @@ pub const SINE_LAST_INDEX: usize = 180;
 // they are read from `BOARD.leds` directly.
 #[cfg(any(feature = "bluepill48", feature = "bluepill64"))]
 const _: () = {
-    assert!(WS2812_PIN as i32 == match rs_swindle_board::BOARD.ws2812 {
-        Some(pin) => pin,
-        None => -1,
-    });
+    assert!(
+        WS2812_PIN as i32
+            == match rs_swindle_board::BOARD.ws2812 {
+                Some(pin) => pin,
+                None => -1,
+            }
+    );
 };

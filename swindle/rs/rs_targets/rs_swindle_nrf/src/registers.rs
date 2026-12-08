@@ -49,7 +49,8 @@ const _: () = assert!(::core::mem::offset_of!(NvmcRegisters, eraseuicr) == 0x514
 
 macro_rules! nvmc_reg {
     ($member:ident) => {
-        $crate::registers::NRF51_NVMC + ::core::mem::offset_of!($crate::registers::NvmcRegisters, $member) as u32
+        $crate::registers::NRF51_NVMC
+            + ::core::mem::offset_of!($crate::registers::NvmcRegisters, $member) as u32
     };
     ($base:expr, $member:ident) => {
         $base + ::core::mem::offset_of!($crate::registers::NvmcRegisters, $member) as u32
@@ -72,23 +73,23 @@ pub const NRF51_FICR: u32 = 0x1000_0000;
 
 #[repr(C)]
 pub struct FicrRegisters {
-    pub reserved_00: [u32; 4],   // 0x000..0x010
-    pub codepagesize: u32,       // 0x010
-    pub codesize: u32,           // 0x014
-    pub reserved_18: [u32; 17],  // 0x018..0x05c
-    pub configid: u32,           // 0x05c
-    pub deviceid_low: u32,       // 0x060
-    pub deviceid_high: u32,      // 0x064
-    pub reserved_68: [u32; 14],  // 0x068..0x0a0
-    pub deviceaddrtype: u32,     // 0x0a0
-    pub deviceaddr_low: u32,     // 0x0a4
-    pub deviceaddr_high: u32,    // 0x0a8
-    pub reserved_ac: [u32; 21],  // 0x0ac..0x100
-    pub info_part: u32,          // 0x100
-    pub info_variant: u32,       // 0x104
-    pub info_package: u32,       // 0x108
-    pub info_ram: u32,           // 0x10c
-    pub info_flash: u32,         // 0x110
+    pub reserved_00: [u32; 4],  // 0x000..0x010
+    pub codepagesize: u32,      // 0x010
+    pub codesize: u32,          // 0x014
+    pub reserved_18: [u32; 17], // 0x018..0x05c
+    pub configid: u32,          // 0x05c
+    pub deviceid_low: u32,      // 0x060
+    pub deviceid_high: u32,     // 0x064
+    pub reserved_68: [u32; 14], // 0x068..0x0a0
+    pub deviceaddrtype: u32,    // 0x0a0
+    pub deviceaddr_low: u32,    // 0x0a4
+    pub deviceaddr_high: u32,   // 0x0a8
+    pub reserved_ac: [u32; 21], // 0x0ac..0x100
+    pub info_part: u32,         // 0x100
+    pub info_variant: u32,      // 0x104
+    pub info_package: u32,      // 0x108
+    pub info_ram: u32,          // 0x10c
+    pub info_flash: u32,        // 0x110
 }
 
 const _: () = assert!(::core::mem::offset_of!(FicrRegisters, codepagesize) == 0x010);
@@ -101,7 +102,8 @@ const _: () = assert!(::core::mem::offset_of!(FicrRegisters, info_flash) == 0x11
 
 macro_rules! ficr_reg {
     ($member:ident) => {
-        $crate::registers::NRF51_FICR + ::core::mem::offset_of!($crate::registers::FicrRegisters, $member) as u32
+        $crate::registers::NRF51_FICR
+            + ::core::mem::offset_of!($crate::registers::FicrRegisters, $member) as u32
     };
     ($base:expr, $member:ident) => {
         $base + ::core::mem::offset_of!($crate::registers::FicrRegisters, $member) as u32
@@ -143,7 +145,8 @@ const _: () = assert!(::core::mem::offset_of!(UicrRegisters, approtect) == 0x208
 
 macro_rules! uicr_reg {
     ($member:ident) => {
-        $crate::registers::NRF51_UICR + ::core::mem::offset_of!($crate::registers::UicrRegisters, $member) as u32
+        $crate::registers::NRF51_UICR
+            + ::core::mem::offset_of!($crate::registers::UicrRegisters, $member) as u32
     };
 }
 pub(crate) use uicr_reg;
@@ -178,7 +181,8 @@ const _: () = assert!(::core::mem::offset_of!(Nrf54lFicrRegisters, info_rram) ==
 
 macro_rules! nrf54l_ficr_reg {
     ($member:ident) => {
-        $crate::registers::NRF54L_FICR_BASE + ::core::mem::offset_of!($crate::registers::Nrf54lFicrRegisters, $member) as u32
+        $crate::registers::NRF54L_FICR_BASE
+            + ::core::mem::offset_of!($crate::registers::Nrf54lFicrRegisters, $member) as u32
     };
 }
 pub(crate) use nrf54l_ficr_reg;
@@ -194,7 +198,7 @@ pub const NRF54L_RRAMC_BASE: u32 = 0x5004_b000;
 
 #[repr(C)]
 pub struct RramcRegisters {
-    pub reserved_00: [u32; 256],     // 0x000..0x400
+    pub reserved_00: [u32; 256],      // 0x000..0x400
     pub ready: u32,                   // 0x400
     pub readynext: u32,               // 0x404
     pub reserved_408: [u32; 4],       // 0x408..0x418
@@ -213,7 +217,8 @@ const _: () = assert!(::core::mem::offset_of!(RramcRegisters, erase_eraseall) ==
 
 macro_rules! rramc_reg {
     ($member:ident) => {
-        $crate::registers::NRF54L_RRAMC_BASE + ::core::mem::offset_of!($crate::registers::RramcRegisters, $member) as u32
+        $crate::registers::NRF54L_RRAMC_BASE
+            + ::core::mem::offset_of!($crate::registers::RramcRegisters, $member) as u32
     };
 }
 pub(crate) use rramc_reg;

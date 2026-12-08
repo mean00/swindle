@@ -221,10 +221,9 @@ pub(crate) fn resolve_reg(options: u32, id: RegId) -> Result<u16, TargetError> {
     }
 
     let has_tz = (options & CORTEXM_TOPT_TRUSTZONE) != 0;
-    if has_tz
-        && let Some(sel) = resolve_in_slice(&CORTEXM_TRUSTZONE_REGS, canonical, 0) {
-            return Ok(sel);
-        }
+    if has_tz && let Some(sel) = resolve_in_slice(&CORTEXM_TRUSTZONE_REGS, canonical, 0) {
+        return Ok(sel);
+    }
 
     if (options & CORTEXM_TOPT_FLAVOUR_FLOAT) != 0 {
         let fpu_gdb_base = 29

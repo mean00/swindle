@@ -29,9 +29,9 @@
 use super::flashstub::*;
 use super::mon_commands;
 use super::registers::*;
+use rsbmp::arch::riscv::{HwTriggerSupport, HwTriggers, RiscvHart};
 use rsbmp::commands::CommandTree;
 use rsbmp::flash::{FlashOperation, StubCaps, StubState};
-use rsbmp::arch::riscv::{HwTriggerSupport, HwTriggers, RiscvHart};
 use rsbmp::target::{FlashDesc, MemoryMap, PartDescriptor, RustRiscvTargetDriver};
 
 /// Ranges shorter than this are cheaper to CRC in software than to hand to a stub (one
@@ -224,9 +224,10 @@ impl Ch32v123xxDriver {
     fn wait_bit(&self, hart: &mut RiscvHart, addr: u32, mask: u32, iters: usize) -> bool {
         for _ in 0..iters {
             if let Ok(val) = hart.mem_read32(addr)
-                && (val & mask) != 0 {
-                    return true;
-                }
+                && (val & mask) != 0
+            {
+                return true;
+            }
         }
         false
     }
@@ -234,9 +235,10 @@ impl Ch32v123xxDriver {
     fn wait_clear(&self, hart: &mut RiscvHart, addr: u32, mask: u32, iters: usize) -> bool {
         for _ in 0..iters {
             if let Ok(val) = hart.mem_read32(addr)
-                && (val & mask) == 0 {
-                    return true;
-                }
+                && (val & mask) == 0
+            {
+                return true;
+            }
         }
         false
     }
@@ -719,13 +721,7 @@ impl Ch32v123xxDriver {
     /// All the FPEC traffic (unlock, mode, start, status polling) happens on the core: the
     /// CH32V205's debug module returns unreliable values for the FPEC state registers, so the
     /// probe cannot judge an erase itself and takes the stub's exit code instead.
-    fn erase_buffered(
-        &mut self,
-        hart: &mut RiscvHart,
-        addr: u32,
-        len: usize,
-        mode: u32,
-    ) -> bool {
+    fn erase_buffered(&mut self, hart: &mut RiscvHart, addr: u32, len: usize, mode: u32) -> bool {
         let hold_ms = if mode == FMC_CTL_V205_BER64 { 30 } else { 10 };
         if !hart.run_stub_with_stack_hold(
             STUB_CODE_LOCATION_ERASE,
@@ -745,12 +741,7 @@ impl Ch32v123xxDriver {
     }
 
     /// Program one 256-byte page through the buffered-generation write stub.
-    fn write_page_buffered(
-        &mut self,
-        hart: &mut RiscvHart,
-        page_addr: u32,
-        page: &[u8],
-    ) -> bool {
+    fn write_page_buffered(&mut self, hart: &mut RiscvHart, page_addr: u32, page: &[u8]) -> bool {
         if !Self::write_words_buffered(hart, STUB_DATA_LOCATION, page) {
             return false;
         }

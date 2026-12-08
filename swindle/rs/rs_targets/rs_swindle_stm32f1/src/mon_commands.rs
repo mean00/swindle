@@ -36,16 +36,16 @@
 
 use crate::families::f1;
 use crate::flash;
-use rs_swindle_stm32_common::output::print_uid;
 use crate::registers::*;
 use crate::stm32_parts::PART_GD32_MEDIUM;
+use rs_swindle_stm32_common::output::print_uid;
+use rsbmp::bmplogger::G;
 use rsbmp::commands::{CallbackType, CommandTree};
-use rsbmp::parsing_util::ascii_hex_or_dec_to_u32;
 use rsbmp::encoder::encoder;
 use rsbmp::format_util::HexCase;
 use rsbmp::gdb_println;
+use rsbmp::parsing_util::ascii_hex_or_dec_to_u32;
 use rsbmp::target::{CortexMAccess, get_cur_target};
-use rsbmp::bmplogger::G;
 
 /// Commands this driver adds to the generic `mon` tree.
 pub const COMMANDS: [CommandTree; 2] = [

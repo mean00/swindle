@@ -80,20 +80,18 @@ pub fn probe(cm: &mut CortexMAccess) -> Option<Nrf51Driver> {
     }
 
     let info_part = cm.read32(ficr_reg!(info_part));
-    let (name, ram_size, options) = if info_part != 0xffff_ffff
-        && info_part != 0
-        && (info_part & 0x00ff_0000) == 0x0052_0000
-    {
-        let ram_kb = cm.read32(ficr_reg!(info_ram));
-        let ram = if ram_kb != 0 && ram_kb != 0xffff_ffff {
-            (ram_kb as usize) * 1024
+    let (name, ram_size, options) =
+        if info_part != 0xffff_ffff && info_part != 0 && (info_part & 0x00ff_0000) == 0x0052_0000 {
+            let ram_kb = cm.read32(ficr_reg!(info_ram));
+            let ram = if ram_kb != 0 && ram_kb != 0xffff_ffff {
+                (ram_kb as usize) * 1024
+            } else {
+                64 * 1024
+            };
+            ("nRF52\0", ram, TOPT_INHIBIT_NRST | TOPT_NON_HALTING_MEM_IO)
         } else {
-            64 * 1024
+            ("nRF51\0", 0x8000, TOPT_INHIBIT_NRST)
         };
-        ("nRF52\0", ram, TOPT_INHIBIT_NRST | TOPT_NON_HALTING_MEM_IO)
-    } else {
-        ("nRF51\0", 0x8000, TOPT_INHIBIT_NRST)
-    };
 
     Some(Nrf51Driver {
         name,

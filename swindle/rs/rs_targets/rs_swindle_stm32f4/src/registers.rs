@@ -27,14 +27,14 @@ pub const F4_FPEC_BASE: u32 = 0x4002_3c00;
 
 #[repr(C)]
 pub struct FlashRegisters {
-    pub acr: u32,       // 0x00 Access control
-    pub keyr: u32,      // 0x04 Key
-    pub optkeyr: u32,   // 0x08 Option key
-    pub sr: u32,        // 0x0C Status
-    pub cr: u32,        // 0x10 Control
-    pub optcr: u32,     // 0x14 Option control
-    pub optcr1: u32,    // 0x18 Option control 1
-    pub optcr2: u32,    // 0x1C Option control 2 (F72x)
+    pub acr: u32,     // 0x00 Access control
+    pub keyr: u32,    // 0x04 Key
+    pub optkeyr: u32, // 0x08 Option key
+    pub sr: u32,      // 0x0C Status
+    pub cr: u32,      // 0x10 Control
+    pub optcr: u32,   // 0x14 Option control
+    pub optcr1: u32,  // 0x18 Option control 1
+    pub optcr2: u32,  // 0x1C Option control 2 (F72x)
 }
 
 const _: () = assert!(::core::mem::offset_of!(FlashRegisters, optcr2) == 0x1c);
@@ -42,7 +42,8 @@ const _: () = assert!(::core::mem::offset_of!(FlashRegisters, optcr2) == 0x1c);
 /// Address of a [`FlashRegisters`] member in the target: `F4_FPEC_BASE + offsetof(member)`.
 macro_rules! flash_reg {
     ($member:ident) => {
-        $crate::registers::F4_FPEC_BASE + ::core::mem::offset_of!($crate::registers::FlashRegisters, $member) as u32
+        $crate::registers::F4_FPEC_BASE
+            + ::core::mem::offset_of!($crate::registers::FlashRegisters, $member) as u32
     };
 }
 pub(crate) use flash_reg;
@@ -122,16 +123,17 @@ pub const F4_DBGMCU_BASE: u32 = 0xe004_2000;
 
 #[repr(C)]
 pub struct DbgmcuRegisters {
-    pub idcode: u32,      // 0x00
-    pub cr: u32,          // 0x04
-    pub apb1freeze: u32,  // 0x08
+    pub idcode: u32,     // 0x00
+    pub cr: u32,         // 0x04
+    pub apb1freeze: u32, // 0x08
 }
 
 const _: () = assert!(::core::mem::offset_of!(DbgmcuRegisters, apb1freeze) == 0x08);
 
 macro_rules! dbgmcu_reg {
     ($member:ident) => {
-        $crate::registers::F4_DBGMCU_BASE + ::core::mem::offset_of!($crate::registers::DbgmcuRegisters, $member) as u32
+        $crate::registers::F4_DBGMCU_BASE
+            + ::core::mem::offset_of!($crate::registers::DbgmcuRegisters, $member) as u32
     };
 }
 pub(crate) use dbgmcu_reg;

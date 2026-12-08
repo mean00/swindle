@@ -328,9 +328,10 @@ impl RiscvHart {
             return Ok(sel);
         }
         if isa.has_single_fpu()
-            && let Some(sel) = resolve_in_slice(&RISCV_FPU_REGS, canonical, 0) {
-                return Ok(sel);
-            }
+            && let Some(sel) = resolve_in_slice(&RISCV_FPU_REGS, canonical, 0)
+        {
+            return Ok(sel);
+        }
         match canonical {
             RegId::Riscv(RiscvRegId::Csr(csr)) if csr <= 0xfff => Ok(csr),
             RegId::Gdb(reg) if reg >= RV_CSR_GDB_OFFSET => {

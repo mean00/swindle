@@ -135,9 +135,10 @@ pub fn probe_component(ap_ptr: *mut AccessPort, base_addr: u32, recursion_depth:
             ap.partno = partno;
 
             if let Ok(memtype) = ap.mem_read32(base_addr.wrapping_add(CORESIGHT_ROM_MEMTYPE as u32))
-                && (memtype & CORESIGHT_ROM_MEMTYPE_SYSMEM) != 0 {
-                    ap.flags |= ADIV5_AP_FLAG_HAS_MEM;
-                }
+                && (memtype & CORESIGHT_ROM_MEMTYPE_SYSMEM) != 0
+            {
+                ap.flags |= ADIV5_AP_FLAG_HAS_MEM;
+            }
         }
 
         // Walk ROM table entries (up to 960 entries)
@@ -159,9 +160,10 @@ pub fn probe_component(ap_ptr: *mut AccessPort, base_addr: u32, recursion_depth:
         let mut arch_id = 0u16;
         if (cid_class == CID_CLASS_DEBUG_COMPONENT || cid_class == CID_CLASS_GENERIC_IP)
             && let Ok(devarch) = ap.mem_read32(base_addr.wrapping_add(CORESIGHT_ROM_DEVARCH as u32))
-                && (devarch & DEVARCH_PRESENT) != 0 {
-                    arch_id = (devarch & DEVARCH_ARCHID_MASK) as u16;
-                }
+            && (devarch & DEVARCH_PRESENT) != 0
+        {
+            arch_id = (devarch & DEVARCH_ARCHID_MASK) as u16;
+        }
         if designer != JEP106_MANUFACTURER_ARM && designer != JEP106_MANUFACTURER_ARM_CHINA {
             return;
         }
@@ -197,23 +199,24 @@ pub fn probe_component(ap_ptr: *mut AccessPort, base_addr: u32, recursion_depth:
                             if let Ok(dbgpcr) = ap.mem_read32(
                                 base_addr
                                     .wrapping_add(CORESIGHT_ROM_DBGPCR_BASE as u32 + power_reg),
-                            )
-                                && (dbgpcr & CORESIGHT_ROM_DBGPCR_PRESENT) != 0 {
-                                    let _ = ap.mem_write32(
-                                        base_addr.wrapping_add(
-                                            CORESIGHT_ROM_DBGPCR_BASE as u32 + power_reg,
-                                        ),
-                                        CORESIGHT_ROM_DBGPCR_PWRREQ,
-                                    );
-                                    for _ in 0..1000 {
-                                        if let Ok(dbgpsr) = ap.mem_read32(base_addr.wrapping_add(
+                            ) && (dbgpcr & CORESIGHT_ROM_DBGPCR_PRESENT) != 0
+                            {
+                                let _ = ap.mem_write32(
+                                    base_addr
+                                        .wrapping_add(CORESIGHT_ROM_DBGPCR_BASE as u32 + power_reg),
+                                    CORESIGHT_ROM_DBGPCR_PWRREQ,
+                                );
+                                for _ in 0..1000 {
+                                    if let Ok(dbgpsr) =
+                                        ap.mem_read32(base_addr.wrapping_add(
                                             CORESIGHT_ROM_DBGPSR_BASE as u32 + power_reg,
                                         ))
-                                            && (dbgpsr & CORESIGHT_ROM_DBGPSR_STATUS_ON) != 0 {
-                                                break;
-                                            }
+                                        && (dbgpsr & CORESIGHT_ROM_DBGPSR_STATUS_ON) != 0
+                                    {
+                                        break;
                                     }
                                 }
+                            }
                         }
                         probe_component(
                             ap_ptr,
@@ -475,9 +478,10 @@ pub fn adiv6_component_probe(
         if cid_class == CID_CLASS_DEBUG_COMPONENT
             && let Ok(devarch) =
                 dp.ap_reg_read(0, base_address, ADIV5_APnDP | CORESIGHT_ROM_DEVARCH)
-                && (devarch & DEVARCH_PRESENT) != 0 {
-                    arch_id = (devarch & DEVARCH_ARCHID_MASK) as u16;
-                }
+            && (devarch & DEVARCH_PRESENT) != 0
+        {
+            arch_id = (devarch & DEVARCH_ARCHID_MASK) as u16;
+        }
 
         if designer_code == JEP106_MANUFACTURER_ARM
             || designer_code == JEP106_MANUFACTURER_ARM_CHINA

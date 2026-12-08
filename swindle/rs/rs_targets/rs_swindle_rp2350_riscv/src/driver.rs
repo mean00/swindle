@@ -47,13 +47,13 @@
 //! it identifies the chip by the boot ROM magic instead: that also rejects an RP2040, whose
 //! magic carries version 1 where the RP2350 has 2.
 
+use rs_swindle_rp_common::access::HartAccess;
+use rs_swindle_rp_common::spi::SpiFlash;
 use rs_swindle_rp2350_common::flash::{self, Qmi, QmiEngine};
 use rs_swindle_rp2350_common::flashstub::RP2350_WRITE_RISCV_BIN;
 use rs_swindle_rp2350_common::registers::*;
-use rs_swindle_rp_common::access::HartAccess;
-use rs_swindle_rp_common::spi::SpiFlash;
-use rsbmp::flash::{FlashOperation, StubCaps, StubState};
 use rsbmp::arch::riscv::{HwTriggerSupport, HwTriggers, RiscvHart};
+use rsbmp::flash::{FlashOperation, StubCaps, StubState};
 use rsbmp::target::{MemoryMap, PartDescriptor, RustRiscvTargetDriver};
 
 /// Driver name as the C `target_s` carries it.

@@ -233,7 +233,9 @@ const AT32_ROWS: &[At32Row] = &[
         series0: AT32F421_SERIES,
         series1: AT32F421_SERIES_16K,
         project_ids: [AT32_PROJECT_F421, AT32_PROJECT_F421],
-        ids: &[0x0100, 0x0101, 0x0102, 0x0103, 0x0104, 0x0105, 0x0112, 0x0115],
+        ids: &[
+            0x0100, 0x0101, 0x0102, 0x0103, 0x0104, 0x0105, 0x0112, 0x0115,
+        ],
         name: DRIVER_NAME_AT32F421,
         flash_kib: 64,
         page_kib: 1,
@@ -257,7 +259,9 @@ const AT32_ROWS: &[At32Row] = &[
         series0: AT32F421_SERIES,
         series1: AT32F421_SERIES_16K,
         project_ids: [AT32_PROJECT_F421, AT32_PROJECT_F421],
-        ids: &[0x000c, 0x000d, 0x000e, 0x000f, 0x0010, 0x0011, 0x0014, 0x0016],
+        ids: &[
+            0x000c, 0x000d, 0x000e, 0x000f, 0x0010, 0x0011, 0x0014, 0x0016,
+        ],
         name: DRIVER_NAME_AT32F421,
         flash_kib: 16,
         page_kib: 1,

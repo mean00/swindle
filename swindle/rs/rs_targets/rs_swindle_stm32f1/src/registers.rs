@@ -35,15 +35,15 @@ pub const FPEC_BASE: u32 = 0x4002_2000;
 
 #[repr(C)]
 pub struct FlashRegisters {
-    pub acr: u32,       // 0x00 Access control
-    pub keyr: u32,      // 0x04 FPEC key
-    pub optkeyr: u32,   // 0x08 Option byte key
-    pub sr: u32,        // 0x0C Status
-    pub cr: u32,        // 0x10 Control
-    pub ar: u32,        // 0x14 Address
-    pub reserved: u32,  // 0x18 Reserved
-    pub obr: u32,       // 0x1C Option byte
-    pub wrpr: u32,      // 0x20 Write protection
+    pub acr: u32,      // 0x00 Access control
+    pub keyr: u32,     // 0x04 FPEC key
+    pub optkeyr: u32,  // 0x08 Option byte key
+    pub sr: u32,       // 0x0C Status
+    pub cr: u32,       // 0x10 Control
+    pub ar: u32,       // 0x14 Address
+    pub reserved: u32, // 0x18 Reserved
+    pub obr: u32,      // 0x1C Option byte
+    pub wrpr: u32,     // 0x20 Write protection
 }
 
 // Datasheet tripwire
@@ -53,10 +53,13 @@ const _: () = assert!(::core::mem::offset_of!(FlashRegisters, wrpr) == 0x20);
 /// With bank offset: `FPEC_BASE + bank_offset + offsetof(member)`.
 macro_rules! flash_reg {
     ($member:ident) => {
-        $crate::registers::FPEC_BASE + ::core::mem::offset_of!($crate::registers::FlashRegisters, $member) as u32
+        $crate::registers::FPEC_BASE
+            + ::core::mem::offset_of!($crate::registers::FlashRegisters, $member) as u32
     };
     ($bank_offset:expr, $member:ident) => {
-        $crate::registers::FPEC_BASE + $bank_offset + ::core::mem::offset_of!($crate::registers::FlashRegisters, $member) as u32
+        $crate::registers::FPEC_BASE
+            + $bank_offset
+            + ::core::mem::offset_of!($crate::registers::FlashRegisters, $member) as u32
     };
 }
 pub(crate) use flash_reg;
@@ -153,7 +156,8 @@ const _: () = assert!(::core::mem::offset_of!(F1DbgmcuRegisters, cr) == 0x04);
 
 macro_rules! f1_dbgmcu_reg {
     ($member:ident) => {
-        $crate::registers::F1_DBGMCU_BASE + ::core::mem::offset_of!($crate::registers::F1DbgmcuRegisters, $member) as u32
+        $crate::registers::F1_DBGMCU_BASE
+            + ::core::mem::offset_of!($crate::registers::F1DbgmcuRegisters, $member) as u32
     };
 }
 pub(crate) use f1_dbgmcu_reg;
@@ -181,7 +185,8 @@ const _: () = assert!(::core::mem::offset_of!(F0DbgmcuRegisters, apb1freeze) == 
 
 macro_rules! f0_dbgmcu_reg {
     ($member:ident) => {
-        $crate::registers::F0_DBGMCU_BASE + ::core::mem::offset_of!($crate::registers::F0DbgmcuRegisters, $member) as u32
+        $crate::registers::F0_DBGMCU_BASE
+            + ::core::mem::offset_of!($crate::registers::F0DbgmcuRegisters, $member) as u32
     };
 }
 pub(crate) use f0_dbgmcu_reg;
@@ -206,7 +211,8 @@ pub struct Gd32e5DbgmcuRegisters {
 
 macro_rules! gd32e5_dbgmcu_reg {
     ($member:ident) => {
-        $crate::registers::GD32E5_DBGMCU_BASE + ::core::mem::offset_of!($crate::registers::Gd32e5DbgmcuRegisters, $member) as u32
+        $crate::registers::GD32E5_DBGMCU_BASE
+            + ::core::mem::offset_of!($crate::registers::Gd32e5DbgmcuRegisters, $member) as u32
     };
 }
 pub(crate) use gd32e5_dbgmcu_reg;
@@ -225,7 +231,8 @@ pub struct Mm32l0DbgmcuRegisters {
 
 macro_rules! mm32l0_dbgmcu_reg {
     ($member:ident) => {
-        $crate::registers::MM32L0_DBGMCU_BASE + ::core::mem::offset_of!($crate::registers::Mm32l0DbgmcuRegisters, $member) as u32
+        $crate::registers::MM32L0_DBGMCU_BASE
+            + ::core::mem::offset_of!($crate::registers::Mm32l0DbgmcuRegisters, $member) as u32
     };
 }
 pub(crate) use mm32l0_dbgmcu_reg;
@@ -244,7 +251,8 @@ pub struct Mm32f3DbgmcuRegisters {
 
 macro_rules! mm32f3_dbgmcu_reg {
     ($member:ident) => {
-        $crate::registers::MM32F3_DBGMCU_BASE + ::core::mem::offset_of!($crate::registers::Mm32f3DbgmcuRegisters, $member) as u32
+        $crate::registers::MM32F3_DBGMCU_BASE
+            + ::core::mem::offset_of!($crate::registers::Mm32f3DbgmcuRegisters, $member) as u32
     };
 }
 pub(crate) use mm32f3_dbgmcu_reg;

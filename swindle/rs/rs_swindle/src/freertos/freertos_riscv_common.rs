@@ -86,9 +86,7 @@ impl rv32_gprs {
     /// Pushes the cached internal state (`gprs`, `mstatus`, `pc`) back into physical hardware.
     pub fn write_cur_registers(&self) -> bool {
         for (i, &gpr) in self.gprs.iter().enumerate().skip(1) {
-            if crate::bmp::bmp_write_register(crate::target::RegId::Gpr(i as u8), gpr)
-                .is_err()
-            {
+            if crate::bmp::bmp_write_register(crate::target::RegId::Gpr(i as u8), gpr).is_err() {
                 return false;
             }
         }

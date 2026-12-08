@@ -104,7 +104,6 @@ pub struct SpiParameters {
     pub sector_erase_opcode: u8,
 }
 
-
 /// Read the basic parameter table of the chip behind `transport`.
 ///
 /// `None` means the chip did not answer with a usable SFDP: no magic, no basic table, or
@@ -132,8 +131,9 @@ pub fn read_parameters(m: &dyn FlashAccess, transport: &dyn SpiTransport) -> Opt
             continue;
         }
 
-        let table_address =
-            u32::from(table_header[4]) | u32::from(table_header[5]) << 8 | u32::from(table_header[6]) << 16;
+        let table_address = u32::from(table_header[4])
+            | u32::from(table_header[5]) << 8
+            | u32::from(table_header[6]) << 16;
         let table_len = usize::from(table_header[3]) * 4;
         if table_len < MIN_TABLE_LEN {
             return None;

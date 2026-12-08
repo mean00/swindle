@@ -31,33 +31,61 @@ use rsbmp::target::{DriverSlot, DriverTag, Target, TargetView, jep106, target_ch
 
 // Fallback stubs when a Rust driver feature is disabled.
 #[cfg(not(feature = "rust_stm32f1"))]
-unsafe fn stm32f1_probe(_target: *mut Target) -> bool { false }
+unsafe fn stm32f1_probe(_target: *mut Target) -> bool {
+    false
+}
 #[cfg(not(feature = "rust_stm32f1"))]
-unsafe fn gd32f1_probe(_target: *mut Target) -> bool { false }
+unsafe fn gd32f1_probe(_target: *mut Target) -> bool {
+    false
+}
 #[cfg(not(feature = "rust_stm32f1"))]
-unsafe fn at32f40x_probe(_target: *mut Target) -> bool { false }
+unsafe fn at32f40x_probe(_target: *mut Target) -> bool {
+    false
+}
 #[cfg(not(feature = "rust_stm32f1"))]
-unsafe fn mm32f3xx_probe(_target: *mut Target) -> bool { false }
+unsafe fn mm32f3xx_probe(_target: *mut Target) -> bool {
+    false
+}
 #[cfg(not(feature = "rust_stm32f1"))]
-unsafe fn mm32l0xx_probe(_target: *mut Target) -> bool { false }
+unsafe fn mm32l0xx_probe(_target: *mut Target) -> bool {
+    false
+}
 #[cfg(not(feature = "rust_stm32f1"))]
-unsafe fn ch32f1_probe(_target: *mut Target) -> bool { false }
+unsafe fn ch32f1_probe(_target: *mut Target) -> bool {
+    false
+}
 #[cfg(not(feature = "rust_stm32f4"))]
-unsafe fn stm32f4_probe(_target: *mut Target) -> bool { false }
+unsafe fn stm32f4_probe(_target: *mut Target) -> bool {
+    false
+}
 #[cfg(not(feature = "rust_stm32f4"))]
-unsafe fn gd32f4_probe(_target: *mut Target) -> bool { false }
+unsafe fn gd32f4_probe(_target: *mut Target) -> bool {
+    false
+}
 #[cfg(not(feature = "rust_stm32g0"))]
-unsafe fn stm32g0_probe(_target: *mut Target) -> bool { false }
+unsafe fn stm32g0_probe(_target: *mut Target) -> bool {
+    false
+}
 #[cfg(not(feature = "rust_rp2040"))]
-unsafe fn rp2040_probe(_target: *mut Target) -> bool { false }
+unsafe fn rp2040_probe(_target: *mut Target) -> bool {
+    false
+}
 #[cfg(not(feature = "rust_rp2350"))]
-unsafe fn rp2350_probe(_target: *mut Target) -> bool { false }
+unsafe fn rp2350_probe(_target: *mut Target) -> bool {
+    false
+}
 #[cfg(not(feature = "rust_nrf51"))]
-unsafe fn nrf51_probe(_target: *mut Target) -> bool { false }
+unsafe fn nrf51_probe(_target: *mut Target) -> bool {
+    false
+}
 #[cfg(not(feature = "rust_nrf54l"))]
-unsafe fn nrf54l_probe(_target: *mut Target) -> bool { false }
+unsafe fn nrf54l_probe(_target: *mut Target) -> bool {
+    false
+}
 #[cfg(not(feature = "rust_nrf91"))]
-unsafe fn nrf91_probe(_target: *mut Target) -> bool { false }
+unsafe fn nrf91_probe(_target: *mut Target) -> bool {
+    false
+}
 
 /// Probe entry point of one Cortex-M driver: `true` when it claimed the target.
 type ProbeFn = unsafe fn(target: *mut Target) -> bool;

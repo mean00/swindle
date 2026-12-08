@@ -45,9 +45,9 @@
 //! The Arm cores of the same chip use a different stub and register, so that half lives in
 //! `rs_swindle_rp2350_arm::crc32`.
 
+use rs_swindle_rp_common::access::{FlashAccess, HartAccess};
 use rs_swindle_rp2350_common::flashstub::{RP2350_CRC32_RISCV_BIN, RP2350_CRC32_RISCV_BIN_LEN};
 use rs_swindle_rp2350_common::registers::*;
-use rs_swindle_rp_common::access::{FlashAccess, HartAccess};
 use rsbmp::arch::riscv::RiscvHart;
 use rsbmp::target::temporary_buffer;
 

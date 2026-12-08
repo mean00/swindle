@@ -76,8 +76,10 @@ const EXIT_QPI_COMMAND: u32 = QMI_DIRECT_TX_MODE_QUAD
     | QMI_DIRECT_TX_NOPUSH_RX
     | EXIT_QPI_OPCODE as u32;
 /// 16 clocks of ones (C `..._MODE_SINGLE | ..._DATA_16BIT | ..._NOPUSH_RX | 0xffff`).
-const ALL_ONES_16_CLOCKS: u32 =
-    QMI_DIRECT_TX_MODE_SINGLE | QMI_DIRECT_TX_DATA_16BIT | QMI_DIRECT_TX_NOPUSH_RX | ALL_ONES_HALFWORD;
+const ALL_ONES_16_CLOCKS: u32 = QMI_DIRECT_TX_MODE_SINGLE
+    | QMI_DIRECT_TX_DATA_16BIT
+    | QMI_DIRECT_TX_NOPUSH_RX
+    | ALL_ONES_HALFWORD;
 /// The closing `0xff`, sent as one quad byte (C `..._MODE_QUAD | ..._DATA_8BIT | ... | 0xff`).
 const ALL_ONES_QUAD_BYTE: u32 = QMI_DIRECT_TX_MODE_QUAD
     | QMI_DIRECT_TX_DATA_8BIT
@@ -122,8 +124,12 @@ impl SpiTransport for Qmi {
             );
             // Every complete 8 bytes when page programming, drop the cache line holding
             // them: the XIP cache would otherwise keep serving the stale contents.
-            if command == spi::CMD_PAGE_PROGRAM && offset % CACHE_LINE_BYTES == CACHE_LINE_BYTES - 2 {
-                let line = XIP_CACHE_BASE + XIP_CACHE_INVALIDATE_BY_ADDRESS + address + (offset as u32 & !(CACHE_LINE_BYTES as u32 - 1));
+            if command == spi::CMD_PAGE_PROGRAM && offset % CACHE_LINE_BYTES == CACHE_LINE_BYTES - 2
+            {
+                let line = XIP_CACHE_BASE
+                    + XIP_CACHE_INVALIDATE_BY_ADDRESS
+                    + address
+                    + (offset as u32 & !(CACHE_LINE_BYTES as u32 - 1));
                 m.write32(line, 0);
             }
             offset += 2;
@@ -193,7 +199,6 @@ fn setup_xfer(m: &dyn FlashAccess, command: u16, address: u32) {
         );
     }
 }
-
 
 /// Empty both QMI FIFOs (C `rp2350_spi_drain_fifos()`).
 fn drain_fifos(m: &dyn FlashAccess, mut status: u32) {
@@ -281,11 +286,7 @@ fn exit_xip(m: &dyn FlashAccess) {
 
     // The `0xf5` "exit QPI" command, then all ones: once as 16 clocks of 1s and once as a
     // single quad byte. Each phase asserts chip select, clocks the frame and releases it.
-    for command in [
-        EXIT_QPI_COMMAND,
-        ALL_ONES_16_CLOCKS,
-        ALL_ONES_QUAD_BYTE,
-    ] {
+    for command in [EXIT_QPI_COMMAND, ALL_ONES_16_CLOCKS, ALL_ONES_QUAD_BYTE] {
         m.write32(
             qmi_reg!(direct_csr) | REG_ACCESS_WRITE_ATOMIC_BITSET,
             QMI_DIRECT_CSR_DIRECT_ENABLE | QMI_DIRECT_CSR_ASSERT_CS0N,
@@ -306,7 +307,9 @@ fn exit_xip(m: &dyn FlashAccess) {
 /// [`add_flash`] uses to know whether the mode has to be handed back afterwards.
 pub fn spi_prepare(m: &dyn FlashAccess) -> bool {
     // Is the QMI muxed out to the pads at all?
-    if m.read32(gpio_qspi_reg!(sclk_ctrl)) & GPIO_QSPI_CTRL_FUNCSEL_MASK == GPIO_QSPI_CTRL_FUNCSEL_NONE {
+    if m.read32(gpio_qspi_reg!(sclk_ctrl)) & GPIO_QSPI_CTRL_FUNCSEL_MASK
+        == GPIO_QSPI_CTRL_FUNCSEL_NONE
+    {
         // Reset the GPIO and pads controllers to a known state.
         let io_pads = RESETS_RESET_IO_QSPI | RESETS_RESET_PADS_QSPI;
         m.write32(resets_reg!(reset) | REG_ACCESS_WRITE_ATOMIC_BITSET, io_pads);
@@ -348,7 +351,8 @@ pub fn spi_prepare(m: &dyn FlashAccess) -> bool {
     }
 
     // Clear the state that inhibits the flash, if the chip is in it.
-    if m.read32(gpio_qspi_reg!(sd1_ctrl)) & GPIO_QSPI_CTRL_INOVER_MASK != GPIO_QSPI_CTRL_INOVER_NONE {
+    if m.read32(gpio_qspi_reg!(sd1_ctrl)) & GPIO_QSPI_CTRL_INOVER_MASK != GPIO_QSPI_CTRL_INOVER_NONE
+    {
         m.write32(gpio_qspi_reg!(sd1_ctrl), 0);
     }
 

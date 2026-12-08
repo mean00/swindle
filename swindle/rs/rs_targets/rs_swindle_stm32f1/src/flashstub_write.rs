@@ -73,10 +73,12 @@ const SRAM_MIN_SIZE: u32 = 6 * 1024;
 // The chunk lands right behind the image: both have to stay inside the smallest SRAM of the
 // family, and above the CRC stub's window at the base.
 const _: () = assert!(
-    STUB_ADDR + align_up(STM32F1_WRITE_BIN_LEN as u32, 4) + WRITE_CHUNK as u32 <= SRAM_BASE + SRAM_MIN_SIZE
+    STUB_ADDR + align_up(STM32F1_WRITE_BIN_LEN as u32, 4) + WRITE_CHUNK as u32
+        <= SRAM_BASE + SRAM_MIN_SIZE
 );
 const _: () = assert!(
-    STUB_ADDR + align_up(GD32_WRITE_BIN_LEN as u32, 4) + WRITE_CHUNK as u32 <= SRAM_BASE + SRAM_MIN_SIZE
+    STUB_ADDR + align_up(GD32_WRITE_BIN_LEN as u32, 4) + WRITE_CHUNK as u32
+        <= SRAM_BASE + SRAM_MIN_SIZE
 );
 
 /// Bytes per program step of `step`-sized parts, and the stub image that performs it.
@@ -132,13 +134,18 @@ const fn align_up(value: u32, align: u32) -> u32 {
 ///
 /// The caller has already unlocked that bank and put it in programming mode: the stub only
 /// issues the program steps and watches their status.
-pub fn program(cm: &mut CortexMAccess, layout: &FpecLayout, dest: u32, data: &[u8]) -> Option<bool> {
+pub fn program(
+    cm: &mut CortexMAccess,
+    layout: &FpecLayout,
+    dest: u32,
+    data: &[u8],
+) -> Option<bool> {
     let stub = Stub::for_align(layout.align())?;
     let step = stub.step();
-    if data.is_empty() ||
-        data.len() > WRITE_CHUNK ||
-        !dest.is_multiple_of(step) ||
-        !data.len().is_multiple_of(step as usize)
+    if data.is_empty()
+        || data.len() > WRITE_CHUNK
+        || !dest.is_multiple_of(step)
+        || !data.len().is_multiple_of(step as usize)
     {
         return None;
     }
@@ -154,6 +161,12 @@ pub fn program(cm: &mut CortexMAccess, layout: &FpecLayout, dest: u32, data: &[u
     // `run_stub()` is `true` once the whole chunk is in flash and `false` when the stub gave
     // up on a flash error (it traps with a non-zero immediate then).
     let status_addr = FPEC_STATUS + layout.bank_offset_for(dest);
-    let ok = cm.run_stub(STUB_ADDR + 1, dest, buffer_addr, data.len() as u32, status_addr);
+    let ok = cm.run_stub(
+        STUB_ADDR + 1,
+        dest,
+        buffer_addr,
+        data.len() as u32,
+        status_addr,
+    );
     Some(ok)
 }

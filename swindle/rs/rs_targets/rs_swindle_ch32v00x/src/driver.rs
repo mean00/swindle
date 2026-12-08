@@ -28,8 +28,8 @@
 
 use super::flashstub::*;
 use super::registers::*;
-use rsbmp::flash::{FlashOperation, StubCaps, StubState};
 use rsbmp::arch::riscv::{HwTriggerSupport, HwTriggers, RiscvHart};
+use rsbmp::flash::{FlashOperation, StubCaps, StubState};
 use rsbmp::target::{FlashDesc, MemoryMap, PartDescriptor, RustRiscvTargetDriver};
 
 /// How long the page-write stub is given to report back, in milliseconds.

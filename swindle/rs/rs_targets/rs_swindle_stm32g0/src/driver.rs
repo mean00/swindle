@@ -20,7 +20,7 @@
 
 use crate::flash;
 use crate::mon_commands;
-use crate::parts::{resolve, Part};
+use crate::parts::{Part, resolve};
 use crate::registers::*;
 use rs_swindle_stm32_common::Stm32Driver;
 use rsbmp::gdb_println;

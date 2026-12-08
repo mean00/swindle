@@ -167,7 +167,6 @@ pub struct SpiFlash {
     pub sector_erase_opcode: u8,
 }
 
-
 impl SpiFlash {
     /// Identify the chip behind `transport` and describe its geometry (C
     /// `bmp_spi_add_flash()`).
@@ -252,7 +251,13 @@ impl SpiFlash {
     }
 
     /// Program `data` at `dest`, a page at a time (C `bmp_spi_flash_write()`).
-    pub fn write(&self, m: &dyn FlashAccess, transport: &dyn SpiTransport, dest: u32, data: &[u8]) -> bool {
+    pub fn write(
+        &self,
+        m: &dyn FlashAccess,
+        transport: &dyn SpiTransport,
+        dest: u32,
+        data: &[u8],
+    ) -> bool {
         if self.page_size == 0 {
             return false;
         }

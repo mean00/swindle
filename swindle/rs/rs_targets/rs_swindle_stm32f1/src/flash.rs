@@ -48,7 +48,11 @@ pub struct FpecLayout {
 impl FpecLayout {
     /// Bus beat width for flash programming on this part.
     pub fn align(&self) -> u8 {
-        if self.wide_writes { ALIGN_32BIT } else { ALIGN_16BIT }
+        if self.wide_writes {
+            ALIGN_32BIT
+        } else {
+            ALIGN_16BIT
+        }
     }
 
     /// FPEC register offset of the bank holding `addr`.
@@ -125,7 +129,6 @@ pub fn erase_page(cm: &mut CortexMAccess, layout: &FpecLayout, addr: u32) -> boo
     busy_wait(cm, bank_offset)
 }
 
-
 /// Program `data` at `dest`, splitting the transfer at the bank boundary.
 pub fn write(cm: &mut CortexMAccess, layout: &FpecLayout, dest: u32, data: &[u8]) -> bool {
     let align = layout.align();
@@ -144,8 +147,8 @@ pub fn write(cm: &mut CortexMAccess, layout: &FpecLayout, dest: u32, data: &[u8]
         clear_eop(cm, FPEC_BANK2_OFFSET);
         cm.write32(flash_reg!(FPEC_BANK2_OFFSET, cr), FPEC_PG);
         let bank2_dest = dest + bank1_len as u32;
-        if !cm.write_aligned(bank2_dest, &data[bank1_len..], align) ||
-            !busy_wait(cm, FPEC_BANK2_OFFSET)
+        if !cm.write_aligned(bank2_dest, &data[bank1_len..], align)
+            || !busy_wait(cm, FPEC_BANK2_OFFSET)
         {
             return false;
         }

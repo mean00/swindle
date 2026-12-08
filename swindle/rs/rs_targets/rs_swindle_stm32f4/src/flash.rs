@@ -112,12 +112,7 @@ pub fn mass_erase(cm: &mut CortexMAccess, bank_split: bool) -> bool {
     if !unlock(cm) {
         return false;
     }
-    let ctrl = F4_FPEC_CTRL_MER
-        | if bank_split {
-            F4_FPEC_CTRL_MER1
-        } else {
-            0
-        };
+    let ctrl = F4_FPEC_CTRL_MER | if bank_split { F4_FPEC_CTRL_MER1 } else { 0 };
     cm.write32(flash_reg!(cr), ctrl);
     cm.write32(flash_reg!(cr), ctrl | F4_FPEC_CTRL_STRT);
     busy_wait(cm)
@@ -199,7 +194,12 @@ pub fn option_mask(part_id: u16, val: &mut [u32; 3]) -> bool {
 ///
 /// Writing option words re-erases the whole flash, hence the seconds-long wait;
 /// `false` leaves the controller as the part left it.
-pub fn option_write(cm: &mut CortexMAccess, part_id: u16, val: &mut [u32; 3], count: usize) -> bool {
+pub fn option_write(
+    cm: &mut CortexMAccess,
+    part_id: u16,
+    val: &mut [u32; 3],
+    count: usize,
+) -> bool {
     val[0] &= !(F4_FPEC_OPTION_CTRL_OPTSTRT | F4_FPEC_OPTION_CTRL_OPTLOCK);
 
     // Lifting the read protection while the hardware watchdog fuse is set would abort

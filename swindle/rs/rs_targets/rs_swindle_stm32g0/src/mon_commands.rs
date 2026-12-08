@@ -26,9 +26,7 @@
 //!
 //! The STM32U0 parts only get `mon uid` (C `stm32u0_cmd_list`).
 
-use crate::driver::{
-    active_part, irreversible_enabled, set_irreversible_enabled,
-};
+use crate::driver::{active_part, irreversible_enabled, set_irreversible_enabled};
 use crate::flash;
 use crate::parts::*;
 use crate::registers::*;
@@ -218,11 +216,7 @@ fn parse_enable_or_disable(value: &str, out: &mut bool) -> bool {
 }
 
 /// Add the `(addr, value)` pair to `values`; `false` when `addr` is not an option register.
-fn add_reg_value(
-    values: &mut [Option<u32>; OPTION_REGISTER_COUNT],
-    addr: u32,
-    value: u32,
-) -> bool {
+fn add_reg_value(values: &mut [Option<u32>; OPTION_REGISTER_COUNT], addr: u32, value: u32) -> bool {
     for (index, register) in OPTION_REGISTERS.iter().enumerate() {
         if register.addr == addr {
             values[index] = Some(value);

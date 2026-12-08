@@ -57,8 +57,8 @@
 //! link only has to carry the data once.
 
 use crate::registers::*;
-use rs_swindle_rp_common::spi::{self, SpiFlash, SpiTransport};
 use rs_swindle_rp_common::access::FlashAccess;
+use rs_swindle_rp_common::spi::{self, SpiFlash, SpiTransport};
 use rsbmp::target::{CortexMAccess, delay_ms};
 
 /// Data bytes the SSI may have in flight before it overflows its RX FIFO, minus the two
@@ -121,7 +121,10 @@ impl SpiTransport for Ssi {
 /// Drive the QSPI chip select (C `rp_spi_chip_select()`).
 fn chip_select(cm: &dyn FlashAccess, state: u32) {
     let value = cm.read32(gpio_qspi_reg!(cs_ctrl));
-    cm.write32(gpio_qspi_reg!(cs_ctrl), (value & !GPIO_QSPI_CS_DRIVE_MASK) | state);
+    cm.write32(
+        gpio_qspi_reg!(cs_ctrl),
+        (value & !GPIO_QSPI_CS_DRIVE_MASK) | state,
+    );
 }
 
 /// Clock one byte through the SSI, returning what came back (C `rp_spi_xfer_data()`).
@@ -148,7 +151,6 @@ fn setup_xfer(cm: &dyn FlashAccess, command: u16, address: u32) {
         xfer_data(cm, 0);
     }
 }
-
 
 /// Whether the QSPI and XIP controllers still need configuring.
 ///
@@ -180,8 +182,14 @@ fn connect_internal(cm: &dyn FlashAccess) {
     let io_pads_bits = RESETS_RESET_IO_QSPI_BITS | RESETS_RESET_PADS_QSPI_BITS;
     // A hard reset forces the IO and pad controls into a known state. IO_BANK0 is left
     // alone as it does not affect the XIP signals.
-    cm.write32(resets_reg!(reset) | REG_ACCESS_WRITE_ATOMIC_BITSET, io_pads_bits);
-    cm.write32(resets_reg!(reset) | REG_ACCESS_WRITE_ATOMIC_BITCLR, io_pads_bits);
+    cm.write32(
+        resets_reg!(reset) | REG_ACCESS_WRITE_ATOMIC_BITSET,
+        io_pads_bits,
+    );
+    cm.write32(
+        resets_reg!(reset) | REG_ACCESS_WRITE_ATOMIC_BITCLR,
+        io_pads_bits,
+    );
     let mut reset_done = 0;
     while reset_done & io_pads_bits != io_pads_bits {
         reset_done = cm.read32(resets_reg!(reset_done));
@@ -250,7 +258,10 @@ fn put_get(
         let rx_level = cm.read32(ssi_reg!(rxflr));
         let mut idle = true;
         if tx_count < count && tx_level + rx_level < MAX_IN_FLIGHT {
-            cm.write32(ssi_reg!(dr0), u32::from(tx.map_or(0, |buffer| buffer[tx_count])));
+            cm.write32(
+                ssi_reg!(dr0),
+                u32::from(tx.map_or(0, |buffer| buffer[tx_count])),
+            );
             tx_count += 1;
             idle = false;
         }
@@ -289,7 +300,9 @@ fn exit_xip(cm: &dyn FlashAccess) {
 
     let padctrl_save = cm.read32(pads_qspi_reg!(gpio_sd0));
     let mut padctrl_tmp = (padctrl_save
-        & !(PADS_QSPI_GPIO_SD0_OD_BITS | PADS_QSPI_GPIO_SD0_PUE_BITS | PADS_QSPI_GPIO_SD0_PDE_BITS))
+        & !(PADS_QSPI_GPIO_SD0_OD_BITS
+            | PADS_QSPI_GPIO_SD0_PUE_BITS
+            | PADS_QSPI_GPIO_SD0_PDE_BITS))
         | PADS_QSPI_GPIO_SD0_OD_BITS
         | PADS_QSPI_GPIO_SD0_PDE_BITS;
 
@@ -315,7 +328,8 @@ fn exit_xip(cm: &dyn FlashAccess) {
     // may be used as ~WP/~HOLD at this point, while serial commands are being issued.
     cm.write32(pads_qspi_reg!(gpio_sd0), padctrl_save);
     cm.write32(pads_qspi_reg!(gpio_sd1), padctrl_save);
-    let padctrl_serial = (padctrl_save & !PADS_QSPI_GPIO_SD0_PDE_BITS) | PADS_QSPI_GPIO_SD0_PUE_BITS;
+    let padctrl_serial =
+        (padctrl_save & !PADS_QSPI_GPIO_SD0_PDE_BITS) | PADS_QSPI_GPIO_SD0_PUE_BITS;
     cm.write32(pads_qspi_reg!(gpio_sd2), padctrl_serial);
     cm.write32(pads_qspi_reg!(gpio_sd3), padctrl_serial);
 
@@ -331,7 +345,10 @@ fn flush_cache(cm: &dyn FlashAccess) {
     cm.write32(xip_reg!(flush), 1);
     // The read blocks until the flush is done.
     cm.read32(xip_reg!(flush));
-    cm.write32(xip_reg!(ctrl) | REG_ACCESS_WRITE_ATOMIC_BITSET, XIP_CTRL_ENABLE);
+    cm.write32(
+        xip_reg!(ctrl) | REG_ACCESS_WRITE_ATOMIC_BITSET,
+        XIP_CTRL_ENABLE,
+    );
     chip_select(cm, GPIO_QSPI_CS_DRIVE_NORMAL);
 }
 
@@ -364,7 +381,10 @@ fn spi_config(cm: &dyn FlashAccess, state: &mut SsiState) {
     state.xpi_ctrl0 = cm.read32(ssi_reg!(xip_spi_ctrl0));
     cm.write32(
         ssi_reg!(ctrl0),
-        (state.ctrl0 & SSI_CTRL0_MASK) | SSI_CTRL0_FRF_SERIAL | SSI_CTRL0_TMOD_BIDI | ssi_ctrl0_data_bits(8),
+        (state.ctrl0 & SSI_CTRL0_MASK)
+            | SSI_CTRL0_FRF_SERIAL
+            | SSI_CTRL0_TMOD_BIDI
+            | ssi_ctrl0_data_bits(8),
     );
     cm.write32(
         ssi_reg!(xip_spi_ctrl0),
@@ -486,7 +506,10 @@ impl SsiEngine {
 /// the write stub (C `rp_flash_prepare()`).
 pub fn prepare(cm: &dyn FlashAccess, state: &mut SsiState, load_stub: bool) -> bool {
     // Core 1 must not run from flash (or do anything else) while it is reprogrammed.
-    cm.write32(psm_reg!(frce_off) | REG_ACCESS_WRITE_ATOMIC_BITSET, PSM_FRCE_OFF_PROC1_BITS);
+    cm.write32(
+        psm_reg!(frce_off) | REG_ACCESS_WRITE_ATOMIC_BITSET,
+        PSM_FRCE_OFF_PROC1_BITS,
+    );
     connect_internal(cm);
     exit_xip(cm);
     spi_config(cm, state);
@@ -509,7 +532,10 @@ pub fn resume(cm: &dyn FlashAccess, state: &SsiState) {
     flush_cache(cm);
     enter_xip(cm);
     // Release core 1 now that the flash is back in XIP mode.
-    cm.write32(psm_reg!(frce_off) | REG_ACCESS_WRITE_ATOMIC_BITCLR, PSM_FRCE_OFF_PROC1_BITS);
+    cm.write32(
+        psm_reg!(frce_off) | REG_ACCESS_WRITE_ATOMIC_BITCLR,
+        PSM_FRCE_OFF_PROC1_BITS,
+    );
     // Restart the part, as C does: the target must not be left running old code after the
     // flash was reprogrammed.
     cm.reset();
@@ -518,7 +544,8 @@ pub fn resume(cm: &dyn FlashAccess, state: &SsiState) {
 /// Program `data` at `dest` with the stub, which does the page writes at core speed
 /// (C `rp_flash_write()`).
 // The write stub image sits at the base of SRAM and must stay below the CRC stub's slot.
-const _: () = assert!(SRAM_BASE + crate::flashstub_write::RP2040_WRITE_BIN_LEN as u32 <= CRC_STUB_ADDR);
+const _: () =
+    assert!(SRAM_BASE + crate::flashstub_write::RP2040_WRITE_BIN_LEN as u32 <= CRC_STUB_ADDR);
 pub fn write(cm: &CortexMAccess, flash: &SpiFlash, dest: u32, data: &[u8]) -> bool {
     // Load the next block of data, then run the stub next to it. The stub publishes the
     // common stub exit code: `bkpt #1` once the whole chunk is in the chip, `bkpt #0` when
@@ -535,5 +562,3 @@ pub fn write(cm: &CortexMAccess, flash: &SpiFlash, dest: u32, data: &[u8]) -> bo
         flash.page_size as u32,
     )
 }
-
-

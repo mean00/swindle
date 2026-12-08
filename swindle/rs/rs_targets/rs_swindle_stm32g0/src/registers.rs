@@ -84,7 +84,8 @@ const _: () = assert!(::core::mem::offset_of!(FlashRegisters, secr) == 0x80);
 /// Address of a [`FlashRegisters`] member in the target: `FPEC_BASE + offsetof(member)`.
 macro_rules! flash_reg {
     ($member:ident) => {
-        $crate::registers::FPEC_BASE + ::core::mem::offset_of!($crate::registers::FlashRegisters, $member) as u32
+        $crate::registers::FPEC_BASE
+            + ::core::mem::offset_of!($crate::registers::FlashRegisters, $member) as u32
     };
 }
 pub(crate) use flash_reg;
@@ -195,14 +196,15 @@ pub const RCC_BASE: u32 = 0x4002_1000;
 #[repr(C)]
 pub struct RccRegisters {
     pub reserved_00: [u32; 15], // 0x00..0x3C
-    pub apbenr1: u32,            // 0x3C
+    pub apbenr1: u32,           // 0x3C
 }
 
 const _: () = assert!(::core::mem::offset_of!(RccRegisters, apbenr1) == 0x3c);
 
 macro_rules! rcc_reg {
     ($member:ident) => {
-        $crate::registers::RCC_BASE + ::core::mem::offset_of!($crate::registers::RccRegisters, $member) as u32
+        $crate::registers::RCC_BASE
+            + ::core::mem::offset_of!($crate::registers::RccRegisters, $member) as u32
     };
 }
 pub(crate) use rcc_reg;
@@ -224,7 +226,8 @@ const _: () = assert!(::core::mem::offset_of!(DbgmcuRegisters, apb1freeze) == 0x
 
 macro_rules! dbgmcu_reg {
     ($member:ident) => {
-        $crate::registers::DBGMCU_BASE + ::core::mem::offset_of!($crate::registers::DbgmcuRegisters, $member) as u32
+        $crate::registers::DBGMCU_BASE
+            + ::core::mem::offset_of!($crate::registers::DbgmcuRegisters, $member) as u32
     };
 }
 pub(crate) use dbgmcu_reg;
@@ -288,18 +291,60 @@ pub const OPT_REG_SECR: usize = 13;
 /// swaps [`OptionRegister::value`] of [`OPT_REG_OPTR`] for [`OPTION_DEFAULT_C0X1`] on
 /// the C0 parts.
 pub const OPTION_REGISTERS: [OptionRegister; OPTION_REGISTER_COUNT] = [
-    OptionRegister { addr: FPEC_OPTION, value: OPTION_DEFAULT_G0X1 },
-    OptionRegister { addr: FPEC_PCROP1A_START, value: 0xffff_ffff },
-    OptionRegister { addr: FPEC_PCROP1A_END, value: 0x0000_0000 },
-    OptionRegister { addr: FPEC_WRP1A, value: 0x0000_00ff },
-    OptionRegister { addr: FPEC_WRP1B, value: 0x0000_00ff },
-    OptionRegister { addr: FPEC_PCROP1B_START, value: 0xffff_ffff },
-    OptionRegister { addr: FPEC_PCROP1B_END, value: 0x0000_0000 },
-    OptionRegister { addr: FPEC_PCROP2A_START, value: 0xffff_ffff },
-    OptionRegister { addr: FPEC_PCROP2A_END, value: 0x0000_0000 },
-    OptionRegister { addr: FPEC_WRP2A, value: 0x0000_00ff },
-    OptionRegister { addr: FPEC_WRP2B, value: 0x0000_00ff },
-    OptionRegister { addr: FPEC_PCROP2B_START, value: 0xffff_ffff },
-    OptionRegister { addr: FPEC_PCROP2B_END, value: 0x0000_0000 },
-    OptionRegister { addr: FPEC_SECURITY_OPT, value: 0x0000_0000 },
+    OptionRegister {
+        addr: FPEC_OPTION,
+        value: OPTION_DEFAULT_G0X1,
+    },
+    OptionRegister {
+        addr: FPEC_PCROP1A_START,
+        value: 0xffff_ffff,
+    },
+    OptionRegister {
+        addr: FPEC_PCROP1A_END,
+        value: 0x0000_0000,
+    },
+    OptionRegister {
+        addr: FPEC_WRP1A,
+        value: 0x0000_00ff,
+    },
+    OptionRegister {
+        addr: FPEC_WRP1B,
+        value: 0x0000_00ff,
+    },
+    OptionRegister {
+        addr: FPEC_PCROP1B_START,
+        value: 0xffff_ffff,
+    },
+    OptionRegister {
+        addr: FPEC_PCROP1B_END,
+        value: 0x0000_0000,
+    },
+    OptionRegister {
+        addr: FPEC_PCROP2A_START,
+        value: 0xffff_ffff,
+    },
+    OptionRegister {
+        addr: FPEC_PCROP2A_END,
+        value: 0x0000_0000,
+    },
+    OptionRegister {
+        addr: FPEC_WRP2A,
+        value: 0x0000_00ff,
+    },
+    OptionRegister {
+        addr: FPEC_WRP2B,
+        value: 0x0000_00ff,
+    },
+    OptionRegister {
+        addr: FPEC_PCROP2B_START,
+        value: 0xffff_ffff,
+    },
+    OptionRegister {
+        addr: FPEC_PCROP2B_END,
+        value: 0x0000_0000,
+    },
+    OptionRegister {
+        addr: FPEC_SECURITY_OPT,
+        value: 0x0000_0000,
+    },
 ];

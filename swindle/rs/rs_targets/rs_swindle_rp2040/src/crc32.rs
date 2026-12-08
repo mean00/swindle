@@ -102,7 +102,14 @@ pub fn crc32(cm: &CortexMAccess, addr: u32, len: usize) -> Option<u32> {
     // Step 3: run it -- it takes (length, address, scratch, scratch) and publishes the
     // checksum in `r1`, which the runner only hands out after a successful exit.
     let result = cm
-        .run_stub_result(CRC_STUB_ADDR + 4, RESULT_REG, len as u32, addr, CRC_STUB_ADDR, CRC_STUB_ADDR)
+        .run_stub_result(
+            CRC_STUB_ADDR + 4,
+            RESULT_REG,
+            len as u32,
+            addr,
+            CRC_STUB_ADDR,
+            CRC_STUB_ADDR,
+        )
         // The sniffer's output is inverted by the stub, so undo that.
         .map(|crc| crc ^ 0xffff_ffff);
 

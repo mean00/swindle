@@ -89,15 +89,24 @@ pub const ATOMIC_FLASHSTUB_WRITE: usize = 4096;
 
 // The workspace windows must stay disjoint: a stub image that outgrows its slot would
 // otherwise be silently overwritten by its neighbour.
-const _: () = assert!(CRC_STUB_ADDR + crate::flashstub::RP2350_CRC32_ARM_BIN_LEN as u32 <= STUB_STACK_LOCATION);
-const _: () = assert!(CRC_STUB_ADDR + crate::flashstub::RP2350_CRC32_RISCV_BIN_LEN as u32 <= STUB_STACK_LOCATION);
+const _: () = assert!(
+    CRC_STUB_ADDR + crate::flashstub::RP2350_CRC32_ARM_BIN_LEN as u32 <= STUB_STACK_LOCATION
+);
+const _: () = assert!(
+    CRC_STUB_ADDR + crate::flashstub::RP2350_CRC32_RISCV_BIN_LEN as u32 <= STUB_STACK_LOCATION
+);
 const _: () = assert!(STUB_STACK_LOCATION < STUB_STACKEND_LOCATION);
 const _: () = assert!(STUB_STACKEND_LOCATION <= STUB_CODE_LOCATION_WRITE);
-const _: () = assert!(STUB_CODE_LOCATION_WRITE + crate::flashstub::RP2350_WRITE_ARM_BIN_LEN as u32 <= STUB_DATA_LOCATION);
 const _: () = assert!(
-    STUB_CODE_LOCATION_WRITE + crate::flashstub::RP2350_WRITE_RISCV_BIN_LEN as u32 <= STUB_DATA_LOCATION
+    STUB_CODE_LOCATION_WRITE + crate::flashstub::RP2350_WRITE_ARM_BIN_LEN as u32
+        <= STUB_DATA_LOCATION
 );
-const _: () = assert!(STUB_DATA_LOCATION + ATOMIC_FLASHSTUB_WRITE as u32 <= SRAM_BASE + SRAM_SIZE as u32);
+const _: () = assert!(
+    STUB_CODE_LOCATION_WRITE + crate::flashstub::RP2350_WRITE_RISCV_BIN_LEN as u32
+        <= STUB_DATA_LOCATION
+);
+const _: () =
+    assert!(STUB_DATA_LOCATION + ATOMIC_FLASHSTUB_WRITE as u32 <= SRAM_BASE + SRAM_SIZE as u32);
 
 // --- Register access modes (C `RP2350_REG_ACCESS_*`) ---------------------------
 
@@ -119,7 +128,6 @@ pub const XIP_CACHE_INVALIDATE_BY_ADDRESS: u32 = 2;
 /// Clean the line holding an address.
 pub const XIP_CACHE_CLEAN_BY_ADDRESS: u32 = 3;
 
-
 // --- RESETS -------------------------------------------------------------------
 
 pub const RESETS_BASE: u32 = 0x4002_0000;
@@ -137,7 +145,8 @@ const _: () = assert!(::core::mem::offset_of!(ResetsRegisters, reset_done) == 0x
 #[macro_export]
 macro_rules! resets_reg {
     ($member:ident) => {
-        ($crate::registers::RESETS_BASE + ::core::mem::offset_of!($crate::registers::ResetsRegisters, $member) as u32)
+        ($crate::registers::RESETS_BASE
+            + ::core::mem::offset_of!($crate::registers::ResetsRegisters, $member) as u32)
     };
 }
 pub use resets_reg;
@@ -160,17 +169,17 @@ pub const GPIO_QSPI_BASE: u32 = 0x4003_0000;
 #[repr(C)]
 pub struct GpioQspiRegisters {
     pub reserved_00: [u32; 5], // 0x000..0x014
-    pub sclk_ctrl: u32,         // 0x014
-    pub cs_status: u32,         // 0x018
-    pub cs_ctrl: u32,           // 0x01c
-    pub sd0_status: u32,        // 0x020
-    pub sd0_ctrl: u32,          // 0x024
-    pub sd1_status: u32,        // 0x028
-    pub sd1_ctrl: u32,          // 0x02c
-    pub sd2_status: u32,        // 0x030
-    pub sd2_ctrl: u32,          // 0x034
-    pub sd3_status: u32,        // 0x038
-    pub sd3_ctrl: u32,          // 0x03c
+    pub sclk_ctrl: u32,        // 0x014
+    pub cs_status: u32,        // 0x018
+    pub cs_ctrl: u32,          // 0x01c
+    pub sd0_status: u32,       // 0x020
+    pub sd0_ctrl: u32,         // 0x024
+    pub sd1_status: u32,       // 0x028
+    pub sd1_ctrl: u32,         // 0x02c
+    pub sd2_status: u32,       // 0x030
+    pub sd2_ctrl: u32,         // 0x034
+    pub sd3_status: u32,       // 0x038
+    pub sd3_ctrl: u32,         // 0x03c
 }
 
 const _: () = assert!(::core::mem::offset_of!(GpioQspiRegisters, sclk_ctrl) == 0x014);
@@ -180,7 +189,8 @@ const _: () = assert!(::core::mem::offset_of!(GpioQspiRegisters, sd3_ctrl) == 0x
 #[macro_export]
 macro_rules! gpio_qspi_reg {
     ($member:ident) => {
-        $crate::registers::GPIO_QSPI_BASE + ::core::mem::offset_of!($crate::registers::GpioQspiRegisters, $member) as u32
+        $crate::registers::GPIO_QSPI_BASE
+            + ::core::mem::offset_of!($crate::registers::GpioQspiRegisters, $member) as u32
     };
 }
 pub use gpio_qspi_reg;
@@ -225,7 +235,8 @@ const _: () = assert!(::core::mem::offset_of!(PadsQspiRegisters, cs) == 0x018);
 #[macro_export]
 macro_rules! pads_qspi_reg {
     ($member:ident) => {
-        $crate::registers::PADS_QSPI_BASE + ::core::mem::offset_of!($crate::registers::PadsQspiRegisters, $member) as u32
+        $crate::registers::PADS_QSPI_BASE
+            + ::core::mem::offset_of!($crate::registers::PadsQspiRegisters, $member) as u32
     };
 }
 pub use pads_qspi_reg;
@@ -254,7 +265,6 @@ pub const PADS_QSPI_GPIO_OUTPUT_DISABLE: u32 = 1 << 7;
 /// (C `RP2350_PADS_QSPI_GPIO_ISOLATE`).
 pub const PADS_QSPI_GPIO_ISOLATE: u32 = 1 << 8;
 
-
 // --- QMI (the SPI controller behind the QSPI pads) -----------------------------
 
 pub const QMI_BASE: u32 = 0x400d_0000;
@@ -272,7 +282,8 @@ const _: () = assert!(::core::mem::offset_of!(QmiRegisters, direct_rx) == 0x08);
 #[macro_export]
 macro_rules! qmi_reg {
     ($member:ident) => {
-        ($crate::registers::QMI_BASE + ::core::mem::offset_of!($crate::registers::QmiRegisters, $member) as u32)
+        ($crate::registers::QMI_BASE
+            + ::core::mem::offset_of!($crate::registers::QmiRegisters, $member) as u32)
     };
 }
 pub use qmi_reg;

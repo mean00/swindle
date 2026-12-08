@@ -219,18 +219,19 @@ fn run_stub_ret_internal(
     cm.reg_write(RegId::Arg(3), &r3.to_le_bytes()).ok()?;
 
     if let Some(sp_val) = stack
-        && sp_val != 0 {
-            cm.reg_write(RegId::Sp, &sp_val.to_le_bytes()).ok()?;
-            cm.reg_write(ArmRegId::Msp, &sp_val.to_le_bytes()).ok()?;
-            if cm.has_trustzone() {
-                cm.reg_write(ArmRegId::MspNs, &sp_val.to_le_bytes()).ok()?;
-                cm.reg_write(ArmRegId::MspS, &sp_val.to_le_bytes()).ok()?;
-                cm.reg_write(ArmRegId::MsplimNs, &0u32.to_le_bytes()).ok()?;
-                cm.reg_write(ArmRegId::MsplimS, &0u32.to_le_bytes()).ok()?;
-                cm.reg_write(ArmRegId::PsplimNs, &0u32.to_le_bytes()).ok()?;
-                cm.reg_write(ArmRegId::PsplimS, &0u32.to_le_bytes()).ok()?;
-            }
+        && sp_val != 0
+    {
+        cm.reg_write(RegId::Sp, &sp_val.to_le_bytes()).ok()?;
+        cm.reg_write(ArmRegId::Msp, &sp_val.to_le_bytes()).ok()?;
+        if cm.has_trustzone() {
+            cm.reg_write(ArmRegId::MspNs, &sp_val.to_le_bytes()).ok()?;
+            cm.reg_write(ArmRegId::MspS, &sp_val.to_le_bytes()).ok()?;
+            cm.reg_write(ArmRegId::MsplimNs, &0u32.to_le_bytes()).ok()?;
+            cm.reg_write(ArmRegId::MsplimS, &0u32.to_le_bytes()).ok()?;
+            cm.reg_write(ArmRegId::PsplimNs, &0u32.to_le_bytes()).ok()?;
+            cm.reg_write(ArmRegId::PsplimS, &0u32.to_le_bytes()).ok()?;
         }
+    }
     cm.reg_write(RegId::Pc, &loadaddr.to_le_bytes()).ok()?;
     cm.reg_write(RegId::Status, &CORTEXM_XPSR_THUMB.to_le_bytes())
         .ok()?;

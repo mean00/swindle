@@ -197,9 +197,10 @@ fn run_stub_internal(
 
     // 3. Set SP if specified and non-zero
     if let Some(sp_val) = sp
-        && sp_val != 0 {
-            ok = ok && hart.gpr_write(RV_REG_SP, sp_val).is_ok();
-        }
+        && sp_val != 0
+    {
+        ok = ok && hart.gpr_write(RV_REG_SP, sp_val).is_ok();
+    }
 
     // 4. Load parameters into a0..a3
     ok = ok

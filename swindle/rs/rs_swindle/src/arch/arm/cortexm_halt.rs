@@ -126,9 +126,10 @@ pub(crate) fn halt_resume(target: *mut Target, step: bool) {
     /* Stepping off a breakpoint instruction must not trap on it again. */
     if on_bkpt {
         if let Ok(pc) = pc_read(target)
-            && read16(target, pc) & 0xff00 == 0xbe00 {
-                let _ = pc_write(target, pc.wrapping_add(2));
-            }
+            && read16(target, pc) & 0xff00 == 0xbe00
+        {
+            let _ = pc_write(target, pc.wrapping_add(2));
+        }
         let _ = with_priv(target, |priv_| priv_.on_bkpt = false);
     }
 

@@ -83,4 +83,3 @@ pub unsafe extern "C" fn riscv_rust_target_probe(target: *mut Target) -> bool {
         wch_probe(target) || rp2350_probe(target)
     }
 }
-

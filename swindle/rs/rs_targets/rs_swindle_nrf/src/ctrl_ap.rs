@@ -26,8 +26,8 @@
 
 //! Nordic Semiconductor Access Port (CTRL-AP) recovery drivers.
 
-use core::ffi::c_void;
 use crate::registers::*;
+use core::ffi::c_void;
 use rsbmp::arch::arm::c_seam;
 use rsbmp::arch::arm::cortex::AccessPort;
 use rsbmp::target::{Target, TargetView, target_new};

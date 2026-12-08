@@ -565,9 +565,10 @@ pub unsafe fn target_list_free() {
             }
 
             if !(*cur).priv_state.is_null()
-                && let Some(priv_free) = (*cur).priv_free {
-                    priv_free((*cur).priv_state);
-                }
+                && let Some(priv_free) = (*cur).priv_free
+            {
+                priv_free((*cur).priv_state);
+            }
 
             crate::arena::swindle_session_free(cur.cast());
 

@@ -15,8 +15,8 @@
 
 use crate::driver;
 use crate::flash;
-use rs_swindle_stm32_common::output::{partial_match, print_uid};
 use crate::registers::*;
+use rs_swindle_stm32_common::output::{partial_match, print_uid};
 use rsbmp::bmplogger::G;
 use rsbmp::commands::{CallbackType, CommandTree};
 use rsbmp::encoder::encoder;

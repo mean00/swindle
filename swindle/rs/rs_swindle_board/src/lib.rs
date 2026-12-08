@@ -30,11 +30,7 @@ mod board;
 #[path = "rp2xxx/rp_carrier.rs"]
 mod board;
 
-#[cfg(not(any(
-    feature = "ln48",
-    feature = "ln64",
-    feature = "rp_carrier"
-)))]
+#[cfg(not(any(feature = "ln48", feature = "ln64", feature = "rp_carrier")))]
 compile_error!(
     "exactly one board feature must be enabled (ln48, ln64, rp_carrier) — see swindle/board.cmake"
 );

@@ -35,16 +35,16 @@ pub const FLASH_CONTROLLER_BASE: u32 = 0x4002_2000;
 
 #[repr(C)]
 pub struct FlashRegisters {
-    pub ws: u32,        // 0x00 Wait states / access control
-    pub keyr: u32,      // 0x04 FPEC key
-    pub obkeyr: u32,    // 0x08 Option byte key
-    pub statr: u32,     // 0x0C Status
-    pub ctlr: u32,      // 0x10 Configuration / control
-    pub addr: u32,      // 0x14 Address
-    pub filler: u32,    // 0x18
-    pub obr: u32,       // 0x1C Option byte
-    pub wpr: u32,       // 0x20 Write protection
-    pub modekeyr: u32,  // 0x24 Extended (fast mode) key
+    pub ws: u32,       // 0x00 Wait states / access control
+    pub keyr: u32,     // 0x04 FPEC key
+    pub obkeyr: u32,   // 0x08 Option byte key
+    pub statr: u32,    // 0x0C Status
+    pub ctlr: u32,     // 0x10 Configuration / control
+    pub addr: u32,     // 0x14 Address
+    pub filler: u32,   // 0x18
+    pub obr: u32,      // 0x1C Option byte
+    pub wpr: u32,      // 0x20 Write protection
+    pub modekeyr: u32, // 0x24 Extended (fast mode) key
 }
 
 /// Address of a [`FlashRegisters`] member in the target: `FLASH_CONTROLLER_BASE + offsetof(member)`.
@@ -68,31 +68,31 @@ pub const FLASH_KEY1: u32 = 0x4567_0123;
 pub const FLASH_KEY2: u32 = 0xcdef_89ab;
 
 // --- FLASH_STATR Register Bits ---
-pub const FMC_STAT_BUSY: u32 = 1 << 0;     // Flash operation in progress
-pub const FMC_STAT_WR_BUSY: u32 = 1 << 1;  // Fast programming write buffer busy
-pub const FMC_STAT_PG_ERR: u32 = 1 << 3;   // Program error
-pub const FMC_STAT_WP_ERR: u32 = 1 << 4;   // Write protection error
-pub const FMC_STAT_WP_ENDF: u32 = 1 << 5;  // End of operation flag
+pub const FMC_STAT_BUSY: u32 = 1 << 0; // Flash operation in progress
+pub const FMC_STAT_WR_BUSY: u32 = 1 << 1; // Fast programming write buffer busy
+pub const FMC_STAT_PG_ERR: u32 = 1 << 3; // Program error
+pub const FMC_STAT_WP_ERR: u32 = 1 << 4; // Write protection error
+pub const FMC_STAT_WP_ENDF: u32 = 1 << 5; // End of operation flag
 
 // --- FLASH_CTLR Register Bits ---
-pub const FMC_CTL_PG: u32 = 1 << 0;               // Standard programming
-pub const FMC_CTL_PER: u32 = 1 << 1;              // Standard page erase
-pub const FMC_CTL_MER: u32 = 1 << 2;              // Whole chip erase
-pub const FMC_CTL_OBPG: u32 = 1 << 4;             // Option byte programming
-pub const FMC_CTL_START: u32 = 1 << 6;            // Start erase/programming
-pub const FMC_CTL_LK: u32 = 1 << 7;               // Lock bit
-pub const FMC_CTL_FASTUNLOCK: u32 = 1 << 15;      // Fast programming lock bit
-pub const FMC_CTL_FASTPROGRAM: u32 = 1 << 16;     // Fast 256-byte page programming mode
-pub const FMC_CTL_FASTERASE: u32 = 1 << 17;       // Fast 256-byte page erase mode
-pub const FMC_CTL_BER32: u32 = 1 << 18;           // Block erase 32 KB
+pub const FMC_CTL_PG: u32 = 1 << 0; // Standard programming
+pub const FMC_CTL_PER: u32 = 1 << 1; // Standard page erase
+pub const FMC_CTL_MER: u32 = 1 << 2; // Whole chip erase
+pub const FMC_CTL_OBPG: u32 = 1 << 4; // Option byte programming
+pub const FMC_CTL_START: u32 = 1 << 6; // Start erase/programming
+pub const FMC_CTL_LK: u32 = 1 << 7; // Lock bit
+pub const FMC_CTL_FASTUNLOCK: u32 = 1 << 15; // Fast programming lock bit
+pub const FMC_CTL_FASTPROGRAM: u32 = 1 << 16; // Fast 256-byte page programming mode
+pub const FMC_CTL_FASTERASE: u32 = 1 << 17; // Fast 256-byte page erase mode
+pub const FMC_CTL_BER32: u32 = 1 << 18; // Block erase 32 KB
 // RM V2.2 (32.4) documents bit 19 as BER64 "Perform a 64KB erase", with its own procedure
 // (32.5.7 "Fast Erase erases in blocks (64K bytes)"); the V2.5 text lists [20:19] as
 // reserved. Keep the mode: it is the only way to erase 64 KB in a single operation.
-pub const FMC_CTL_BER64: u32 = 1 << 19;           // Block erase 64 KB
-pub const FMC_CTL_FASTSTART: u32 = 1 << 21;       // Start fast programming
-pub const FMC_CTL_RSENACT: u32 = 1 << 22;         // RSEN_ACT bit
-pub const FMC_CTL_EHMOD: u32 = 1 << 24;           // Enhanced read mode enable
-pub const FMC_CTL_SCKMOD: u32 = 1 << 25;          // Flash access clock: 1=SYSCLK, 0=SYSCLK/2
+pub const FMC_CTL_BER64: u32 = 1 << 19; // Block erase 64 KB
+pub const FMC_CTL_FASTSTART: u32 = 1 << 21; // Start fast programming
+pub const FMC_CTL_RSENACT: u32 = 1 << 22; // RSEN_ACT bit
+pub const FMC_CTL_EHMOD: u32 = 1 << 24; // Enhanced read mode enable
+pub const FMC_CTL_SCKMOD: u32 = 1 << 25; // Flash access clock: 1=SYSCLK, 0=SYSCLK/2
 
 // --- RCC Register Block ---
 pub const RCC_BASE: u32 = 0x4002_1000;
@@ -196,26 +196,34 @@ pub static ERASE_SIZES: [usize; 4] = [
 pub const FLASH_TIMEOUT_ITERS: usize = 50_000;
 
 // --- In-SRAM Flashstub Configuration ---
-pub const STUB_STACK_LOCATION: u32 = RAM_ADDRESS + 2 * 1024;        // 0x2000_0800
+pub const STUB_STACK_LOCATION: u32 = RAM_ADDRESS + 2 * 1024; // 0x2000_0800
 pub const STUB_STACKEND_LOCATION: u32 = RAM_ADDRESS + 4 * 1024 - 16; // 0x2000_0ff0
-pub const STUB_CODE_LOCATION_ERASE: u32 = RAM_ADDRESS + 4 * 1024;   // 0x2000_1000
+pub const STUB_CODE_LOCATION_ERASE: u32 = RAM_ADDRESS + 4 * 1024; // 0x2000_1000
 pub const STUB_CODE_LOCATION_WRITE: u32 = STUB_CODE_LOCATION_ERASE + 512; // 0x2000_1200
-pub const STUB_CODE_LOCATION_CRC: u32 = RAM_ADDRESS + 5 * 1024;     // 0x2000_1400
-pub const STUB_DATA_LOCATION: u32 = RAM_ADDRESS + 6 * 1024;         // 0x2000_1800
+pub const STUB_CODE_LOCATION_CRC: u32 = RAM_ADDRESS + 5 * 1024; // 0x2000_1400
+pub const STUB_DATA_LOCATION: u32 = RAM_ADDRESS + 6 * 1024; // 0x2000_1800
 pub const ATOMIC_FLASHSTUB_WRITE: usize = 4 * 1024;
 
 /// SRAM window the driver borrows for stub code, stub stack and stub data.
 ///
 /// A CRC that covered part of it would include the CRC stub's own bytes (the stub runs
 /// from there), so such a range is left to the software CRC.
-pub const STUB_WORKSPACE_START: u32 = STUB_STACK_LOCATION;                        // 0x2000_0800
+pub const STUB_WORKSPACE_START: u32 = STUB_STACK_LOCATION; // 0x2000_0800
 pub const STUB_WORKSPACE_END: u32 = STUB_DATA_LOCATION + ATOMIC_FLASHSTUB_WRITE as u32; // 0x2000_2800
 
 // The three stub images own one 512-byte slot each and the chunk starts at STUB_DATA_LOCATION:
 // closing that gap silently would let one image overwrite the next.
-const _: () = assert!(STUB_CODE_LOCATION_ERASE + crate::flashstub::CH32V3X_ERASE_BIN.len() as u32 <= STUB_CODE_LOCATION_WRITE);
-const _: () = assert!(STUB_CODE_LOCATION_WRITE + crate::flashstub::CH32V3X_WRITE_BIN.len() as u32 <= STUB_CODE_LOCATION_CRC);
-const _: () = assert!(STUB_CODE_LOCATION_CRC + crate::flashstub::CH32V3X_CRC32_BIN.len() as u32 <= STUB_DATA_LOCATION);
+const _: () = assert!(
+    STUB_CODE_LOCATION_ERASE + crate::flashstub::CH32V3X_ERASE_BIN.len() as u32
+        <= STUB_CODE_LOCATION_WRITE
+);
+const _: () = assert!(
+    STUB_CODE_LOCATION_WRITE + crate::flashstub::CH32V3X_WRITE_BIN.len() as u32
+        <= STUB_CODE_LOCATION_CRC
+);
+const _: () = assert!(
+    STUB_CODE_LOCATION_CRC + crate::flashstub::CH32V3X_CRC32_BIN.len() as u32 <= STUB_DATA_LOCATION
+);
 const _: () = assert!(STUB_STACK_LOCATION < STUB_STACKEND_LOCATION);
 
 // --- Buffered ("new generation") FPEC: CH32V205 -----------------------------------------

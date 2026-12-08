@@ -60,20 +60,160 @@ struct Part {
 
 /// The parts this driver drives (C `stm32f4_get_chip_name` + `stm32f4_attach`).
 static PARTS: [Part; 14] = [
-    Part { id: PART_STM32F20X, name: "STM32F2\0", flash_kib: 1024, dtcm_kib: 0, ram_kib: 128, ccm: false, dual_bank: false, f7: false, large_sectors: false },
-    Part { id: PART_STM32F40X, name: "STM32F40x\0", flash_kib: 1024, dtcm_kib: 0, ram_kib: 128, ccm: true, dual_bank: false, f7: false, large_sectors: false },
-    Part { id: PART_STM32F42X, name: "STM32F42x\0", flash_kib: 2048, dtcm_kib: 0, ram_kib: 192, ccm: true, dual_bank: true, f7: false, large_sectors: false },
-    Part { id: PART_STM32F446, name: "STM32F446\0", flash_kib: 512, dtcm_kib: 0, ram_kib: 128, ccm: false, dual_bank: false, f7: false, large_sectors: false },
-    Part { id: PART_STM32F401C, name: "STM32F401C\0", flash_kib: 256, dtcm_kib: 0, ram_kib: 64, ccm: false, dual_bank: false, f7: false, large_sectors: false },
-    Part { id: PART_STM32F411, name: "STM32F411\0", flash_kib: 512, dtcm_kib: 0, ram_kib: 128, ccm: false, dual_bank: false, f7: false, large_sectors: false },
-    Part { id: PART_STM32F401E, name: "STM32F401E\0", flash_kib: 512, dtcm_kib: 0, ram_kib: 96, ccm: false, dual_bank: false, f7: false, large_sectors: false },
-    Part { id: PART_STM32F46X, name: "STM32F47x\0", flash_kib: 512, dtcm_kib: 0, ram_kib: 320, ccm: true, dual_bank: true, f7: false, large_sectors: false },
-    Part { id: PART_STM32F412, name: "STM32F412\0", flash_kib: 1024, dtcm_kib: 0, ram_kib: 256, ccm: false, dual_bank: false, f7: false, large_sectors: false },
-    Part { id: PART_STM32F74X, name: "STM32F74x\0", flash_kib: 1024, dtcm_kib: 64, ram_kib: 256, ccm: false, dual_bank: false, f7: true, large_sectors: true },
-    Part { id: PART_STM32F76X, name: "STM32F76x\0", flash_kib: 2048, dtcm_kib: 128, ram_kib: 384, ccm: false, dual_bank: true, f7: true, large_sectors: true },
-    Part { id: PART_STM32F72X, name: "STM32F72x\0", flash_kib: 512, dtcm_kib: 64, ram_kib: 192, ccm: false, dual_bank: false, f7: true, large_sectors: false },
-    Part { id: PART_STM32F410, name: "STM32F410\0", flash_kib: 128, dtcm_kib: 0, ram_kib: 32, ccm: false, dual_bank: false, f7: false, large_sectors: false },
-    Part { id: PART_STM32F413, name: "STM32F413\0", flash_kib: 1536, dtcm_kib: 0, ram_kib: 320, ccm: false, dual_bank: false, f7: false, large_sectors: false },
+    Part {
+        id: PART_STM32F20X,
+        name: "STM32F2\0",
+        flash_kib: 1024,
+        dtcm_kib: 0,
+        ram_kib: 128,
+        ccm: false,
+        dual_bank: false,
+        f7: false,
+        large_sectors: false,
+    },
+    Part {
+        id: PART_STM32F40X,
+        name: "STM32F40x\0",
+        flash_kib: 1024,
+        dtcm_kib: 0,
+        ram_kib: 128,
+        ccm: true,
+        dual_bank: false,
+        f7: false,
+        large_sectors: false,
+    },
+    Part {
+        id: PART_STM32F42X,
+        name: "STM32F42x\0",
+        flash_kib: 2048,
+        dtcm_kib: 0,
+        ram_kib: 192,
+        ccm: true,
+        dual_bank: true,
+        f7: false,
+        large_sectors: false,
+    },
+    Part {
+        id: PART_STM32F446,
+        name: "STM32F446\0",
+        flash_kib: 512,
+        dtcm_kib: 0,
+        ram_kib: 128,
+        ccm: false,
+        dual_bank: false,
+        f7: false,
+        large_sectors: false,
+    },
+    Part {
+        id: PART_STM32F401C,
+        name: "STM32F401C\0",
+        flash_kib: 256,
+        dtcm_kib: 0,
+        ram_kib: 64,
+        ccm: false,
+        dual_bank: false,
+        f7: false,
+        large_sectors: false,
+    },
+    Part {
+        id: PART_STM32F411,
+        name: "STM32F411\0",
+        flash_kib: 512,
+        dtcm_kib: 0,
+        ram_kib: 128,
+        ccm: false,
+        dual_bank: false,
+        f7: false,
+        large_sectors: false,
+    },
+    Part {
+        id: PART_STM32F401E,
+        name: "STM32F401E\0",
+        flash_kib: 512,
+        dtcm_kib: 0,
+        ram_kib: 96,
+        ccm: false,
+        dual_bank: false,
+        f7: false,
+        large_sectors: false,
+    },
+    Part {
+        id: PART_STM32F46X,
+        name: "STM32F47x\0",
+        flash_kib: 512,
+        dtcm_kib: 0,
+        ram_kib: 320,
+        ccm: true,
+        dual_bank: true,
+        f7: false,
+        large_sectors: false,
+    },
+    Part {
+        id: PART_STM32F412,
+        name: "STM32F412\0",
+        flash_kib: 1024,
+        dtcm_kib: 0,
+        ram_kib: 256,
+        ccm: false,
+        dual_bank: false,
+        f7: false,
+        large_sectors: false,
+    },
+    Part {
+        id: PART_STM32F74X,
+        name: "STM32F74x\0",
+        flash_kib: 1024,
+        dtcm_kib: 64,
+        ram_kib: 256,
+        ccm: false,
+        dual_bank: false,
+        f7: true,
+        large_sectors: true,
+    },
+    Part {
+        id: PART_STM32F76X,
+        name: "STM32F76x\0",
+        flash_kib: 2048,
+        dtcm_kib: 128,
+        ram_kib: 384,
+        ccm: false,
+        dual_bank: true,
+        f7: true,
+        large_sectors: true,
+    },
+    Part {
+        id: PART_STM32F72X,
+        name: "STM32F72x\0",
+        flash_kib: 512,
+        dtcm_kib: 64,
+        ram_kib: 192,
+        ccm: false,
+        dual_bank: false,
+        f7: true,
+        large_sectors: false,
+    },
+    Part {
+        id: PART_STM32F410,
+        name: "STM32F410\0",
+        flash_kib: 128,
+        dtcm_kib: 0,
+        ram_kib: 32,
+        ccm: false,
+        dual_bank: false,
+        f7: false,
+        large_sectors: false,
+    },
+    Part {
+        id: PART_STM32F413,
+        name: "STM32F413\0",
+        flash_kib: 1536,
+        dtcm_kib: 0,
+        ram_kib: 320,
+        ccm: false,
+        dual_bank: false,
+        f7: false,
+        large_sectors: false,
+    },
 ];
 
 /// Everything the `mon` commands of this family need to know about the part.
@@ -136,13 +276,48 @@ fn bank_group(group: usize, bank_length: usize, large: bool) -> Option<(usize, u
 
 /// The flash map of the GD32F4 parts.
 static GD32F4_REGIONS: [Region; 7] = [
-    Region { start: 0x0800_0000, length: 0x1_0000, blocksize: 0x4000, base_sector: 0 },
-    Region { start: 0x0801_0000, length: 0x1_0000, blocksize: 0x1_0000, base_sector: 4 },
-    Region { start: 0x0802_0000, length: 0xe_0000, blocksize: 0x2_0000, base_sector: 5 },
-    Region { start: 0x0810_0000, length: 0x1_0000, blocksize: 0x4000, base_sector: 16 },
-    Region { start: 0x0811_0000, length: 0x1_0000, blocksize: 0x1_0000, base_sector: 20 },
-    Region { start: 0x0812_0000, length: 0xe_0000, blocksize: 0x2_0000, base_sector: 21 },
-    Region { start: 0x0820_0000, length: 0x10_0000, blocksize: 0x4_0000, base_sector: 12 },
+    Region {
+        start: 0x0800_0000,
+        length: 0x1_0000,
+        blocksize: 0x4000,
+        base_sector: 0,
+    },
+    Region {
+        start: 0x0801_0000,
+        length: 0x1_0000,
+        blocksize: 0x1_0000,
+        base_sector: 4,
+    },
+    Region {
+        start: 0x0802_0000,
+        length: 0xe_0000,
+        blocksize: 0x2_0000,
+        base_sector: 5,
+    },
+    Region {
+        start: 0x0810_0000,
+        length: 0x1_0000,
+        blocksize: 0x4000,
+        base_sector: 16,
+    },
+    Region {
+        start: 0x0811_0000,
+        length: 0x1_0000,
+        blocksize: 0x1_0000,
+        base_sector: 20,
+    },
+    Region {
+        start: 0x0812_0000,
+        length: 0xe_0000,
+        blocksize: 0x2_0000,
+        base_sector: 21,
+    },
+    Region {
+        start: 0x0820_0000,
+        length: 0x10_0000,
+        blocksize: 0x4_0000,
+        base_sector: 12,
+    },
 ];
 
 /// The driver instance for one probed part.
@@ -194,7 +369,11 @@ impl F4Driver {
         let sources = [
             (FLASH_BANK1_BASE, 0u8, self.part.large_sectors),
             (F7_ITCM_FLASH_BASE, 0u8, self.part.large_sectors),
-            (FLASH_BANK1_BASE + bank_length_u32, BANK2_FIRST_SECTOR, false),
+            (
+                FLASH_BANK1_BASE + bank_length_u32,
+                BANK2_FIRST_SECTOR,
+                false,
+            ),
             (
                 F7_ITCM_FLASH_BASE + bank_length_u32,
                 BANK2_FIRST_SECTOR,
@@ -214,7 +393,8 @@ impl F4Driver {
                 continue;
             }
             for (group, &first_sector) in GROUP_FIRST_SECTOR.iter().enumerate() {
-                let Some((offset, length, blocksize)) = bank_group(group, bank_length, *large) else {
+                let Some((offset, length, blocksize)) = bank_group(group, bank_length, *large)
+                else {
                     break;
                 };
                 if slot == index {
@@ -244,9 +424,39 @@ impl F4Driver {
 }
 
 static GD32F4_PARTS: [Part; 3] = [
-    Part { id: PART_GD32F450, name: "GD32F450\0", flash_kib: 0, dtcm_kib: 0, ram_kib: 320, ccm: true, dual_bank: false, f7: false, large_sectors: false },
-    Part { id: PART_GD32F470, name: "GD32F470\0", flash_kib: 0, dtcm_kib: 0, ram_kib: 320, ccm: true, dual_bank: false, f7: false, large_sectors: false },
-    Part { id: PART_GD32F405, name: "GD32F405\0", flash_kib: 0, dtcm_kib: 0, ram_kib: 320, ccm: true, dual_bank: false, f7: false, large_sectors: false },
+    Part {
+        id: PART_GD32F450,
+        name: "GD32F450\0",
+        flash_kib: 0,
+        dtcm_kib: 0,
+        ram_kib: 320,
+        ccm: true,
+        dual_bank: false,
+        f7: false,
+        large_sectors: false,
+    },
+    Part {
+        id: PART_GD32F470,
+        name: "GD32F470\0",
+        flash_kib: 0,
+        dtcm_kib: 0,
+        ram_kib: 320,
+        ccm: true,
+        dual_bank: false,
+        f7: false,
+        large_sectors: false,
+    },
+    Part {
+        id: PART_GD32F405,
+        name: "GD32F405\0",
+        flash_kib: 0,
+        dtcm_kib: 0,
+        ram_kib: 320,
+        ccm: true,
+        dual_bank: false,
+        f7: false,
+        large_sectors: false,
+    },
 ];
 
 fn part_by_id(part_id: u16) -> Option<&'static Part> {
@@ -281,18 +491,14 @@ pub fn probe_stm32(cm: &mut CortexMAccess) -> Option<F4Driver> {
     } else {
         TOPT_NON_HALTING_MEM_IO
     };
-    Some(
-        F4Driver::new(part, use_dual_bank, false, options).finish(cm),
-    )
+    Some(F4Driver::new(part, use_dual_bank, false, options).finish(cm))
 }
 
 /// Probe a GD32F4 part (C `gd32f4_probe`).
 pub fn probe_gd32(cm: &mut CortexMAccess) -> Option<F4Driver> {
     let part_id = read_idcode(cm);
     let part = GD32F4_PARTS.iter().find(|part| part.id == part_id)?;
-    Some(
-        F4Driver::new(part, false, true, TOPT_NON_HALTING_MEM_IO).finish(cm),
-    )
+    Some(F4Driver::new(part, false, true, TOPT_NON_HALTING_MEM_IO).finish(cm))
 }
 
 const _: () = assert!(core::mem::size_of::<F4Driver>() <= rsbmp::target::DRIVER_STORAGE_SIZE);
@@ -345,7 +551,8 @@ impl RustArmTargetDriver for F4Driver {
             gdb_println!("stm32f4: no flash region at 0x", Hex(addr));
             return false;
         };
-        let sector = usize::from(region.base_sector) + (addr - region.start) as usize / region.blocksize;
+        let sector =
+            usize::from(region.base_sector) + (addr - region.start) as usize / region.blocksize;
         flash::erase_sector(cm, sector as u8, self.psize)
     }
 

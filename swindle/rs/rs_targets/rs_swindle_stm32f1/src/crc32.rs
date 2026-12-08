@@ -33,8 +33,8 @@
 //! packet (and so `compare-sections`) fast on these parts.
 
 use crate::flashstub_crc32::{GD32_CRC32_BIN, GD32_CRC32_BIN_LEN};
-use rsbmp::target::{CortexMAccess, RegId};
 use rsbmp::target::cortexm_access::temporary_buffer;
+use rsbmp::target::{CortexMAccess, RegId};
 
 /// Where the stub is loaded: the start of the main SRAM on every part this driver probes.
 const STUB_ADDR: u32 = 0x2000_0000;

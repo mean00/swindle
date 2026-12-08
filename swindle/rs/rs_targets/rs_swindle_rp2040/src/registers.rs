@@ -118,7 +118,8 @@ const _: () = assert!(::core::mem::offset_of!(ClocksRegisters, wake_en1) == 0xa4
 
 macro_rules! clocks_reg {
     ($member:ident) => {
-        $crate::registers::CLOCKS_BASE + ::core::mem::offset_of!($crate::registers::ClocksRegisters, $member) as u32
+        $crate::registers::CLOCKS_BASE
+            + ::core::mem::offset_of!($crate::registers::ClocksRegisters, $member) as u32
     };
 }
 pub(crate) use clocks_reg;
@@ -158,7 +159,8 @@ const _: () = assert!(::core::mem::offset_of!(GpioQspiRegisters, sd3_ctrl) == 0x
 
 macro_rules! gpio_qspi_reg {
     ($member:ident) => {
-        $crate::registers::GPIO_QSPI_BASE + ::core::mem::offset_of!($crate::registers::GpioQspiRegisters, $member) as u32
+        $crate::registers::GPIO_QSPI_BASE
+            + ::core::mem::offset_of!($crate::registers::GpioQspiRegisters, $member) as u32
     };
 }
 pub(crate) use gpio_qspi_reg;
@@ -208,7 +210,8 @@ const _: () = assert!(::core::mem::offset_of!(PadsQspiRegisters, gpio_sd3) == 0x
 
 macro_rules! pads_qspi_reg {
     ($member:ident) => {
-        $crate::registers::PADS_QSPI_BASE + ::core::mem::offset_of!($crate::registers::PadsQspiRegisters, $member) as u32
+        $crate::registers::PADS_QSPI_BASE
+            + ::core::mem::offset_of!($crate::registers::PadsQspiRegisters, $member) as u32
     };
 }
 pub(crate) use pads_qspi_reg;
@@ -232,30 +235,29 @@ pub const PADS_QSPI_GPIO_SD0_PUE_BITS: u32 = 0x0000_0008;
 /// Pad pull down (C `RP_PADS_QSPI_GPIO_SD0_PDE_BITS`).
 pub const PADS_QSPI_GPIO_SD0_PDE_BITS: u32 = 0x0000_0004;
 
-
 // --- SSI (the SPI controller behind the QSPI pads) -----------------------------
 
 pub const SSI_BASE: u32 = 0x1800_0000;
 
 #[repr(C)]
 pub struct SsiRegisters {
-    pub ctrl0: u32,              // 0x00
-    pub ctrl1: u32,              // 0x04
-    pub enable: u32,             // 0x08
-    pub reserved_0c: u32,        // 0x0c
-    pub ser: u32,                // 0x10
-    pub baud: u32,               // 0x14
-    pub reserved_18: u32,        // 0x18
-    pub reserved_1c: u32,        // 0x1c
-    pub txflr: u32,              // 0x20
-    pub rxflr: u32,              // 0x24
-    pub sr: u32,                 // 0x28
-    pub reserved_2c: [u32; 7],   // 0x2c..0x48
-    pub icr: u32,                // 0x48
-    pub reserved_4c: [u32; 5],   // 0x4c..0x60
-    pub dr0: u32,                // 0x60
-    pub reserved_64: [u32; 36],  // 0x64..0xf4
-    pub xip_spi_ctrl0: u32,      // 0xf4
+    pub ctrl0: u32,             // 0x00
+    pub ctrl1: u32,             // 0x04
+    pub enable: u32,            // 0x08
+    pub reserved_0c: u32,       // 0x0c
+    pub ser: u32,               // 0x10
+    pub baud: u32,              // 0x14
+    pub reserved_18: u32,       // 0x18
+    pub reserved_1c: u32,       // 0x1c
+    pub txflr: u32,             // 0x20
+    pub rxflr: u32,             // 0x24
+    pub sr: u32,                // 0x28
+    pub reserved_2c: [u32; 7],  // 0x2c..0x48
+    pub icr: u32,               // 0x48
+    pub reserved_4c: [u32; 5],  // 0x4c..0x60
+    pub dr0: u32,               // 0x60
+    pub reserved_64: [u32; 36], // 0x64..0xf4
+    pub xip_spi_ctrl0: u32,     // 0xf4
 }
 
 const _: () = assert!(::core::mem::offset_of!(SsiRegisters, ctrl0) == 0x00);
@@ -267,7 +269,8 @@ const _: () = assert!(::core::mem::offset_of!(SsiRegisters, xip_spi_ctrl0) == 0x
 
 macro_rules! ssi_reg {
     ($member:ident) => {
-        $crate::registers::SSI_BASE + ::core::mem::offset_of!($crate::registers::SsiRegisters, $member) as u32
+        $crate::registers::SSI_BASE
+            + ::core::mem::offset_of!($crate::registers::SsiRegisters, $member) as u32
     };
 }
 pub(crate) use ssi_reg;
@@ -357,7 +360,8 @@ const _: () = assert!(::core::mem::offset_of!(ResetsRegisters, reset_done) == 0x
 
 macro_rules! resets_reg {
     ($member:ident) => {
-        ($crate::registers::RESETS_BASE + ::core::mem::offset_of!($crate::registers::ResetsRegisters, $member) as u32)
+        ($crate::registers::RESETS_BASE
+            + ::core::mem::offset_of!($crate::registers::ResetsRegisters, $member) as u32)
     };
 }
 pub(crate) use resets_reg;
@@ -385,7 +389,8 @@ const _: () = assert!(::core::mem::offset_of!(PsmRegisters, frce_off) == 0x04);
 
 macro_rules! psm_reg {
     ($member:ident) => {
-        ($crate::registers::PSM_BASE + ::core::mem::offset_of!($crate::registers::PsmRegisters, $member) as u32)
+        ($crate::registers::PSM_BASE
+            + ::core::mem::offset_of!($crate::registers::PsmRegisters, $member) as u32)
     };
 }
 pub(crate) use psm_reg;
@@ -409,7 +414,8 @@ const _: () = assert!(::core::mem::offset_of!(XipRegisters, stat) == 0x08);
 
 macro_rules! xip_reg {
     ($member:ident) => {
-        ($crate::registers::XIP_BASE + ::core::mem::offset_of!($crate::registers::XipRegisters, $member) as u32)
+        ($crate::registers::XIP_BASE
+            + ::core::mem::offset_of!($crate::registers::XipRegisters, $member) as u32)
     };
 }
 pub(crate) use xip_reg;
