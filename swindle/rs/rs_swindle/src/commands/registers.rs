@@ -36,7 +36,8 @@ pub fn _g(_command: &str, _args: &[&str]) -> bool {
     _g2()
 }
 /// Read all registers (separate function for easier GDB debugging).
-pub extern "C" fn _g2() -> bool {
+#[inline(never)]
+pub fn _g2() -> bool {
     let regs = crate::bmp::bmp_read_registers();
     let mut e = encoder::new();
 

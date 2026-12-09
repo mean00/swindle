@@ -14,7 +14,6 @@ bool rv_dm_probe(uint32_t *chip_id); // C++
 extern "C"
 {
     extern "C" void poll_rtt(target_s *const cur_target);
-    extern "C" void swindle_enable_rtt(bool);
     extern "C" void bmp_gpio_reset();
     bool shutdown_bmda;
     unsigned cortexm_wait_timeout = 2000;

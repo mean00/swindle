@@ -196,22 +196,17 @@ impl GdbCdc {
 // ---------------------------------------------------------------------------
 
 /// Send data to the host via GDB CDC (called from Rust GDB stub).
-/// Not used in network builds (C++ provides its own implementation).
 #[cfg(not(feature = "network"))]
-#[unsafe(no_mangle)]
-pub extern "C" fn rngdb_send_data_c(sz: u32, ptr: *const u8) {
+pub(crate) fn rngdb_send_data(data: &[u8]) {
     if !GdbCdc::in_session() {
         return;
     }
-    let data = unsafe { core::slice::from_raw_parts(ptr, sz as usize) };
     GdbCdc::write(data);
 }
 
 /// Flush GDB CDC output (called from Rust GDB stub).
-/// Not used in network builds (C++ provides its own implementation).
 #[cfg(not(feature = "network"))]
-#[unsafe(no_mangle)]
-pub extern "C" fn rngdb_output_flush_c() {
+pub(crate) fn rngdb_output_flush() {
     if GdbCdc::in_session() {
         GdbCdc::flush();
     }
@@ -249,6 +244,13 @@ pub extern "C" fn rngdb_gdb_task() {
             }
         }
         if ev != GdbEvent::NONE {
+            if ev.contains(GdbEvent::SESSION_END) {
+                unsafe {
+                    rngdbstub_shutdown();
+                    bmp_io_end_session();
+                }
+                connected = false;
+            }
             if ev.contains(GdbEvent::SESSION_START) {
                 unsafe {
                     bmp_io_begin_session();
@@ -258,13 +260,6 @@ pub extern "C" fn rngdb_gdb_task() {
                     rngdbstub_init();
                 }
                 connected = true;
-            }
-            if ev.contains(GdbEvent::SESSION_END) {
-                unsafe {
-                    rngdbstub_shutdown();
-                    bmp_io_end_session();
-                }
-                connected = false;
             }
             if ev.contains(GdbEvent::DATA_AVAILABLE) {
                 GdbCdc::process_pending_data();

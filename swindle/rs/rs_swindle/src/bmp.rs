@@ -157,6 +157,9 @@ pub fn disconnect_cleanup(target: *mut Target) {
     crate::sw_breakpoints::clear_all_breakpoints();
     crate::commands::mon::clear_custom_target_command();
     crate::rtt::swindle_enable_rtt(false);
+    if crate::reset_pin::is_asserted() {
+        crate::reset_pin::release();
+    }
 
     crate::target::breakwatch::clear_all_on(t);
 

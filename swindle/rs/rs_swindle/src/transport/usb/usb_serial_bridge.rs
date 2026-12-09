@@ -568,13 +568,15 @@ pub extern "C" fn rn_serial_bridge_task() {
 /// `lnUsbCDC::write` did the same), which is fine for a data path but not for the
 /// logger: with no reader attached the redirect would park the console for ever.
 /// This one takes what fits and drops the rest, the way the UART logger does.
-#[unsafe(no_mangle)]
-pub extern "C" fn rn_serial_bridge_write_nb(n: u32, data: *const u8) {
-    if n == 0 || !BRIDGE_INITIALIZED.load(Ordering::Acquire) {
+#[cfg_attr(
+    not(all(feature = "usb_stack", not(feature = "cdc3"), feature = "cdc2")),
+    allow(dead_code)
+)]
+pub(crate) fn serial_bridge_write_nb(data: &[u8]) {
+    if data.is_empty() || !BRIDGE_INITIALIZED.load(Ordering::Acquire) {
         return;
     }
-    let slice = unsafe { core::slice::from_raw_parts(data, n as usize) };
-    if LOG_RING.push(slice) > 0 {
+    if LOG_RING.push(data) > 0 {
         // Wake the bridge task so `drain_log` can flush it.
         SHARED.signal(BridgeEvent::LOG);
     }

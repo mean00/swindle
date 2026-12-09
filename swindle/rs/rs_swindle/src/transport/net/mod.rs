@@ -115,8 +115,7 @@ const RX_PACKET_SIZE: usize = 2048;
 /// the RTT one, never both at once.
 static RX_PACKET: SyncCell<[u8; RX_PACKET_SIZE]> = SyncCell::new([0; RX_PACKET_SIZE]);
 
-#[unsafe(no_mangle)]
-pub extern "C" fn rngdb_net_notify_link(up: bool) {
+fn rngdb_net_notify_link(up: bool) {
     let eg_ptr = EVENT_GROUP_PTR.get();
     if !eg_ptr.is_null() {
         let eg = unsafe { &*eg_ptr };
@@ -149,20 +148,17 @@ pub extern "C" fn NetCb_c(evt: u32, _arg: *mut c_void) {
     }
 }
 
-#[unsafe(no_mangle)]
-pub extern "C" fn rngdb_send_data_c(sz: u32, ptr: *const u8) {
+pub(crate) fn rngdb_send_data(data: &[u8]) {
     let runner_ptr = GDB_RUNNER_PTR.get();
-    if !runner_ptr.is_null() && !ptr.is_null() {
+    if !runner_ptr.is_null() {
         let runner = unsafe { &mut *runner_ptr };
         if runner.is_connected() {
-            let slice = unsafe { core::slice::from_raw_parts(ptr, sz as usize) };
-            let _ = runner.write(slice);
+            let _ = runner.write(data);
         }
     }
 }
 
-#[unsafe(no_mangle)]
-pub extern "C" fn rngdb_output_flush_c() {
+pub(crate) fn rngdb_output_flush() {
     let runner_ptr = GDB_RUNNER_PTR.get();
     if !runner_ptr.is_null() {
         let runner = unsafe { &mut *runner_ptr };
@@ -263,8 +259,7 @@ fn init_w5500() {
 
 /// Main entry point for the Network GDB & RTT task.
 /// Replaces the C++ `gdb_task()` event loop.
-#[unsafe(no_mangle)]
-pub extern "C" fn rngdb_net_gdb_task() {
+fn rngdb_net_gdb_task() {
     unsafe {
         bmp_gpio_init_once();
     }

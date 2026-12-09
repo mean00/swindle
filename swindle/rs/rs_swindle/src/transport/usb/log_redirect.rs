@@ -18,23 +18,25 @@ unsafe extern "C" {
     fn setLogger(f: LoggerFn);
     /// `printf`-style logger, also from `rust_esprit::logger_c`.
     fn Logger(fmt: *const c_char, ...);
-    /// The two CDC sinks this module can install (same shape, `u8` instead of `c_char`).
-    /// The `_nb` variants: a log sink must never wait for a host to drain the FIFO.
-    #[cfg(feature = "cdc3")]
-    fn rn_usb_cdc_logger_nb(n: i32, data: *const u8);
-    #[cfg(all(not(feature = "cdc3"), feature = "cdc2"))]
-    fn rn_serial_bridge_write_nb(n: i32, data: *const u8);
 }
 
 /// Adapter to `LoggerFn`: the writers take bytes, the logger hands out chars.
 #[cfg(feature = "cdc3")]
 unsafe extern "C" fn logger_cdc_sink(n: i32, data: *const c_char) {
-    unsafe { rn_usb_cdc_logger_nb(n, data as *const u8) }
+    if n <= 0 || data.is_null() {
+        return;
+    }
+    let slice = unsafe { core::slice::from_raw_parts(data as *const u8, n as usize) };
+    crate::rpc::native::cdc_logger::usb_cdc_logger_nb(slice);
 }
 
 #[cfg(all(not(feature = "cdc3"), feature = "cdc2"))]
 unsafe extern "C" fn bridge_sink(n: i32, data: *const c_char) {
-    unsafe { rn_serial_bridge_write_nb(n, data as *const u8) }
+    if n <= 0 || data.is_null() {
+        return;
+    }
+    let slice = unsafe { core::slice::from_raw_parts(data as *const u8, n as usize) };
+    super::usb_serial_bridge::serial_bridge_write_nb(slice);
 }
 
 #[cfg(feature = "cdc3")]

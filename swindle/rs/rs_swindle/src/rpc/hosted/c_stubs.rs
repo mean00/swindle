@@ -295,19 +295,16 @@ pub extern "C" fn bmp_pin_direction(pin: u8, is_write: u8) {
     remote_pin_direction(pin, is_write);
 }
 
-#[unsafe(no_mangle)]
-pub extern "C" fn remote_pin_direction(pin: u8, is_write: u8) {
+fn remote_pin_direction(pin: u8, is_write: u8) {
     remote_pin_gen(REMOTE_PIN_DIRECTION, pin, is_write);
 }
 
 /// `pin` 0 is the clock line, 1 the data line.
-#[unsafe(no_mangle)]
-pub extern "C" fn remote_pin_set(pin: u8, value: u8) {
+fn remote_pin_set(pin: u8, value: u8) {
     remote_pin_gen(REMOTE_PIN_SET, pin, value);
 }
 
-#[unsafe(no_mangle)]
-pub extern "C" fn remote_pin_get(pin: u8) -> bool {
+fn remote_pin_get(pin: u8) -> bool {
     let mut buffer = [0u8; REMOTE_MAX_MSG_SIZE];
     buffer[0] = REMOTE_SOM;
     buffer[1] = REMOTE_GEN_PACKET;

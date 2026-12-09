@@ -309,8 +309,7 @@ pub extern "C" fn swindle_purge_rtt() -> bool {
 /// When enabling, reads the RTT control block address from settings.
 /// Determines whether the target needs to be halted for RTT access
 /// based on the architecture (Cortex-M can do no-stop RTT).
-#[unsafe(no_mangle)]
-pub extern "C" fn swindle_enable_rtt(enable: bool) {
+pub fn swindle_enable_rtt(enable: bool) {
     if enable {
         let adr = settings::get_or_default(RTT_SETTING_KEY, 0);
         if adr == 0 {
@@ -468,8 +467,7 @@ pub extern "C" fn swindle_write_rtt_channel(_channel: u32, _size: u32, _data: *c
 /// Reads available data from the target's RTT buffer and sends it to
 /// the host via `swindle_rtt_send_data_to_host`. Handles buffer wrap-around
 /// and alignment.
-#[unsafe(no_mangle)]
-pub extern "C" fn swindle_read_rtt_channel(
+fn swindle_read_rtt_channel(
     index: usize,
     buffer: &RttBuffer,
     address: u32,

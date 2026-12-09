@@ -442,19 +442,13 @@ pub extern "C" fn hosted_runner_free(runner: *mut c_void) {
 
 /// The BMP core emits its GDB replies here; they are staged and written after
 /// the run that produced them (`rngdbstub_run` already borrows the runner).
-#[unsafe(no_mangle)]
-pub extern "C" fn rngdb_send_data_c(size: u32, ptr: *const u8) {
-    if ptr.is_null() {
-        return;
-    }
-    let data = unsafe { core::slice::from_raw_parts(ptr, size as usize) };
+pub(crate) fn rngdb_send_data(data: &[u8]) {
     #[cfg(not(test))]
     unsafe {
-        gdb_decode_outgoing_c(data.as_ptr(), size)
+        gdb_decode_outgoing_c(data.as_ptr(), data.len() as u32)
     };
     stage_output(data);
 }
 
 /// Output is written at the end of every poll tick.
-#[unsafe(no_mangle)]
-pub extern "C" fn rngdb_output_flush_c() {}
+pub(crate) fn rngdb_output_flush() {}

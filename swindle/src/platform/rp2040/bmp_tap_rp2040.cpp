@@ -197,7 +197,10 @@ extern "C" void bmp_gpio_reset()
 {
     bmp_pin_mode old_mode = currentPioMode;
     bmp_gpio_pinmode(BMP_PINMODE_SWD);
-    bmp_gpio_pinmode(old_mode);
+    if (old_mode != BMP_PINMODE_NONE)
+    {
+        bmp_gpio_pinmode(old_mode);
+    }
 }
 /**
  * @brief Switch GPIO/PIO mode (SWD, RVSWD, or bit-bang GPIO).
@@ -276,5 +279,10 @@ extern "C" void bmp_io_begin_session()
  */
 extern "C" void bmp_io_end_session()
 {
+    xsm->reset();
+    lnPinMode(_mapping[TSWDIO_PIN], lnINPUT_FLOATING);
+    lnPinMode(_mapping[TSWDCK_PIN], lnINPUT_FLOATING);
+    lnPinMode(_mapping[TDIRECTION_PIN], lnINPUT_FLOATING);
+    currentPioMode = BMP_PINMODE_NONE;
     platform_nrst_set_val_internal(false); // release
 } // EOF

@@ -129,14 +129,13 @@ pub extern "C" fn rn_usb_cdc_logger(n: i32, data: *const u8) {
 }
 
 /// Non-blocking write for the `mon redirect` log sink - see
-/// `rn_serial_bridge_write_nb` for why the sink must not block.
-#[unsafe(no_mangle)]
-pub extern "C" fn rn_usb_cdc_logger_nb(n: i32, data: *const u8) {
-    if n <= 0 || !LOGGER_CDC_INITIALIZED.load(Ordering::Acquire) {
+/// `serial_bridge_write_nb` for why the sink must not block.
+#[cfg(all(not(feature = "network"), feature = "usb_stack", feature = "cdc3"))]
+pub(crate) fn usb_cdc_logger_nb(data: &[u8]) {
+    if data.is_empty() || !LOGGER_CDC_INITIALIZED.load(Ordering::Acquire) {
         return;
     }
-    let slice = unsafe { core::slice::from_raw_parts(data, n as usize) };
-    UsbLogger::write_no_block(slice);
+    UsbLogger::write_no_block(data);
 }
 
 /// Returns write space available on the logger CDC.

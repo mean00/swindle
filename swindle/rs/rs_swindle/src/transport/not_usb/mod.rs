@@ -1,14 +1,14 @@
-unsafe extern "C" {
-    fn rngdb_send_data_c(sz: u32, ptr: *const u8);
-    fn rngdb_output_flush_c();
-}
+#[cfg(feature = "hosted")]
+use crate::rpc::hosted::qt_runner as backend;
+#[cfg(all(feature = "network", not(feature = "hosted")))]
+use crate::transport::net as backend;
 
 pub fn rngdb_output_flush() {
-    unsafe { rngdb_output_flush_c() }
+    backend::rngdb_output_flush()
 }
 pub fn rngdb_send_data(data: &str) {
-    unsafe { rngdb_send_data_c(data.len() as u32, data.as_ptr()) }
+    backend::rngdb_send_data(data.as_bytes())
 }
 pub fn rngdb_send_data_u8(data: &[u8]) {
-    unsafe { rngdb_send_data_c(data.len() as u32, data.as_ptr()) }
+    backend::rngdb_send_data(data)
 }
