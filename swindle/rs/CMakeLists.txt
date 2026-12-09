@@ -129,14 +129,6 @@ else()
     endif()
   endif()
   rust_add(rsbmp_wrapper ${CMAKE_CURRENT_SOURCE_DIR}/Cargo.toml fake_std native ${SWINDLE_RUST_USB_FEATURE} ${SWINDLE_RUST_CDC_FEATURE} ${SWINDLE_RUST_SDI_FEATURE} ${SWINDLE_RUST_ARM_FEATURE} ${SWINDLE_RUST_ARENA_FEATURE} ${SWINDLE_RUST_PLATFORM_FEATURE} ${SWINDLE_RUST_CHIP_FEATURE} ${SWINDLE_RUST_PACKAGE_FEATURE} ${SWINDLE_RUST_RP_BOARD_FEATURE} ${SWINDLE_RUST_LED_FEATURE} ${SWINDLE_RUST_NRST_FEATURE} ${SWINDLE_RUST_LOGGER_FEATURE} ${SWINDLE_RUST_LOGGER_UART_FEATURE} ${SWINDLE_RUST_NET_FEATURE})
-  # rs_rtos takes the kernel layout from esprit/rust/rs_rtos/src/kernel/esprit/generated.rs,
-  # which the freertos_struct_header target regenerates from the kernel this build
-  # links (esprit/cmake/lnFreeRTOS_structs.cmake).  Ordering, not a check: the file
-  # has to be final before cargo reads the crate, otherwise a parallel build could
-  # compile the previous layout and link a firmware whose static queues are too small.
-  if(TARGET freertos_struct_header AND TARGET cargo-build_rsbmp_wrapper)
-    add_dependencies(cargo-build_rsbmp_wrapper freertos_struct_header)
-  endif()
   corrosion_add_target_rustflags(rsbmp_wrapper --cfg feature="native")
   if(LN_MCU_SPEED)
     corrosion_set_env_vars(rsbmp_wrapper "LN_MCU_SPEED=${LN_MCU_SPEED}")
