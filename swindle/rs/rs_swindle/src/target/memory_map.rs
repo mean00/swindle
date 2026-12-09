@@ -53,14 +53,20 @@ impl MemoryMap {
         }
     }
 
-    /// Append a flash region.
-    pub fn with_flash(
-        mut self,
+    /// Reset the region counts without re-zeroing the backing arrays.
+    pub fn clear(&mut self) {
+        self.flash_len = 0;
+        self.ram_len = 0;
+    }
+
+    /// Append a flash region in place.
+    pub fn push_flash(
+        &mut self,
         start: u32,
         length: usize,
         blocksize: usize,
         writesize: usize,
-    ) -> Self {
+    ) {
         if self.flash_len < self.flash.len() {
             self.flash[self.flash_len] = FlashDesc {
                 start,
@@ -72,24 +78,45 @@ impl MemoryMap {
             };
             self.flash_len += 1;
         }
+    }
+
+    /// Append a flash region with an explicit erase-size list in place.
+    pub fn push_flash_desc(&mut self, desc: FlashDesc) {
+        if self.flash_len < self.flash.len() {
+            self.flash[self.flash_len] = desc;
+            self.flash_len += 1;
+        }
+    }
+
+    /// Append a RAM region in place.
+    pub fn push_ram(&mut self, start: u32, length: usize) {
+        if self.ram_len < self.ram.len() {
+            self.ram[self.ram_len] = RamDesc { start, length };
+            self.ram_len += 1;
+        }
+    }
+
+    /// Append a flash region.
+    pub fn with_flash(
+        mut self,
+        start: u32,
+        length: usize,
+        blocksize: usize,
+        writesize: usize,
+    ) -> Self {
+        self.push_flash(start, length, blocksize, writesize);
         self
     }
 
     /// Append a flash region with an explicit erase-size list.
     pub fn with_flash_desc(mut self, desc: FlashDesc) -> Self {
-        if self.flash_len < self.flash.len() {
-            self.flash[self.flash_len] = desc;
-            self.flash_len += 1;
-        }
+        self.push_flash_desc(desc);
         self
     }
 
     /// Append a RAM region.
     pub fn with_ram(mut self, start: u32, length: usize) -> Self {
-        if self.ram_len < self.ram.len() {
-            self.ram[self.ram_len] = RamDesc { start, length };
-            self.ram_len += 1;
-        }
+        self.push_ram(start, length);
         self
     }
 

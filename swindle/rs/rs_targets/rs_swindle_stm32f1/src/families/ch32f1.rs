@@ -272,6 +272,9 @@ pub(crate) fn erase(cm: &mut CortexMAccess, addr: u32, len: usize) -> bool {
     ok && status & FPEC_STATUS_ERROR_MASK == 0
 }
 
+/// Erased-page padding bytes stored in `.rodata` (avoids a stack buffer for partial tails).
+const ERASED_PAGE: [u8; PAGE_SIZE] = [0xff; PAGE_SIZE];
+
 /// Program `data` at `dest` via the in-SRAM fast-mode flashstub (`CH32F1_WRITE_BIN`).
 pub(crate) fn write(cm: &mut CortexMAccess, dest: u32, data: &[u8]) -> bool {
     if data.is_empty() {
@@ -285,19 +288,23 @@ pub(crate) fn write(cm: &mut CortexMAccess, dest: u32, data: &[u8]) -> bool {
     let buffer_addr = STUB_ADDR + align_up(CH32F1_WRITE_BIN_LEN as u32, 4);
     cm.mem_write(STUB_ADDR, &CH32F1_WRITE_BIN);
 
-    let mut padded = [0xffu8; ERASE_BLOCK_SIZE];
     let mut ok = true;
 
     for (index, chunk) in data.chunks(ERASE_BLOCK_SIZE).enumerate() {
         let addr = dest + (index * ERASE_BLOCK_SIZE) as u32;
-        let aligned_len = chunk.len().div_ceil(PAGE_SIZE) * PAGE_SIZE;
-        if chunk.len() == aligned_len {
-            cm.mem_write(buffer_addr, chunk);
-        } else {
-            padded[..chunk.len()].copy_from_slice(chunk);
-            padded[chunk.len()..aligned_len].fill(0xff);
-            cm.mem_write(buffer_addr, &padded[..aligned_len]);
+        let full_len = chunk.len() & !(PAGE_SIZE - 1);
+        if full_len != 0 {
+            cm.mem_write(buffer_addr, &chunk[..full_len]);
         }
+
+        let aligned_len = if chunk.len() == full_len {
+            full_len
+        } else {
+            let tail_len = chunk.len() - full_len;
+            cm.mem_write(buffer_addr + full_len as u32, &chunk[full_len..]);
+            cm.mem_write(buffer_addr + chunk.len() as u32, &ERASED_PAGE[tail_len..]);
+            full_len + PAGE_SIZE
+        };
 
         if !cm.run_stub(STUB_ADDR + 1, addr, buffer_addr, aligned_len as u32, 0) {
             ok = false;

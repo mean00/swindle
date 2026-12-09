@@ -5,7 +5,6 @@
 //! Reference: <https://aosabook.org/en/v2/freertos.html>
 
 use crate::bmp::bmp_read_mem32;
-use crate::freertos::freertos_hashtcb::MAX_FREERTOS_TASKS;
 use crate::freertos::freertos_symbols::{FreeRTOSDebugOffsets, get_symbols};
 setup_log!(false);
 crate::gdb_print_init!();
@@ -37,10 +36,10 @@ fn get_list_offsets() -> FreeRTOSDebugOffsets {
 /// The result is a `heapless::Vec` on the caller's stack: this runs on every
 /// thread query (the TCB cache is invalidated on each resume), so it must not
 /// allocate. `count > 20` is already rejected as garbage below, and the vector
-/// holds `MAX_FREERTOS_TASKS` entries, so the push cannot fail.
-pub fn freertos_crawl_list(address: u32) -> heapless::Vec<u32, MAX_FREERTOS_TASKS> {
+/// Walk a FreeRTOS `List_t` in target memory and pass each discovered TCB address to
+/// `on_tcb`, stopping after `count` real items (skipping the `xListEnd` sentinel).
+pub fn freertos_crawl_list(address: u32, mut on_tcb: impl FnMut(u32)) {
     let off = get_list_offsets();
-    let mut v: heapless::Vec<u32, MAX_FREERTOS_TASKS> = heapless::Vec::new();
     let mut list_header: [u32; 5] = [0, 0, 0, 0, 0];
 
     // Read the list head
@@ -54,7 +53,7 @@ pub fn freertos_crawl_list(address: u32) -> heapless::Vec<u32, MAX_FREERTOS_TASK
     //  6 *container
     if !bmp_read_mem32(address, &mut list_header) {
         bmplog!("Fail to parse list at address 0x{:x}\n", address);
-        return v;
+        return;
     }
     let count = list_header[off.offset_list_number_of_item as usize / 4];
 
@@ -62,7 +61,7 @@ pub fn freertos_crawl_list(address: u32) -> heapless::Vec<u32, MAX_FREERTOS_TASK
     // if it's unresonnable it's garbage
     {
         bmplog!("Unreasonnably large list\n");
-        return v;
+        return;
     }
 
     let mut next = list_header[off.offset_list_index as usize / 4];
@@ -88,7 +87,7 @@ pub fn freertos_crawl_list(address: u32) -> heapless::Vec<u32, MAX_FREERTOS_TASK
         // 4 *container
         if !bmp_read_mem32(next, &mut items) {
             bmplog!("Fail to parse list at address 0x{:x}\n", next);
-            return v;
+            return;
         }
         next = items[off.offset_list_item_next as usize / 4];
         // Skip the end marker (xListEnd) — it has no valid owner
@@ -97,12 +96,7 @@ pub fn freertos_crawl_list(address: u32) -> heapless::Vec<u32, MAX_FREERTOS_TASK
         }
         checked += 1;
         let tcb = items[off.offset_list_item_owner as usize / 4];
-        if v.push(tcb).is_err() {
-            // unreachable: `count > 20` was rejected above
-            bmplog!("list longer than {} tasks\n", MAX_FREERTOS_TASKS);
-            break;
-        }
+        on_tcb(tcb);
     }
-    v
 }
 // EOF

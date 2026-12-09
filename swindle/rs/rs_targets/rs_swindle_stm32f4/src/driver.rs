@@ -516,28 +516,26 @@ impl PartDescriptor for F4Driver {
         self.common.options()
     }
 
-    fn memory_map(&self) -> MemoryMap {
-        let mut map = MemoryMap::new();
+    fn memory_map(&self, map: &mut MemoryMap) {
+        map.clear();
         let mut index = 0;
         while let Some(region) = self.region_at(index) {
-            map = map.with_flash(region.start, region.length, region.blocksize, WRITE_SIZE);
+            map.push_flash(region.start, region.length, region.blocksize, WRITE_SIZE);
             index += 1;
         }
 
         let ram_len = usize::from(self.part.ram_kib) * KIB;
         if self.part.f7 {
             let dtcm_len = usize::from(self.part.dtcm_kib) * KIB;
-            map = map
-                .with_ram(F7_ITCM_RAM_BASE, F7_ITCM_RAM_LEN)
-                .with_ram(SRAM_BASE, dtcm_len)
-                .with_ram(SRAM_BASE + dtcm_len as u32, ram_len);
+            map.push_ram(F7_ITCM_RAM_BASE, F7_ITCM_RAM_LEN);
+            map.push_ram(SRAM_BASE, dtcm_len);
+            map.push_ram(SRAM_BASE + dtcm_len as u32, ram_len);
         } else {
             if self.part.ccm {
-                map = map.with_ram(F4_CCM_RAM_BASE, F4_CCM_RAM_LEN);
+                map.push_ram(F4_CCM_RAM_BASE, F4_CCM_RAM_LEN);
             }
-            map = map.with_ram(SRAM_BASE, ram_len);
+            map.push_ram(SRAM_BASE, ram_len);
         }
-        map
     }
 
     fn commands(&self) -> &'static [rsbmp::commands::CommandTree] {

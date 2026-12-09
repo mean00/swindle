@@ -370,12 +370,12 @@ impl PartDescriptor for F1Driver {
         self.common.options()
     }
 
-    fn memory_map(&self) -> MemoryMap {
+    fn memory_map(&self, map: &mut MemoryMap) {
         // A part whose flash the probe could not size (a read protected AT32) gets no flash
         // region at all, only its RAM.
-        let mut map = MemoryMap::new();
+        map.clear();
         if self.bank1_len != 0 {
-            map = map.with_flash(
+            map.push_flash(
                 FLASH_BANK1_BASE,
                 self.bank1_len,
                 self.bank1_block,
@@ -383,7 +383,7 @@ impl PartDescriptor for F1Driver {
             );
         }
         if self.bank2_len != 0 {
-            map = map.with_flash(
+            map.push_flash(
                 FLASH_BANK2_BASE,
                 self.bank2_len,
                 self.bank2_block,
@@ -391,9 +391,9 @@ impl PartDescriptor for F1Driver {
             );
         }
         if let Some((start, length)) = self.extra_ram {
-            map = map.with_ram(start, length);
+            map.push_ram(start, length);
         }
-        map.with_ram(SRAM_BASE, self.ram_len)
+        map.push_ram(SRAM_BASE, self.ram_len);
     }
 
     fn commands(&self) -> &'static [rsbmp::commands::CommandTree] {

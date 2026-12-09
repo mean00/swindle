@@ -54,6 +54,7 @@ use super::dm_regs::RV_DM_PROGBUF_MIN_WORDS;
 use super::dmi::DmiTransport;
 use super::hart::{MemoryAccessMethod, RiscvHart};
 use super::mem::RiscvMem;
+use crate::target::cortexm_access::temporary_buffer;
 use crate::target::driver::HaltReason;
 
 /// Start of the scratch window: the lowest SRAM address, the only one every supported part has
@@ -62,6 +63,7 @@ use crate::target::driver::HaltReason;
 pub const RISCV_BENCH_SCRATCH_ADDR: u32 = 0x20000000;
 pub const RISCV_BENCH_TEST_VALUE: u32 = 0xa5a55a5a;
 pub const RISCV_BENCH_WORDS: usize = 64;
+const SCRATCH_BYTES: usize = RISCV_BENCH_WORDS * 4;
 
 unsafe extern "C" {
     fn bmp_mem_counts_reset_c();
@@ -79,13 +81,27 @@ fn dmi_tx_count() -> u32 {
     rv
 }
 
-fn init_scratch() -> [u8; RISCV_BENCH_WORDS * 4] {
-    let mut scratch = [0u8; RISCV_BENCH_WORDS * 4];
-    for i in 0..RISCV_BENCH_WORDS {
-        let val = RISCV_BENCH_TEST_VALUE.wrapping_add(i as u32);
-        scratch[i * 4..(i + 1) * 4].copy_from_slice(&val.to_le_bytes());
+const fn init_scratch() -> [u8; SCRATCH_BYTES] {
+    let mut scratch = [0u8; SCRATCH_BYTES];
+    let mut i = 0;
+    while i < RISCV_BENCH_WORDS {
+        let bytes = RISCV_BENCH_TEST_VALUE.wrapping_add(i as u32).to_le_bytes();
+        scratch[i * 4] = bytes[0];
+        scratch[i * 4 + 1] = bytes[1];
+        scratch[i * 4 + 2] = bytes[2];
+        scratch[i * 4 + 3] = bytes[3];
+        i += 1;
     }
     scratch
+}
+
+const SCRATCH: [u8; SCRATCH_BYTES] = init_scratch();
+
+/// Borrow two `SCRATCH_BYTES` windows from the shared probe temporary buffer:
+/// `(saved, readback)`.
+fn bench_buffers() -> (&'static mut [u8], &'static mut [u8]) {
+    let buf = temporary_buffer(SCRATCH_BYTES * 2).expect("STUB_BUFFER_SIZE >= 512");
+    buf.split_at_mut(SCRATCH_BYTES)
 }
 
 /// What [`halt_for_run`] managed to do.
@@ -121,11 +137,9 @@ fn halt_for_run(hart: &mut RiscvHart) -> HaltOutcome {
 
 /// Read the scratch window before the benchmark touches it.
 ///
-/// `None` when the window is not readable, in which case there is nothing worth restoring.
-fn snapshot_scratch(hart: &mut RiscvHart) -> Option<[u8; RISCV_BENCH_WORDS * 4]> {
-    let mut saved = [0u8; RISCV_BENCH_WORDS * 4];
-    RiscvMem::read(hart, RISCV_BENCH_SCRATCH_ADDR, &mut saved).ok()?;
-    Some(saved)
+/// Returns `false` when the window is not readable, in which case there is nothing worth restoring.
+fn snapshot_scratch(hart: &mut RiscvHart, saved: &mut [u8]) -> bool {
+    RiscvMem::read(hart, RISCV_BENCH_SCRATCH_ADDR, saved).is_ok()
 }
 
 #[derive(Clone, Copy)]
@@ -148,14 +162,15 @@ pub fn run_benchmark(hart: &mut RiscvHart) -> bool {
         return false;
     }
     let resume_at_end = halt == HaltOutcome::Stopped;
-    let saved = snapshot_scratch(hart);
-    let scratch = init_scratch();
+    let (saved, readback) = bench_buffers();
+    let has_saved = snapshot_scratch(hart, saved);
 
     // 1. Sysbus
     if hart.has_sysbus {
         let res = bench_method(
             &mut hart.dmi,
-            &scratch,
+            &SCRATCH,
+            readback,
             |d, a, s| RiscvMem::sysbus_write(d, a, s).is_ok(),
             |d, a, dst| RiscvMem::sysbus_read(d, a, dst).is_ok(),
         );
@@ -168,7 +183,8 @@ pub fn run_benchmark(hart: &mut RiscvHart) -> bool {
     {
         let res = bench_method(
             &mut hart.dmi,
-            &scratch,
+            &SCRATCH,
+            readback,
             |d, a, s| RiscvMem::abstract_write(d, a, s).is_ok(),
             |d, a, dst| RiscvMem::abstract_read(d, a, dst).is_ok(),
         );
@@ -179,7 +195,8 @@ pub fn run_benchmark(hart: &mut RiscvHart) -> bool {
     if hart.has_abstauto {
         let res = bench_method(
             &mut hart.dmi,
-            &scratch,
+            &SCRATCH,
+            readback,
             |d, a, s| RiscvMem::abstract_auto_write(d, a, s).is_ok(),
             |d, a, dst| RiscvMem::abstract_auto_read(d, a, dst).is_ok(),
         );
@@ -192,7 +209,8 @@ pub fn run_benchmark(hart: &mut RiscvHart) -> bool {
     if hart.progbuf_size >= RV_DM_PROGBUF_MIN_WORDS {
         let res = bench_method(
             &mut hart.dmi,
-            &scratch,
+            &SCRATCH,
+            readback,
             |d, a, s| RiscvMem::progbuf_write(d, a, s).is_ok(),
             |d, a, dst| RiscvMem::progbuf_read(d, a, dst).is_ok(),
         );
@@ -202,8 +220,8 @@ pub fn run_benchmark(hart: &mut RiscvHart) -> bool {
     }
 
     // Give the window back: the target may be running an image that lives there.
-    if let Some(saved) = saved {
-        let _ = RiscvMem::write(hart, RISCV_BENCH_SCRATCH_ADDR, &saved);
+    if has_saved {
+        let _ = RiscvMem::write(hart, RISCV_BENCH_SCRATCH_ADDR, saved);
     }
     if resume_at_end {
         let _ = hart.halt_resume(false);
@@ -245,8 +263,8 @@ pub fn method_name(method: MemoryAccessMethod) -> &'static str {
 /// this only ran after the probe.
 #[inline(never)]
 pub fn auto_select_fastest_method(hart: &mut RiscvHart) {
-    let saved = snapshot_scratch(hart);
-    let scratch = init_scratch();
+    let (saved, readback) = bench_buffers();
+    let has_saved = snapshot_scratch(hart, saved);
     // Nothing verified: keep the baseline (a target with no working accessor still
     // reports Abstract, and the access itself reports the failure).
     let mut best_method = MemoryAccessMethod::Abstract;
@@ -256,7 +274,8 @@ pub fn auto_select_fastest_method(hart: &mut RiscvHart) {
     if hart.has_sysbus {
         let res = bench_method(
             &mut hart.dmi,
-            &scratch,
+            &SCRATCH,
+            readback,
             |d, a, s| RiscvMem::sysbus_write(d, a, s).is_ok(),
             |d, a, dst| RiscvMem::sysbus_read(d, a, dst).is_ok(),
         );
@@ -271,7 +290,8 @@ pub fn auto_select_fastest_method(hart: &mut RiscvHart) {
     let abstract_ok = {
         let res = bench_method(
             &mut hart.dmi,
-            &scratch,
+            &SCRATCH,
+            readback,
             |d, a, s| RiscvMem::abstract_write(d, a, s).is_ok(),
             |d, a, dst| RiscvMem::abstract_read(d, a, dst).is_ok(),
         );
@@ -287,7 +307,8 @@ pub fn auto_select_fastest_method(hart: &mut RiscvHart) {
     if abstract_ok && hart.has_abstauto {
         let res = bench_method(
             &mut hart.dmi,
-            &scratch,
+            &SCRATCH,
+            readback,
             |d, a, s| RiscvMem::abstract_auto_write(d, a, s).is_ok(),
             |d, a, dst| RiscvMem::abstract_auto_read(d, a, dst).is_ok(),
         );
@@ -302,7 +323,8 @@ pub fn auto_select_fastest_method(hart: &mut RiscvHart) {
     if !abstract_ok && hart.progbuf_size >= RV_DM_PROGBUF_MIN_WORDS {
         let res = bench_method(
             &mut hart.dmi,
-            &scratch,
+            &SCRATCH,
+            readback,
             |d, a, s| RiscvMem::progbuf_write(d, a, s).is_ok(),
             |d, a, dst| RiscvMem::progbuf_read(d, a, dst).is_ok(),
         );
@@ -314,8 +336,8 @@ pub fn auto_select_fastest_method(hart: &mut RiscvHart) {
     hart.active_method = best_method;
 
     // Restore scratch window so probing does not corrupt target RAM
-    if let Some(saved) = saved {
-        let _ = RiscvMem::write(hart, RISCV_BENCH_SCRATCH_ADDR, &saved);
+    if has_saved {
+        let _ = RiscvMem::write(hart, RISCV_BENCH_SCRATCH_ADDR, saved);
     }
 }
 
@@ -338,24 +360,23 @@ pub fn run_benchmark2(hart: &mut RiscvHart) -> bool {
         return false;
     }
     let resume_at_end = halt == HaltOutcome::Stopped;
-    let saved = snapshot_scratch(hart);
-    let scratch = init_scratch();
+    let (saved, readback) = bench_buffers();
+    let has_saved = snapshot_scratch(hart, saved);
 
     let active_name = method_name(hart.active_method);
 
     dmi_tx_reset();
-    let ok_w1 = RiscvMem::write(hart, RISCV_BENCH_SCRATCH_ADDR, &scratch[..4]).is_ok();
+    let ok_w1 = RiscvMem::write(hart, RISCV_BENCH_SCRATCH_ADDR, &SCRATCH[..4]).is_ok();
     let mut r1 = [0u8; 4];
     let ok_r1 = RiscvMem::read(hart, RISCV_BENCH_SCRATCH_ADDR, &mut r1).is_ok();
     let tx_single = dmi_tx_count();
-    let ok_single = ok_w1 && ok_r1 && r1 == scratch[..4];
+    let ok_single = ok_w1 && ok_r1 && r1 == SCRATCH[..4];
 
     dmi_tx_reset();
-    let ok_w64 = RiscvMem::write(hart, RISCV_BENCH_SCRATCH_ADDR, &scratch).is_ok();
-    let mut r64 = [0u8; RISCV_BENCH_WORDS * 4];
-    let ok_r64 = RiscvMem::read(hart, RISCV_BENCH_SCRATCH_ADDR, &mut r64).is_ok();
+    let ok_w64 = RiscvMem::write(hart, RISCV_BENCH_SCRATCH_ADDR, &SCRATCH).is_ok();
+    let ok_r64 = RiscvMem::read(hart, RISCV_BENCH_SCRATCH_ADDR, readback).is_ok();
     let tx_bulk = dmi_tx_count();
-    let ok_bulk = ok_w64 && ok_r64 && r64 == scratch;
+    let ok_bulk = ok_w64 && ok_r64 && readback == SCRATCH;
 
     let res = BenchResult {
         tx_single,
@@ -381,8 +402,8 @@ pub fn run_benchmark2(hart: &mut RiscvHart) -> bool {
     );
 
     // Give the window back: the target may be running an image that lives there.
-    if let Some(saved) = saved {
-        let _ = RiscvMem::write(hart, RISCV_BENCH_SCRATCH_ADDR, &saved);
+    if has_saved {
+        let _ = RiscvMem::write(hart, RISCV_BENCH_SCRATCH_ADDR, saved);
     }
     if resume_at_end {
         let _ = hart.halt_resume(false);
@@ -395,6 +416,7 @@ pub fn run_benchmark2(hart: &mut RiscvHart) -> bool {
 fn bench_method<W, R>(
     dmi: &mut dyn DmiTransport,
     scratch: &[u8],
+    readback: &mut [u8],
     mut write_fn: W,
     mut read_fn: R,
 ) -> BenchResult
@@ -413,10 +435,9 @@ where
     // 64-word test
     dmi_tx_reset();
     let ok_w64 = write_fn(dmi, RISCV_BENCH_SCRATCH_ADDR, scratch);
-    let mut r64 = [0u8; RISCV_BENCH_WORDS * 4];
-    let ok_r64 = read_fn(dmi, RISCV_BENCH_SCRATCH_ADDR, &mut r64);
+    let ok_r64 = read_fn(dmi, RISCV_BENCH_SCRATCH_ADDR, readback);
     let tx_bulk = dmi_tx_count();
-    let ok_bulk = ok_w64 && ok_r64 && r64 == scratch;
+    let ok_bulk = ok_w64 && ok_r64 && readback == scratch;
 
     BenchResult {
         tx_single,

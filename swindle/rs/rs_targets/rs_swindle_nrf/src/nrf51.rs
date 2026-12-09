@@ -115,15 +115,15 @@ impl PartDescriptor for Nrf51Driver {
         self.options
     }
 
-    fn memory_map(&self) -> MemoryMap {
+    fn memory_map(&self, map: &mut MemoryMap) {
         let flash_len = (self.page_size * self.code_size) as usize;
         let page_size = self.page_size as usize;
         let writesize = page_size.min(1024);
 
-        MemoryMap::new()
-            .with_flash(0x0000_0000, flash_len, page_size, writesize)
-            .with_flash(NRF51_UICR, page_size, page_size, writesize)
-            .with_ram(0x2000_0000, self.ram_size)
+        map.clear();
+        map.push_flash(0x0000_0000, flash_len, page_size, writesize);
+        map.push_flash(NRF51_UICR, page_size, page_size, writesize);
+        map.push_ram(0x2000_0000, self.ram_size);
     }
 
     fn commands(&self) -> &'static [CommandTree] {

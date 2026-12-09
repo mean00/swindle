@@ -358,80 +358,59 @@ pub fn set_cur_target(target: *mut Target) {
     unsafe { *CUR_TARGET.as_ptr() = target };
 }
 
-pub fn target_ram_count(target: *mut Target) -> usize {
+fn populate_memory_map(target: *mut Target, map: &mut super::MemoryMap) -> bool {
     if target.is_null() {
-        return 0;
+        return false;
     }
     if crate::arch::riscv::get_riscv_context(target).is_some()
         && let Some(driver) = crate::arch::riscv::driver_registry::active_driver()
     {
-        return driver.memory_map().ram_regions().len();
+        driver.memory_map(map);
+        return true;
     }
     if let Some(driver) = crate::arch::arm::driver_registry::active_driver_for(target) {
-        return driver.memory_map().ram_regions().len();
+        driver.memory_map(map);
+        return true;
     }
-    0
+    false
+}
+
+pub fn target_ram_count(target: *mut Target) -> usize {
+    let mut map = super::MemoryMap::new();
+    if populate_memory_map(target, &mut map) {
+        map.ram_regions().len()
+    } else {
+        0
+    }
 }
 
 pub fn target_ram_get(target: *mut Target, index: usize) -> Option<(u32, u32)> {
-    if target.is_null() {
+    let mut map = super::MemoryMap::new();
+    if !populate_memory_map(target, &mut map) {
         return None;
     }
-    if crate::arch::riscv::get_riscv_context(target).is_some()
-        && let Some(driver) = crate::arch::riscv::driver_registry::active_driver()
-    {
-        return driver
-            .memory_map()
-            .ram_regions()
-            .get(index)
-            .map(|r| (r.start, r.length as u32));
-    }
-    if let Some(driver) = crate::arch::arm::driver_registry::active_driver_for(target) {
-        return driver
-            .memory_map()
-            .ram_regions()
-            .get(index)
-            .map(|r| (r.start, r.length as u32));
-    }
-    None
+    map.ram_regions()
+        .get(index)
+        .map(|r| (r.start, r.length as u32))
 }
 
 pub fn target_flash_count(target: *mut Target) -> usize {
-    if target.is_null() {
-        return 0;
+    let mut map = super::MemoryMap::new();
+    if populate_memory_map(target, &mut map) {
+        map.flash_regions().len()
+    } else {
+        0
     }
-    if crate::arch::riscv::get_riscv_context(target).is_some()
-        && let Some(driver) = crate::arch::riscv::driver_registry::active_driver()
-    {
-        return driver.memory_map().flash_regions().len();
-    }
-    if let Some(driver) = crate::arch::arm::driver_registry::active_driver_for(target) {
-        return driver.memory_map().flash_regions().len();
-    }
-    0
 }
 
 pub fn target_flash_get(target: *mut Target, index: usize) -> Option<(u32, u32, u32)> {
-    if target.is_null() {
+    let mut map = super::MemoryMap::new();
+    if !populate_memory_map(target, &mut map) {
         return None;
     }
-    if crate::arch::riscv::get_riscv_context(target).is_some()
-        && let Some(driver) = crate::arch::riscv::driver_registry::active_driver()
-    {
-        return driver
-            .memory_map()
-            .flash_regions()
-            .get(index)
-            .map(|f| (f.start, f.length as u32, f.blocksize as u32));
-    }
-    if let Some(driver) = crate::arch::arm::driver_registry::active_driver_for(target) {
-        return driver
-            .memory_map()
-            .flash_regions()
-            .get(index)
-            .map(|f| (f.start, f.length as u32, f.blocksize as u32));
-    }
-    None
+    map.flash_regions()
+        .get(index)
+        .map(|f| (f.start, f.length as u32, f.blocksize as u32))
 }
 
 pub fn target_addr_is_flash(target: *mut Target, addr: u32) -> bool {

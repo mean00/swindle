@@ -82,11 +82,11 @@ impl PartDescriptor for Nrf54lDriver {
         TOPT_INHIBIT_NRST | TOPT_NON_HALTING_MEM_IO
     }
 
-    fn memory_map(&self) -> MemoryMap {
-        MemoryMap::new()
-            .with_flash(NRF54L_RRAM, self.rram_len, 512, 512)
-            .with_flash(NRF54L_UICR, 0x1000, 4, 4)
-            .with_ram(NRF54L_RAM, self.ram_len)
+    fn memory_map(&self, map: &mut MemoryMap) {
+        map.clear();
+        map.push_flash(NRF54L_RRAM, self.rram_len, 512, 512);
+        map.push_flash(NRF54L_UICR, 0x1000, 4, 4);
+        map.push_ram(NRF54L_RAM, self.ram_len);
     }
 }
 

@@ -432,16 +432,17 @@ impl PartDescriptor for Ch32v00xDriver {
         self.triggers.has_exec
     }
 
-    fn memory_map(&self) -> MemoryMap {
+    fn memory_map(&self, map: &mut MemoryMap) {
         let ram_bytes = (self.info.ram_size_kb as usize) * 1024;
         let flash_bytes = (self.info.flash_size_kb as usize) * 1024;
 
-        let mut map = MemoryMap::new().with_ram(RAM_ADDRESS, ram_bytes);
+        map.clear();
+        map.push_ram(RAM_ADDRESS, ram_bytes);
 
         // The part answers at both the physical flash base and its cached alias, so the
         // debugger may load through either window.
         for start in [FLASH_ALIAS_ADDRESS, FLASH_PHYSICAL_ADDRESS] {
-            map = map.with_flash_desc(FlashDesc {
+            map.push_flash_desc(FlashDesc {
                 start,
                 length: flash_bytes,
                 blocksize: FLASH_BLOCK_SIZE,
@@ -450,8 +451,6 @@ impl PartDescriptor for Ch32v00xDriver {
                 erased: 0xff,
             });
         }
-
-        map
     }
 }
 

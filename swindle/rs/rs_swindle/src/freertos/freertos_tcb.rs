@@ -78,6 +78,7 @@ pub fn freertos_invalidate_cache() {
 
 //--
 /// Reads and parses a single FreeRTOS TCB from target memory into a `freertos_task_info`.
+#[inline(never)]
 fn read_tcb(tcb: u32, state: freertos_task_state) -> Option<freertos_task_info> {
     let off = get_debug_offsets();
     let mut data: [u32; 16] = [0; 16];
@@ -176,7 +177,7 @@ pub fn freertos_collect_information()
     bmplog!("---- scanning ----\n");
     for index in 1..5 {
         bmplog!(" parsing list {}:\n", index);
-        for i in freertos_crawl_list(symbol.addresses[index].unwrap()) {
+        freertos_crawl_list(symbol.addresses[index].unwrap(), |i| {
             bmplog!(
                 "\t\t found TCB 0x{:x} indexed as {}\n",
                 i,
@@ -192,20 +193,13 @@ pub fn freertos_collect_information()
             } else {
                 bmplog!("\t\t ==current, skipping\n");
             }
-        }
+        });
     }
     bmplog!("---- scanning done ----\n");
 
     // Prune dead tasks from the TCB-to-TID map to prevent stale mapping
     // when tasks are deleted and memory is recycled.
-    let mut live_tcbs: heapless::Vec<
-        u32,
-        { crate::freertos::freertos_hashtcb::MAX_FREERTOS_TASKS },
-    > = heapless::Vec::new();
-    for task in &cache.data {
-        let _ = live_tcbs.push(task.tcb_addr);
-    }
-    get_hashtcb().prune_dead(&live_tcbs);
+    get_hashtcb().prune_dead(|tcb| cache.data.iter().any(|t| t.tcb_addr == tcb));
 
     bmplog!("---- dumping ----\n");
     for t in &cache.data {

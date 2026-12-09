@@ -51,9 +51,9 @@ pub trait PartDescriptor {
 
     /// Memory map to register with the debugger (flash + RAM regions).
     ///
-    /// Computed from what the probe found and returned by value ([`MemoryMap`]), so a driver
-    /// does not have to keep the regions in its own storage.
-    fn memory_map(&self) -> MemoryMap;
+    /// Populated into the caller-provided [`MemoryMap`] from what the probe found, so a
+    /// driver does not have to keep the regions in its own storage or return 368 B by value.
+    fn memory_map(&self, map: &mut MemoryMap);
 
     /// Extra `mon` (GDB `monitor`) commands this driver exposes.
     ///

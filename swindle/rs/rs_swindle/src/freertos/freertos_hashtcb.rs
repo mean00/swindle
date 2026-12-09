@@ -36,14 +36,14 @@ impl hashed_tcb {
         self.index = 0;
     }
 
-    /// Prune any TCB entry from the map that is no longer in the set of live tasks.
+    /// Prune any TCB entry from the map that `is_live` reports as no longer active.
     /// This prevents address recycling bugs when tasks are deleted and created.
-    pub fn prune_dead(&mut self, live_tcbs: &[u32]) {
+    pub fn prune_dead(&mut self, is_live: impl Fn(u32) -> bool) {
         // Collect dead keys first (without dynamic allocation)
         let mut dead: heapless::Vec<u32, MAX_FREERTOS_TASKS> = heapless::Vec::new();
-        for (tcb, _) in self.map.iter() {
-            if !live_tcbs.contains(tcb) {
-                let _ = dead.push(*tcb);
+        for (&tcb, _) in self.map.iter() {
+            if !is_live(tcb) {
+                let _ = dead.push(tcb);
             }
         }
         for tcb in dead {

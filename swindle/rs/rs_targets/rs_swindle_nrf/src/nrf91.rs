@@ -87,10 +87,10 @@ impl PartDescriptor for Nrf91Driver {
         TOPT_INHIBIT_NRST
     }
 
-    fn memory_map(&self) -> MemoryMap {
-        MemoryMap::new()
-            .with_flash(0x0000_0000, 4096 * 256, 4096, 4096)
-            .with_ram(0x2000_0000, 256 * 1024)
+    fn memory_map(&self, map: &mut MemoryMap) {
+        map.clear();
+        map.push_flash(0x0000_0000, 4096 * 256, 4096, 4096);
+        map.push_ram(0x2000_0000, 256 * 1024);
     }
 }
 

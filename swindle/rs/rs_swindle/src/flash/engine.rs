@@ -204,12 +204,14 @@ fn ensure_manager(state: &mut ActiveFlash, target: *mut Target) -> bool {
     // `target::driver_for()`. The two families are not interchangeable: their `part_id`s come
     // from unrelated id spaces (an ARM DBGMCU device id vs a RISC-V chip id), so a
     // cross-architecture fallback could only ever pick a wrong driver.
-    let (ops, map) = if crate::arch::riscv::get_riscv_context(target).is_some() {
+    let mut map = crate::target::MemoryMap::new();
+    let ops = if crate::arch::riscv::get_riscv_context(target).is_some() {
         let Some(driver) = crate::arch::riscv::driver_registry::active_driver() else {
             bmpwarning!("flash: no active RISC-V driver for target\n");
             return false;
         };
-        (&RISCV_FLASH_OPS, driver.memory_map())
+        driver.memory_map(&mut map);
+        &RISCV_FLASH_OPS
     } else if crate::arch::arm::cortexm::is_cortexm(target) {
         let Some(driver) = crate::arch::arm::driver_registry::active_driver_for(target) else {
             bmpwarning!("flash: no active ARM driver for part 0x{:x}\n", unsafe {
@@ -217,7 +219,8 @@ fn ensure_manager(state: &mut ActiveFlash, target: *mut Target) -> bool {
             });
             return false;
         };
-        (&ARM_FLASH_OPS, driver.memory_map())
+        driver.memory_map(&mut map);
+        &ARM_FLASH_OPS
     } else {
         bmpwarning!("flash: target is neither RISC-V nor Cortex-M\n");
         return false;

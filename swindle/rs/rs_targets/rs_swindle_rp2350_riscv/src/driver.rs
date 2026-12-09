@@ -115,19 +115,19 @@ impl PartDescriptor for Rp2350RiscvDriver {
         self.triggers.has_exec
     }
 
-    fn memory_map(&self) -> MemoryMap {
-        let mut map = MemoryMap::new().with_ram(SRAM_BASE, SRAM_SIZE);
+    fn memory_map(&self, map: &mut MemoryMap) {
+        map.clear();
+        map.push_ram(SRAM_BASE, SRAM_SIZE);
         let (flash_len, sector_size, page_size) = match self.flash {
             Some(flash) => (flash.length, flash.sector_size, flash.page_size),
             None => (4 * 1024 * 1024, 4096, 256),
         };
-        map = map.with_flash(
+        map.push_flash(
             XIP_FLASH_BASE,
             flash_len,
             sector_size,
             rsbmp::flash::buffered_write_unit(page_size),
         );
-        map
     }
 }
 

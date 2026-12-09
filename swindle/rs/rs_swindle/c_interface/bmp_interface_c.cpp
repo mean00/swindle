@@ -27,7 +27,7 @@ extern "C"
     volatile uint32_t ln_swd_tx_count = 0;
     volatile uint32_t ln_rv_tx_count = 0;
 
-#define STUB_BUFFER_SIZE 256
+#define STUB_BUFFER_SIZE 512
     static uint8_t stub_buffer[STUB_BUFFER_SIZE];
 }
 

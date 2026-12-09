@@ -142,17 +142,17 @@ impl PartDescriptor for G0Driver {
         self.common.options()
     }
 
-    fn memory_map(&self) -> MemoryMap {
+    fn memory_map(&self, map: &mut MemoryMap) {
         // Even the dual-bank parts expose one contiguous flash window.
-        MemoryMap::new()
-            .with_flash(
-                FLASH_BANK1_BASE,
-                self.flash_len,
-                FLASH_PAGE_SIZE,
-                FLASH_PAGE_SIZE,
-            )
-            .with_flash(OTP_BASE, OTP_SIZE, OTP_BLOCKSIZE, OTP_BLOCKSIZE)
-            .with_ram(SRAM_BASE, usize::from(self.part.ram_kib) * KIB)
+        map.clear();
+        map.push_flash(
+            FLASH_BANK1_BASE,
+            self.flash_len,
+            FLASH_PAGE_SIZE,
+            FLASH_PAGE_SIZE,
+        );
+        map.push_flash(OTP_BASE, OTP_SIZE, OTP_BLOCKSIZE, OTP_BLOCKSIZE);
+        map.push_ram(SRAM_BASE, usize::from(self.part.ram_kib) * KIB);
     }
 
     fn commands(&self) -> &'static [rsbmp::commands::CommandTree] {

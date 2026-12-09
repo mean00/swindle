@@ -202,20 +202,20 @@ impl PartDescriptor for Rp2040Driver {
         TOPT_INHIBIT_NRST
     }
 
-    fn memory_map(&self) -> MemoryMap {
+    fn memory_map(&self, map: &mut MemoryMap) {
         // Program in the largest whole-page unit the flash manager's fixed buffer can hold
         // instead of in block units like the C driver: the C manager sizes its buffer from
         // the geometry with `malloc`, while Swindle's is a static
         // `MAX_FLASH_BUFFER_SIZE` bytes and cannot hold a 4KiB block. The stub underneath
         // splits the unit into page programs itself.
-        MemoryMap::new()
-            .with_flash(
-                XIP_FLASH_BASE,
-                self.flash.length,
-                self.flash.sector_size,
-                rsbmp::flash::buffered_write_unit(self.flash.page_size),
-            )
-            .with_ram(SRAM_BASE, SRAM_SIZE)
+        map.clear();
+        map.push_flash(
+            XIP_FLASH_BASE,
+            self.flash.length,
+            self.flash.sector_size,
+            rsbmp::flash::buffered_write_unit(self.flash.page_size),
+        );
+        map.push_ram(SRAM_BASE, SRAM_SIZE);
     }
 
     fn commands(&self) -> &'static [CommandTree] {
