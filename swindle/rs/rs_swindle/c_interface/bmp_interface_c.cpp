@@ -122,22 +122,6 @@ extern "C" int bmp_execute_with_catch_c(exec_callback_t callback, void *ctx)
 /*
  *
  */
-static bool reset_enabled = true;
-extern "C" void bmp_enable_reset_pin_c(bool enabled)
-{
-    reset_enabled = enabled;
-}
-/*
- *
- *
- */
-extern "C" void bmp_tweak_options(uint32_t *opt)
-{
-    if (!reset_enabled)
-    {
-        *opt |= TOPT_INHIBIT_NRST;
-    }
-}
 /*
  * `DEBUG_WARN()` for Rust: the probe chain (`rs_swindle_wrapper/src/arm_probe_chain.rs`)
  * reports the designers it has no driver for through it, as the C chain it replaced did.

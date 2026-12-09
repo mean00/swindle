@@ -313,14 +313,6 @@ unsafe fn nrf91_probe(target: *mut Target) -> bool {
 // ---------------------------------------------------------------------------
 // Probes that are still C (Removed - all legacy C target drivers eliminated)
 // ---------------------------------------------------------------------------
-
-unsafe extern "C" {
-    /// Add the probe-side target options to `options` (`TOPT_INHIBIT_NRST` when the user
-    /// asked for no reset). Kept in C: it reads the probe session state.
-    fn bmp_tweak_options(options: *mut u32);
-}
-
-// ---------------------------------------------------------------------------
 // Target identification constants (mirror `cortex.h`)
 // ---------------------------------------------------------------------------
 
@@ -335,14 +327,10 @@ const CORTEX_M23_ROM: u32 = 0x4cb;
 // The chain
 // ---------------------------------------------------------------------------
 
-/// Run one probe with the semantics of the C `PROBE()` macro: a hit ends the chain after the
-/// probe-side option tweaks, a miss clears the sticky target error so the next probe starts
-/// from a clean slate.
+/// Run one probe with the semantics of the C `PROBE()` macro: a hit ends the chain, a miss
+/// clears the sticky target error so the next probe starts from a clean slate.
 unsafe fn step(target: *mut Target, probe: ProbeFn) -> bool {
     if probe(target) {
-        let mut options = TargetView::new(target).options();
-        bmp_tweak_options(&mut options);
-        TargetView::new(target).set_options(options);
         true
     } else {
         target_check_error(target);
