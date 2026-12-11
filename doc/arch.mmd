@@ -1,223 +1,222 @@
-graph TD
-    %% -------------------------------------------------------------
-    %% CLASS DEFINITIONS & LEGEND STYLES
-    %% Ownership is encoded by HUE:
-    %%   blue family (deep/pale) = Swindle code (Rust / Swindle C-C++)
-    %%   lavender                = external clients & transports
-    %%   slate grey              = physical hardware & pins
-    %% Amber (blackmagicC / blackmagicGroup) is kept for the legacy upstream
-    %% Blackmagic C tree (blackmagic_/): it is only a 1.10 reference copy now.
-    %% include(patch_blackmagic) is disabled, BM_SRC is empty and BM_TARGET only
-    %% keeps spi.c/sfdp.c for drivers that still call bmp_spi_add_flash() - with
-    %% every family ported to Rust the main build compiles 0 blackmagic files.
-    %% -------------------------------------------------------------
-    classDef swindleRust fill:#bbdefb,stroke:#0d47a1,stroke-width:2px;
-    classDef swindleC fill:#e1f5fe,stroke:#0288d1,stroke-width:2px;
-    classDef blackmagicC fill:#ffe3c2,stroke:#bf360c,stroke-width:2px;
-    classDef external fill:#f3e5f5,stroke:#7b1fa2,stroke-width:1.5px;
-    classDef hw fill:#eceff1,stroke:#455a64,stroke-width:1.5px;
-    %% Layer (subgraph) tints, same ownership hues
-    classDef swindleGroup fill:#f4faff,stroke:#5b9bd5,stroke-width:1.5px;
-    classDef blackmagicGroup fill:#fff7ef,stroke:#bf360c,stroke-width:1.5px;
-    classDef neutralGroup fill:#fafafa,stroke:#90a4ae,stroke-width:1px;
+graph TB
+    %% ============================================================================
+    %% SWINDLE DEBUG PROBE - ARCHITECTURE SCHEMATIC
+    %% ============================================================================
+    %% Color Legend:
+    %%   Blue (deep/pale)  = Swindle Rust code (rs_swindle, rs_targets, wrapper)
+    %%   Light Blue        = Swindle C/C++ code (swindle/src, c_interface)
+    %%   Amber             = Legacy Blackmagic C (reference only, not compiled)
+    %%   Purple            = External clients & transports
+    %%   Grey              = Hardware & physical layer
+    %% ============================================================================
 
-    %% -------------------------------------------------------------
-    %% LEGEND
-    %% -------------------------------------------------------------
-    subgraph Legend ["Legend (color = code ownership)"]
-        LegendRust["Swindle Rust (rs_swindle, rs_targets, wrapper)"]
-        LegendSwindleC["Swindle C/C++ (swindle/src, swindleio_impl, hosted/src)"]
-        LegendBM["Legacy Blackmagic C (blackmagic_/ 1.10 reference, not compiled)"]
-        LegendExternal["External Client / Transport"]
-        LegendHW["Hardware & Pins"]
+    %% Style Definitions
+    classDef rustCore fill:#bbdefb,stroke:#0d47a1,stroke-width:2px,color:#000
+    classDef rustWrapper fill:#e3f2fd,stroke:#1565c0,stroke-width:2px,color:#000
+    classDef rustTargets fill:#f0f8ff,stroke:#1976d2,stroke-width:1.5px,color:#000
+    classDef swindleC fill:#e1f5fe,stroke:#0288d1,stroke-width:2px,color:#000
+    classDef legacyC fill:#ffe3c2,stroke:#bf360c,stroke-width:2px,color:#000
+    classDef external fill:#f3e5f5,stroke:#7b1fa2,stroke-width:1.5px,color:#000
+    classDef hardware fill:#eceff1,stroke:#455a64,stroke-width:1.5px,color:#000
+    classDef neutral fill:#fafafa,stroke:#90a4ae,stroke-width:1px,color:#000
+
+    %% ============================================================================
+    %% LAYER 1: EXTERNAL CLIENTS
+    %% ============================================================================
+    subgraph CLIENTS ["1. External Clients"]
+        GDB["GDB / LLDB<br/>Debugger"]:::external
+        RTTClient["RTT / Serial<br/>Terminal"]:::external
     end
-    class LegendRust swindleRust;
-    class LegendSwindleC swindleC;
-    class LegendBM blackmagicC;
-    class LegendExternal external;
-    class LegendHW hw;
-    class Legend neutralGroup;
 
-    %% -------------------------------------------------------------
-    %% LAYER 1: CLIENTS & EXTERNAL INTERFACES
-    %% -------------------------------------------------------------
-    subgraph Layer1 ["1. Client Layer"]
-        GDBClient["GDB / LLDB Debugger"]
-        Console["Target Serial / RTT Terminal"]
-    end
-    class GDBClient,Console external;
-    class Layer1 neutralGroup;
-
-    %% -------------------------------------------------------------
-    %% LAYER 2: TRANSPORT & I/O
-    %% -------------------------------------------------------------
-    subgraph Layer2 ["2. Transport Layer"]
-        USB_GDB["USB CDC GDB Port (TinyUSB)"]
-        USB_UART["USB CDC Serial Bridge Port"]
-        USB_LOG["USB CDC Logger Port (3rd CDC, USE_3_CDC)"]
-        TCP_Socket["TCP/IP Socket Servers (RP2040 W5500 / hosted Qt network)"]
-        UsbGdbCdc["usb/usb_gdb.rs<br/>(GDB CDC event pump, GdbCdc)"]
-        UsbBridge["usb/usb_serial_bridge.rs<br/>(CDC to UART bridge, UsbSerialBridge)"]
-        CdcLogger["native/cdc_logger.rs<br/>(logger CDC sink, UsbLogger)"]
-        NetTask["RP2040 + W5500 Socket Runner<br/>(swindle/src/net/bmp_net*.cpp, lnSocketRunner.cpp)"]
-        HostedSerial["hosted/src/bmp_qtserial.cpp<br/>(USB serial link to the probe)"]
-        HostedNet["hosted/src/esp_qtnetwork.cpp, esp_bridge.cpp<br/>(Qt network transport)"]
-    end
-    class USB_GDB,USB_UART,USB_LOG,TCP_Socket external;
-    class UsbGdbCdc,UsbBridge,CdcLogger swindleRust;
-    class NetTask,HostedSerial,HostedNet swindleC;
-    class Layer2 neutralGroup;
-
-    %% -------------------------------------------------------------
-    %% LAYER 3: SWINDLE PROTOCOL & COMMAND ENGINE (RUST)
-    %% -------------------------------------------------------------
-    subgraph Layer3 ["3. Swindle Protocol & Command Engine (Rust)"]
-        subgraph GdbEngine ["GDB Packet Engine (rs_swindle core)"]
-            StreamDecoder["Packet Decoder<br/>(decoder.rs: gdb_stream automaton)"]
-            PacketEncoder["Packet Encoder & Checksum<br/>(encoder.rs, static temp buffer)"]
-            CmdDispatcher["Command Dispatcher<br/>(commands::mod, CommandTree table)"]
+    %% ============================================================================
+    %% LAYER 2: TRANSPORT & I/O LAYER
+    %% ============================================================================
+    subgraph TRANSPORT ["2. Transport Layer"]
+        subgraph USBTransport ["USB CDC (TinyUSB)"]
+            UsbGdbPort["USB CDC Port 0<br/>GDB Protocol"]:::external
+            UsbUartPort["USB CDC Port 1<br/>Serial Bridge"]:::external
+            UsbLogPort["USB CDC Port 2<br/>Logger (optional)"]:::external
+        end
+        
+        subgraph NetworkTransport ["Network Transport"]
+            TcpServer["TCP/IP Socket<br/>(W5500 / Ethernet)"]:::external
+            QtNetwork["Qt Network<br/>(Hosted)"]:::external
         end
 
-        subgraph CmdModules ["Command Handlers (Rust)"]
-            CmdRun["Execution Control<br/>(run.rs: vCont, c, s, k)"]
-            CmdMem["Memory Access (memory.rs: m, X)"]
-            CmdReg["Register Access (registers.rs: g, p, P)"]
-            CmdBkpt["Breakpoint & Watchpoint<br/>(breakpoints.rs: Z, z)"]
-            CmdFlash["Flash Programming (flash.rs: vFlash)"]
-            CmdMon["Monitor, Config & RTT<br/>(mon.rs, mon_rtt.rs)"]
-            CmdQuery["Queries & Target Description<br/>(q.rs, q_thread.rs)"]
-            CmdMisc["Auxiliary Commands (v.rs, symbols.rs)"]
-        end
-
-        subgraph CoreHelpers ["Core Helpers & State (Rust)"]
-            MemCache["Line Read Cache<br/>(mem_cache.rs, 16-byte prefetch)"]
-            SWBkptMgr["Software Breakpoint Manager<br/>(sw_breakpoints.rs)"]
-            SettingsKV["Settings Storage (settings.rs, NVRAM / flash KV)"]
-            SyncCellState["Thread-Safe Shared State (sync_cell.rs)"]
-            SessionArena["Static Session Arena (session_arena.rs)<br/>(Replaces malloc/free on embedded targets)"]
-            PlatformServices["Platform Services<br/>(platform/: session, timing, voltage, swd)"]
-            SdiSeam["SDI Seam (riscv_extra_sdi.rs)<br/>mon sdi_scan / mon sdi_wire<br/>* Optional leaf: SWINDLE_WITH_SDI"]
-        end
-
-        subgraph CoreEngines ["Idiomatic Rust Core Subsystems"]
-            FlashSubsystem["Flash Subsystem (rs_swindle::flash)<br/>- FlashManager / FlashRegion / FlashDriver trait<br/>- Sector Buffer (FlashSectorBuffer, zero-alloc)<br/>- Geometry & Multi-block Erase (flash/geometry.rs)<br/>- Flash Engine: Direct Rust Driver Dispatch<br/>(Replaces target_flash.c)"]
-            TargetSubsystem["Target Subsystem (rs_swindle::target)<br/>- Target / TargetView, RamRegion, typed mem access<br/>- TargetDriver trait, RustArmTargetDriver / RustRiscvTargetDriver<br/>- PartDescriptor + install_part, MemoryMap (flash / RAM)<br/>- Breakwatch / BreakwatchTable<br/>- Driver Registry (DriverStorage, DriverSlot, DriverTag)<br/>- CortexMAccess & JEP106 tables<br/>(Replaces target.c)"]
-            ArmSubsystem["ARM Subsystem (rs_swindle::arm)<br/>- Cortex-M Debug & Run-Control (cortexm.rs, cortex.rs)<br/>- Breakpoint / Watchpoint / Halt engines<br/>- Register File & Mem Access (cortexm_regs, cortexm_registers, cortexm_memaccess)<br/>- Cortex-M Stub Runner (arm/stub.rs)<br/>- CoreSight ADIv5 / ADIv6 (adi/: adiv5, discovery, regs, swd)<br/>- arm::driver_registry, arm::c_seam (C-ABI face)<br/>(Replaces cortexm.c, cortex.c, adiv5.c, adiv6.c, adiv5_swd.c)"]
-            RiscvSubsystem["RISC-V Subsystem (rs_swindle::riscv)<br/>- RiscvHart (RV32E/I/IF run-control, GPRs, FPU, CSRs)<br/>- RiscvMem (Abstract, AbstAuto, ProgBuf, Sysbus) + benchmark<br/>- RiscvTargetDriver / RiscvTargetContext (probe.rs)<br/>- DMI / DM access (dmi.rs, dm.rs, dm_regs.rs)<br/>- Triggers, breakwatch, stub runner<br/>- riscv::driver_registry<br/>(Replaces riscv32.c, riscv_debug.c, riscv_memaccess.c, riscv_adi_dtm.c)"]
-        end
-
-        subgraph RustDriverTier ["Rust Probe Chains & Target Drivers (rs_swindle_wrapper, swindle/rs/rs_targets)"]
-            RustWrapper["rs_swindle_wrapper<br/>- arm_probe_chain.rs (cortexm_probe_chain, replaces cortexm.c switch)<br/>- riscv_shim.rs (riscv_rust_target_probe)<br/>- One DriverSlot per family, in probe priority order"]
-            RsStm32["rs_stm32_common + rs_stm32f1 + rs_stm32f4 + rs_stm32g0<br/>(Replaces stm32*.c: F1/F0/F3, F4/F2/F7, G0/C0/U0, GD32F1/F4, AT32, MM32, CH32F1)"]
-            RsRp["rs_rp_common + rs_rp2040 + rs_rp2350_common<br/>+ rs_rp2350_arm + rs_rp2350_riscv<br/>(Replaces rp2040.c / rp2350.c: QMI flash, rescue probe, DMA CRC32)"]
-            RsNrf["rs_nrf<br/>(Replaces nrf51.c / nrf54l.c / nrf91.c: nRF51/52, nRF54L, nRF91, CTRL-AP recovery)"]
-            RsCh32["rs_ch32v00x + rs_ch32v123xx<br/>(Replaces CH32V00x / CH32V1xx-3xx probes & flash drivers)"]
-        end
-
-        subgraph XMLGenerators ["XML Streaming Generators (Rust, Zero-Alloc)"]
-            TargetXML["Register XML Generator (target_xml.rs)<br/>(Replaces gdb_main.c XML)"]
-            MemMapXML["Memory Map XML Generator (memory_map_xml.rs)<br/>(Replaces gdb_main.c mem-map)"]
-            XmlSink["Unified XML Sink (XmlSink: Count / Stream)"]
-        end
-
-        subgraph RpcLayer ["RPC Layer (rpc_protocol.toml to generated dispatch)"]
-            RpcWire["rpc_wire.rs + rpc_common*.rs<br/>(framing, escaping, CBOR payload)"]
-            NativeRpc["Native RPC leaves (native/rpc_target_impl)<br/>adiv5, swdp, lnadiv, rv, sdi, gen, hl, swindle"]
-            HostedRpc["Hosted RPC peer (hosted/rpc_host)<br/>remote_rpc.rs, remote_encoder.rs"]
+        subgraph RustTransport ["Rust Transport Implementation"]
+            UsbGdbCdc["usb_gdb.rs<br/>GDB CDC Pump"]:::rustCore
+            UsbBridge["usb_serial_bridge.rs<br/>USB↔UART Bridge"]:::rustCore
+            CdcLogger["cdc_logger.rs<br/>Logger CDC Sink"]:::rustCore
         end
     end
-    class StreamDecoder,PacketEncoder,CmdDispatcher,CmdRun,CmdMem,CmdReg,CmdBkpt,CmdFlash,CmdMon,CmdQuery,CmdMisc,MemCache,SWBkptMgr,SettingsKV,SyncCellState,SessionArena,PlatformServices,SdiSeam,FlashSubsystem,TargetSubsystem,ArmSubsystem,RiscvSubsystem,RustWrapper,RsStm32,RsRp,RsNrf,RsCh32,TargetXML,MemMapXML,XmlSink,RpcWire,NativeRpc,HostedRpc swindleRust;
-    class Layer3 swindleGroup;
 
-    %% -------------------------------------------------------------
-    %% LAYER 4: TARGET OS & SUB-SYSTEM INTROSPECTION (RUST)
-    %% -------------------------------------------------------------
-    subgraph Layer4 ["4. Introspection & Services (Rust)"]
-        FreeRTOSEngine["FreeRTOS Kernel Inspector<br/>(freertos/mod.rs, freertos_tcb.rs)<br/>- TCB & Task Crawler (freertos_list, freertos_hashtcb)<br/>- Task list for GDB (qThread / mon freertos)"]
-        subgraph FreeRTOSSub ["FreeRTOS Components"]
-            FrtosSymbols["Symbol & Offset Cache<br/>(freertos_symbols.rs: FreeRTOSSymbols, FreeRTOSDebugOffsets)"]
-            TCBList["Task / TCB Registry<br/>(hashed_tcb, freertos_task_info)"]
-            CoreContext["Stack Frame Unwinder<br/>(freertos_arm_core/m3/m4f/m33, freertos_riscv_rv32_std/wch)"]
-        end
-        RTTEngine["SEGGER RTT Engine<br/>(rtt.rs: RttControlBlock / RttBuffer polling)"]
-        DmiScan["Hosted DM Attach (hosted/dmi_scan.rs)<br/>rvswdp_scan(), attach_dmi()<br/>(host half of mon rvswdp_scan / mon sdi_scan)"]
-        HostedCStubs["Hosted Probe-Side Stubs (hosted/c_stubs.rs)<br/>(SPI / TAP / heap entry points the host cannot serve)"]
-    end
-    class FreeRTOSEngine,FrtosSymbols,TCBList,CoreContext,RTTEngine,DmiScan,HostedCStubs swindleRust;
-    class Layer4 swindleGroup;
-
-    %% -------------------------------------------------------------
-    %% LAYER 5: SWINDLE C/C++ INFRASTRUCTURE & C BRIDGE
-    %% -------------------------------------------------------------
-    subgraph Layer5 ["5. Swindle C/C++ Infrastructure & C Bridge"]
-        subgraph RustCABIShims ["Rust C-ABI Export Shims (Rust)"]
-            CABITarget["target::c_adapter.rs<br/>(TargetC layout, target_list_free, target_add_ram32, ...)"]
-            RustFFI["Rust C-FFI Ingress (bmp.rs)"]
+    %% ============================================================================
+    %% LAYER 3: SWINDLE PROTOCOL & COMMAND ENGINE (RUST CORE)
+    %% ============================================================================
+    subgraph PROTOCOL ["3. Swindle Protocol & Command Engine"]
+        subgraph GdbEngine ["GDB Packet Engine"]
+            StreamDecoder["Packet Decoder<br/>(decoder.rs)"]:::rustCore
+            PacketEncoder["Packet Encoder<br/>(encoder.rs)"]:::rustCore
+            CmdDispatcher["Command Dispatcher<br/>(commands/mod.rs)"]:::rustCore
         end
 
-        subgraph SwindleCBridge ["Swindle C/C++ Interface Bridge & Control (Swindle C/C++)"]
-            BMPInterface["C Interface Bridge<br/>(c_interface/bmp_interface_c.cpp<br/>+ bmp_interface_usb.cpp / bmp_interface_net.cpp<br/>+ bmp_stubs_c.cpp)<br/>- Wire transaction counters (ln_swd_tx_count, ln_rv_tx_count)<br/>- Memory logging (bmp_log_mem_c)<br/>- Temporary buffers & GDB string formatting"]
-            SdiKnobs["SDI Wire Knobs<br/>(c_interface/bmp_riscv_extra_sdi_c.cpp)<br/>* Optional leaf: SWINDLE_WITH_SDI"]
-            BoardPlumbing["Board & USB Plumbing<br/>(bridge.cpp, usb/bmp_usb.cpp, bmp_gpio.cpp,<br/>esprit lnSerial_c.cpp, net/bmp_net*.cpp)"]
-            ResetPin["Pin & Reset Control<br/>(bmp_reset_pin.cpp + bmp_reset.cpp / bmp_reset_inv.cpp)"]
-            BoardStubs["Board Stubs & Configuration<br/>(bmp_disabledBoard.cpp, swindle/private_include)"]
+        subgraph CommandHandlers ["Command Handlers"]
+            CmdRun["Execution Control<br/>(run.rs: c, s, k, vCont)"]:::rustCore
+            CmdMem["Memory Access<br/>(memory.rs: m, X, memio)"]:::rustCore
+            CmdReg["Register Access<br/>(registers.rs: g, p, P)"]:::rustCore
+            CmdBkpt["Breakpoints/Watchpoints<br/>(breakpoints.rs: Z, z)"]:::rustCore
+            CmdFlash["Flash Programming<br/>(flash.rs: vFlash)"]:::rustCore
+            CmdMon["Monitor Commands<br/>(mon.rs, mon_rtt.rs)"]:::rustCore
+            CmdQuery["Queries<br/>(q.rs, q_thread.rs)"]:::rustCore
         end
 
-        subgraph SwindleTAP ["High-Performance Platform TAP Drivers (Swindle C/C++)"]
-            SWD_Tap["ARM SWD Bit-Bang TAP<br/>(ln/bmp_swdTap_ln.cpp, rp2040/bmp_swdTap_rp2040.cpp,<br/>esp32_fastgpio/bmp_swdTap_fesp.cpp, swd.pio)"]
-            RVSWD_Tap["RISC-V 2-Wire RVSWD TAP<br/>(ln/bmp_rvTap_ln.cpp, rp2040/bmp_rvTap_rp2040.cpp,<br/>esp32_fastgpio/bmp_rvTap_fesp.cpp, rvswd.pio)"]
-            SDI_Tap["WCH 1-Wire SDI TAP<br/>(ln/bmp_sdiTap_ln.cpp, rp2040/bmp_sdiTap_rp2040_riscv_extra.cpp)<br/>* Optional leaf: SWINDLE_WITH_SDI"]
-            Generic_Tap["Generic Timing & TAP Plumbing<br/>(bmp_tap_ln.cpp, bmp_tap_rp2040.cpp + _riscv_extra, bmp_tap_fesp.cpp,<br/>esp32/esp_tap.cpp, template/swd_template.h, rvswd_template.h, sdi_template.h)"]
-            ADC_Sense["Target VDD Sense ADC<br/>(bmp_adc_ln.cpp, bmp_adc_rp2040.cpp)"]
+        subgraph CoreState ["Core State & Helpers"]
+            MemCache["Memory Line Cache<br/>(mem_cache.rs)"]:::rustCore
+            SWBkptMgr["SW Breakpoint Mgr<br/>(sw_breakpoints.rs)"]:::rustCore
+            SettingsKV["Settings KV Store<br/>(settings.rs)"]:::rustCore
+            SyncCell["Thread-Safe State<br/>(sync_cell.rs)"]:::rustCore
+            SessionArena["Session Arena<br/>(arena/, no malloc)"]:::rustCore
         end
     end
-    class CABITarget,RustFFI swindleRust;
-    class BMPInterface,SdiKnobs,BoardPlumbing,ResetPin,BoardStubs,SWD_Tap,RVSWD_Tap,SDI_Tap,Generic_Tap,ADC_Sense swindleC;
-    class Layer5 swindleGroup;
 
-    %% -------------------------------------------------------------
-    %% LAYER 6: HOSTED HOST APPLICATION (C++/Qt)
-    %% The upstream Blackmagic C tree (blackmagic_/) is a reference copy:
-    %% nothing from it is compiled any more, so this layer is Swindle C++.
-    %% -------------------------------------------------------------
-    subgraph Layer6 ["6. Hosted Host Application (C++/Qt, hosted/src) - no Blackmagic C compiled"]
-        HostedMain["Host Entry Points & GDB Server<br/>(main.cpp, main_qt.cpp, gdb_server_common.cpp)"]
-        GdbDecoder["GDB Packet Front-End<br/>(hosted/src/gdb_decoder.cpp)"]
-        DmDecoder["Target / DM Front-End<br/>(hosted/src/dm_decoder.cpp)"]
+    %% ============================================================================
+    %% LAYER 4: RUST TARGET SUBSYSTEM
+    %% ============================================================================
+    subgraph TARGETS ["4. Target Subsystem (Rust)"]
+        subgraph TargetCore ["Target Core"]
+            TargetTrait["TargetDriver trait<br/>(target/driver.rs)"]:::rustCore
+            TargetView["Target / TargetView<br/>(target/target.rs)"]:::rustCore
+            DriverRegistry["Driver Registry<br/>(target/registry.rs)"]:::rustCore
+            PartDescriptor["Part Descriptors<br/>(target/part_descriptor.rs)"]:::rustCore
+            MemoryMap["Memory Map<br/>(target/memory_map.rs)"]:::rustCore
+        end
+
+        subgraph ArmSubsystem ["ARM Subsystem (arch/arm/)"]
+            CortexM["Cortex-M Debug<br/>(cortexm.rs)"]:::rustCore
+            AdiV5["ADIv5 CoreSight<br/>(adi/)"]:::rustCore
+            ArmDriverReg["ARM Driver Registry<br/>(arm/driver_registry.rs)"]:::rustCore
+            CSeam["C-ABI Seam<br/>(arm/c_seam.rs)"]:::rustCore
+        end
+
+        subgraph RiscvSubsystem ["RISC-V Subsystem (arch/riscv/)"]
+            RiscvHart["RISC-V Hart<br/>(hart.rs)"]:::rustCore
+            RiscvMem["RISC-V Memory<br/>(mem.rs)"]:::rustCore
+            DmiDm["DMI / DM Access<br/>(dmi.rs, dm.rs)"]:::rustCore
+            RiscvDriverReg["RISC-V Driver Registry<br/>(riscv/driver_registry.rs)"]:::rustCore
+        end
+
+        subgraph FlashSubsystem ["Flash Subsystem (flash/)"]
+            FlashManager["Flash Manager<br/>(flash/engine.rs)"]:::rustCore
+            FlashDriver["FlashDriver trait<br/>(flash/driver.rs)"]:::rustCore
+            FlashGeometry["Flash Geometry<br/>(flash/geometry.rs)"]:::rustCore
+        end
+
+        subgraph ProbeChains ["Probe Chains (rs_swindle_wrapper)"]
+            ArmChain["arm_probe_chain.rs<br/>cortexm_probe_chain()"]:::rustWrapper
+            RiscvShim["riscv_shim.rs<br/>riscv_rust_target_probe()"]:::rustWrapper
+        end
+
+        subgraph TargetDrivers ["Target Driver Crates (rs_targets/)"]
+            Stm32Drivers["STM32/GD32/AT32/MM32<br/>rs_stm32f1, rs_stm32f4<br/>rs_stm32g0, rs_stm32_common"]:::rustTargets
+            RpDrivers["RP2040/RP2350<br/>rs_rp2040, rs_rp2350_arm<br/>rs_rp2350_riscv, rs_rp_common"]:::rustTargets
+            NrfDrivers["Nordic nRF<br/>rs_nrf (nRF51/52/54L/91)"]:::rustTargets
+            Ch32Drivers["WCH CH32V<br/>rs_ch32v00x<br/>rs_ch32v123xx"]:::rustTargets
+        end
     end
-    class HostedMain,GdbDecoder,DmDecoder swindleC;
-    class Layer6 swindleGroup;
 
-    %% -------------------------------------------------------------
-    %% LAYER 7: HARDWARE & PHY LAYER
-    %% -------------------------------------------------------------
-    subgraph Layer7 ["7. Physical Target & Hardware Pins"]
-        GPIO_PIO["Hardware Pins & PIO<br/>(RP2040 PIO / GD32 fast GPIO / ESP32 fast GPIO)"]
-        TargetMCU["Target Silicon (ARM Cortex-M / RISC-V SoC)"]
+    %% ============================================================================
+    %% LAYER 5: RPC & REMOTE PROTOCOL
+    %% ============================================================================
+    subgraph RPC ["5. RPC Layer (Remote Probe)"]
+        RpcWire["rpc_wire.rs<br/>Framing & CBOR"]:::rustCore
+        NativeRpc["Native RPC Leaves<br/>(rpc/native/)"]:::rustCore
+        HostedRpc["Hosted RPC Peer<br/>(rpc/hosted/)"]:::rustCore
+        RpcProtocol["rpc_protocol.toml<br/>Protocol Definition"]:::rustCore
     end
-    class GPIO_PIO,TargetMCU hw;
-    class Layer7 neutralGroup;
 
-    %% -------------------------------------------------------------
-    %% CONNECTIONS & CONTROL FLOW
-    %% -------------------------------------------------------------
-    GDBClient --- USB_GDB
-    GDBClient --- TCP_Socket
-    GDBClient --- HostedSerial
-    Console --- USB_UART
-    Console --- USB_LOG
+    %% ============================================================================
+    %% LAYER 6: C/C++ BRIDGE & PLATFORM LAYER
+    %% ============================================================================
+    subgraph BRIDGE ["6. C/C++ Bridge & Platform Layer"]
+        subgraph CInterface ["C Interface Bridge (c_interface/)"]
+            BmpInterfaceC["bmp_interface_c.cpp<br/>Wire counters, mem logging"]:::swindleC
+            BmpInterfaceUsb["bmp_interface_usb.cpp<br/>Logger redirect"]:::swindleC
+            BmpInterfaceNet["bmp_interface_net.cpp<br/>Network stubs"]:::swindleC
+            SdiKnobs["bmp_riscv_extra_sdi_c.cpp<br/>SDI wire timing"]:::swindleC
+        end
 
-    USB_GDB --- UsbGdbCdc
-    USB_UART --- UsbBridge
-    USB_LOG --- CdcLogger
-    NetTask --- TCP_Socket
-    HostedNet --- TCP_Socket
+        subgraph PlatformLayer ["Platform Support (swindle/src/)"]
+            BridgeCpp["bridge.cpp<br/>Platform glue"]:::swindleC
+            ResetPin["bmp_reset_pin.cpp<br/>nRST control"]:::swindleC
+            UsbDesc["usb/bmp_usb.cpp<br/>USB descriptors"]:::swindleC
+        end
 
-    UsbGdbCdc --- StreamDecoder
-    TCP_Socket --- StreamDecoder
-    PacketEncoder --- UsbGdbCdc
-    PacketEncoder --- TCP_Socket
+        subgraph TAPDrivers ["Platform TAP Drivers (swindle/src/platform/)"]
+            SWDTap["SWD TAP<br/>bmp_swdTap_*.cpp<br/>(ln, rp2040, esp32)"]:::swindleC
+            RvswdTap["RVSWD TAP<br/>bmp_rvTap_*.cpp<br/>(ln, rp2040, esp32)"]:::swindleC
+            SdiTap["SDI TAP<br/>bmp_sdiTap_*.cpp<br/>(ln, rp2040)"]:::swindleC
+        end
 
+        subgraph RustFFI ["Rust FFI Boundary"]
+            BmpRustFFI["bmp.rs<br/>C-ABI exports"]:::rustCore
+            CAdapter["target/c_adapter.rs<br/>TargetC layout"]:::rustCore
+            GlueRust["glue.rs<br/>gdb_out C entry"]:::rustCore
+        end
+    end
+
+    %% ============================================================================
+    %% LAYER 7: HOSTED APPLICATION (C++/Qt)
+    %% ============================================================================
+    subgraph HOSTED ["7. Hosted Host Application (C++/Qt)"]
+        HostedMain["hosted/src/main.cpp<br/>GDB Server Entry"]:::swindleC
+        GdbDecoder["hosted/src/gdb_decoder.cpp<br/>GDB Front-End"]:::swindleC
+        DmDecoder["hosted/src/dm_decoder.cpp<br/>DM Front-End"]:::swindleC
+        QtSerial["hosted/src/bmp_qtserial.cpp<br/>USB Serial Link"]:::swindleC
+    end
+
+    %% ============================================================================
+    %% LAYER 8: HARDWARE & PHYSICAL LAYER
+    %% ============================================================================
+    subgraph HW ["8. Hardware & Physical Layer"]
+        subgraph ProbeMCU ["Probe MCU (Runs Swindle)"]
+            RP2040["RP2040<br/>(PIO, USB, W5500 SPI)"]:::hardware
+            GD32["GD32F303<br/>(Fast GPIO, USB)"]:::hardware
+            CH32V307["CH32V307<br/>(Fast GPIO, USB, Ethernet)"]:::hardware
+            ESP32["ESP32<br/>(Fast GPIO, USB)"]:::hardware
+        end
+
+        subgraph TargetChip ["Target Silicon (Debuggee)"]
+            ARMTarget["ARM Cortex-M<br/>(M0/M3/M4/M7/M33)"]:::hardware
+            RiscvTarget["RISC-V<br/>(RV32E/I/IF, CH32V, RP2350)"]:::hardware
+        end
+
+        GPIO["GPIO / PIO Pins<br/>SWDIO, SWCLK, NRST,<br/>TDI, TDO, TMS, TRACESWO"]:::hardware
+    end
+
+    %% ============================================================================
+    %% CONNECTIONS: CLIENT → TRANSPORT
+    %% ============================================================================
+    GDB --> UsbGdbPort
+    GDB --> TcpServer
+    GDB --> QtNetwork
+    RTTClient --> UsbUartPort
+    RTTClient --> UsbLogPort
+
+    %% ============================================================================
+    %% CONNECTIONS: TRANSPORT → RUST PROTOCOL
+    %% ============================================================================
+    UsbGdbPort --> UsbGdbCdc
+    UsbUartPort --> UsbBridge
+    UsbLogPort --> CdcLogger
+    TcpServer --> StreamDecoder
+    QtNetwork --> HostedRpc
+
+    UsbGdbCdc --> StreamDecoder
+    PacketEncoder --> UsbGdbCdc
+
+    %% ============================================================================
+    %% CONNECTIONS: PROTOCOL ENGINE → COMMANDS
+    %% ============================================================================
     StreamDecoder --> CmdDispatcher
     CmdDispatcher --> PacketEncoder
 
@@ -228,110 +227,126 @@ graph TD
     CmdDispatcher --> CmdFlash
     CmdDispatcher --> CmdMon
     CmdDispatcher --> CmdQuery
-    CmdDispatcher --> CmdMisc
 
-    CmdFlash --> FlashSubsystem
-    CmdRun --> TargetSubsystem
-    CmdMem --> TargetSubsystem
-    CmdReg --> TargetSubsystem
-    CmdMisc --> TargetSubsystem
-
-    CmdMem --> MemCache
+    %% ============================================================================
+    %% CONNECTIONS: COMMANDS → TARGET SUBSYSTEM
+    %% ============================================================================
+    CmdRun --> TargetView
+    CmdMem --> TargetView
+    CmdReg --> TargetView
     CmdBkpt --> SWBkptMgr
+    CmdFlash --> FlashManager
     CmdMon --> SettingsKV
-    CmdMon --> SyncCellState
-    CmdMon --> ArmSubsystem
-    CmdMon --> RiscvSubsystem
-    CmdMon --> SdiSeam
-    CmdMon --> SdiKnobs
-    SdiKnobs --- SDI_Tap
-    CmdQuery --> FreeRTOSEngine
-    CmdQuery --> RTTEngine
-    CmdQuery --> TargetXML
-    CmdQuery --> MemMapXML
-    TargetXML --> XmlSink
-    MemMapXML --> XmlSink
-    XmlSink --> PacketEncoder
-    TargetXML --> RustFFI
-    MemMapXML --> RustFFI
+    CmdMon --> SyncCell
+    CmdMem --> MemCache
 
-    FreeRTOSEngine --> FrtosSymbols
-    FreeRTOSEngine --> TCBList
-    FreeRTOSEngine --> CoreContext
-    FreeRTOSEngine --> TargetSubsystem
-    RTTEngine --> TargetSubsystem
+    %% ============================================================================
+    %% CONNECTIONS: TARGET SUBSYSTEM → ARCHITECTURE
+    %% ============================================================================
+    TargetView --> DriverRegistry
+    DriverRegistry --> ArmDriverReg
+    DriverRegistry --> RiscvDriverReg
 
-    CmdDispatcher --> RustFFI
-    MemCache --> RustFFI
-    SWBkptMgr --> RustFFI
-    CmdMon --> RustFFI
-    CmdRun --> RustFFI
-    CmdReg --> RustFFI
-    PlatformServices --> RustFFI
+    ArmDriverReg --> CortexM
+    RiscvDriverReg --> RiscvHart
 
-    %% RPC: probe side (native leaves) and host side (remote peer)
-    StreamDecoder --> NativeRpc
+    CortexM --> AdiV5
+    RiscvHart --> DmiDm
+
+    %% ============================================================================
+    %% CONNECTIONS: PROBE CHAINS → TARGET DRIVERS
+    %% ============================================================================
+    ArmChain --> ArmDriverReg
+    RiscvShim --> RiscvDriverReg
+
+    ArmDriverReg --> Stm32Drivers
+    ArmDriverReg --> RpDrivers
+    ArmDriverReg --> NrfDrivers
+    
+    RiscvDriverReg --> RpDrivers
+    RiscvDriverReg --> Ch32Drivers
+
+    Stm32Drivers --> TargetTrait
+    RpDrivers --> TargetTrait
+    NrfDrivers --> TargetTrait
+    Ch32Drivers --> TargetTrait
+
+    %% ============================================================================
+    %% CONNECTIONS: FLASH SUBSYSTEM
+    %% ============================================================================
+    FlashManager --> FlashDriver
+    FlashDriver --> FlashGeometry
+    FlashDriver --> TargetView
+
+    %% ============================================================================
+    %% CONNECTIONS: RPC LAYER
+    %% ============================================================================
+    CmdDispatcher --> NativeRpc
     NativeRpc --> RpcWire
     HostedRpc --> RpcWire
-    RpcWire --> PacketEncoder
-    NativeRpc --> ArmSubsystem
-    NativeRpc --> RiscvSubsystem
-    NativeRpc --> SdiSeam
-    SdiSeam --> RiscvSubsystem
-    DmiScan --> HostedRpc
-    DmiScan --> RiscvSubsystem
-    HostedCStubs --- RustFFI
+    RpcWire --> RpcProtocol
 
-    %% Core Rust Subsystems & Target Driver Crates
-    FlashSubsystem --> ArmSubsystem
-    FlashSubsystem --> RiscvSubsystem
-    TargetSubsystem --> ArmSubsystem
-    TargetSubsystem --> RiscvSubsystem
+    NativeRpc --> CortexM
+    NativeRpc --> RiscvHart
 
-    RustWrapper --> ArmSubsystem
-    RustWrapper --> RiscvSubsystem
-    RustWrapper --> RsStm32
-    RustWrapper --> RsRp
-    RustWrapper --> RsNrf
-    RustWrapper --> RsCh32
-    RsStm32 --> ArmSubsystem
-    RsRp --> ArmSubsystem
-    RsRp --> RiscvSubsystem
-    RsNrf --> ArmSubsystem
-    RsCh32 --> RiscvSubsystem
+    %% ============================================================================
+    %% CONNECTIONS: RUST → C BRIDGE (FFI BOUNDARY)
+    %% ============================================================================
+    BmpRustFFI --> TargetView
+    BmpRustFFI --> FlashManager
+    CAdapter --> TargetView
 
-    %% Rust Core & Drivers -> Wire / TAP / C Bridge
-    ArmSubsystem --> SWD_Tap
-    ArmSubsystem --> BMPInterface
-    RiscvSubsystem --> SWD_Tap
-    RiscvSubsystem --> RVSWD_Tap
-    RiscvSubsystem --> SDI_Tap
-    RiscvSubsystem --> BMPInterface
+    BmpRustFFI --> BmpInterfaceC
+    BmpInterfaceC --> BridgeCpp
+    BmpInterfaceC --> ResetPin
+    BmpInterfaceUsb --> UsbDesc
+    SdiKnobs --> SdiTap
 
-    RustFFI --> TargetSubsystem
-    RustFFI --> FlashSubsystem
-    RustFFI --> BMPInterface
-    BMPInterface --> ResetPin
-    BMPInterface --> BoardPlumbing
-    BMPInterface --- SessionArena
-    CABITarget --> TargetSubsystem
+    GlueRust --> BmpInterfaceC
 
-    %% Hosted application (Layer 6)
-    HostedMain --- GdbDecoder
-    HostedMain --- DmDecoder
-    HostedMain --- HostedCStubs
-    GdbDecoder --- StreamDecoder
-    DmDecoder --- HostedRpc
-    HostedSerial --- GdbDecoder
-    HostedSerial --- HostedRpc
+    %% ============================================================================
+    %% CONNECTIONS: C BRIDGE → TAP DRIVERS
+    %% ============================================================================
+    CortexM --> SWDTap
+    RiscvHart --> RvswdTap
+    RiscvHart --> SdiTap
 
-    %% Swindle Platform TAP Drivers -> Physical Pins
-    SWD_Tap --> GPIO_PIO
-    RVSWD_Tap --> GPIO_PIO
-    SDI_Tap --> GPIO_PIO
-    Generic_Tap --> GPIO_PIO
-    ResetPin --> GPIO_PIO
-    ADC_Sense --> GPIO_PIO
+    SWDTap --> GPIO
+    RvswdTap --> GPIO
+    SdiTap --> GPIO
+    ResetPin --> GPIO
 
-    GPIO_PIO --> TargetMCU
+    %% ============================================================================
+    %% CONNECTIONS: HOSTED APPLICATION
+    %% ============================================================================
+    HostedMain --> GdbDecoder
+    HostedMain --> DmDecoder
+    QtSerial --> GdbDecoder
+    QtSerial --> HostedRpc
+    GdbDecoder --> StreamDecoder
+    DmDecoder --> HostedRpc
 
+    %% ============================================================================
+    %% CONNECTIONS: HARDWARE
+    %% ============================================================================
+    GPIO --> ARMTarget
+    GPIO --> RiscvTarget
+
+    RP2040 --> UsbGdbCdc
+    RP2040 --> UsbBridge
+    GD32 --> UsbGdbCdc
+    CH32V307 --> UsbGdbCdc
+    ESP32 --> UsbGdbCdc
+
+    %% ============================================================================
+    %% LEGEND (Bottom)
+    %% ============================================================================
+    subgraph LEGEND ["Legend"]
+        LegendRust["Swindle Rust<br/>(rs_swindle core)"]:::rustCore
+        LegendWrapper["Swindle Rust Wrapper<br/>(rs_swindle_wrapper)"]:::rustWrapper
+        LegendTargets["Target Drivers<br/>(rs_targets/)"]:::rustTargets
+        LegendC["Swindle C/C++<br/>(platform, bridge)"]:::swindleC
+        LegendLegacy["Legacy Blackmagic<br/>(reference only)"]:::legacyC
+        LegendExternal["External Client"]:::external
+        LegendHW["Hardware"]:::hardware
+    end
