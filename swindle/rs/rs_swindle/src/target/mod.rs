@@ -54,7 +54,7 @@ pub struct FlashDesc {
 
 pub use arm_driver::{RustArmTargetDriver, TOPT_INHIBIT_NRST, TOPT_NON_HALTING_MEM_IO};
 pub use breakwatch::{Breakwatch, BreakwatchTable, MAX_BREAKWATCHES};
-pub use c_adapter::{TargetC, target_mem_map_free};
+pub use c_adapter::TargetC;
 pub use cortexm_access::{ALIGN_16BIT, ALIGN_32BIT, CortexMAccess, temporary_buffer};
 pub use driver::{BreakwatchType, HaltReason, TargetDriver, TargetError};
 pub use memory::{RamRegion, read_u8, read_u16, read_u32, write_u8, write_u16, write_u32};

@@ -6,7 +6,7 @@
 //! and the scan is orchestrated over the class-I SDI RPC
 //! (`riscv_extra_sdi_hosted.rs`).
 
-/// The SDI part of the C FFI — the generic bindings are in `rn_bmp_cmd_c.rs`.
+/// The SDI part of the C FFI.
 ///
 /// Declared next to the code that uses them, so that no SDI name is left in a
 /// generic file. On a native build these are the SDI transport (`sdi_template.h`

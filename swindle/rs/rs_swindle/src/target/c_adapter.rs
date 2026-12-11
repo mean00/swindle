@@ -42,18 +42,3 @@ pub unsafe extern "C" fn target_list_free() {
         target::target_list_free();
     }
 }
-
-/// # Safety
-/// `_target` must be null or a valid pointer to a BMP `TargetC`.
-#[unsafe(no_mangle)]
-pub unsafe extern "C" fn target_add_ram32(_target: *mut TargetC, _start: u32, _len: u32) {}
-
-/// # Safety
-/// `_target` must be null or a valid pointer to a BMP `TargetC`.
-#[unsafe(no_mangle)]
-pub unsafe extern "C" fn target_add_flash(_target: *mut TargetC, _flash: *mut c_void) {}
-
-/// # Safety
-/// `_target` must be null or a valid pointer to a BMP `TargetC`.
-#[unsafe(no_mangle)]
-pub unsafe extern "C" fn target_mem_map_free(_target: *mut TargetC) {}
