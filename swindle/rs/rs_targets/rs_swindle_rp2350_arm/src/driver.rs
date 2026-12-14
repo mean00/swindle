@@ -49,10 +49,13 @@ use rs_swindle_rp_common::spi::SpiFlash;
 use rs_swindle_rp2350_common::flash::{self, QmiEngine};
 use rs_swindle_rp2350_common::flashstub::RP2350_WRITE_ARM_BIN;
 use rs_swindle_rp2350_common::registers::*;
+use rsbmp::arch::arm::{ENV_REGS, RegSnapshot};
 use rsbmp::bmplogger::G;
 use rsbmp::flash::{FlashOperation, StubCaps, StubState};
 use rsbmp::format_util::HexCase;
-use rsbmp::target::{CortexMAccess, MemoryMap, PartDescriptor, RustArmTargetDriver, TargetView};
+use rsbmp::target::{
+    CortexMAccess, MemoryMap, PartDescriptor, RustArmTargetDriver, TOPT_INHIBIT_NRST, TargetView,
+};
 
 /// Driver name as the C `target_s` carries it.
 const DRIVER_NAME: &str = "RP2350\0";
@@ -78,6 +81,18 @@ pub struct Rp2350Driver {
     stubs: StubState,
     /// Set when a stub run failed: the rest of the session programs through the QMI FIFO.
     qmi_fallback: bool,
+    /// Set when a stub run failed: the next session takes the core to the reset vector first,
+    /// which is Secure Privileged, so the stub gets a second chance.
+    retry_with_reset: bool,
+    /// The environment as it was when a session that resets the core started, put back in
+    /// `flash_done()`. `None` for a session that left the core alone.
+    ///
+    /// The reset this driver sometimes has to do (see [`Rp2350Driver::flash_prepare`])
+    /// destroys `sp`/`msp`, the TrustZone banks and limits, `CONTROL`, `xpsr` and `pc`; the
+    /// snapshot is `rsbmp::arch::arm::ENV_REGS`, the same set the stub runner puts back
+    /// around every run, plus the two per-domain `CONTROL` copies (`StateNs`/`StateS`) a
+    /// reset also clears and the runner never writes.
+    env: Option<RegSnapshot>,
 }
 
 /// Probe an RP2350 (C `rp2350_probe()`).
@@ -115,6 +130,8 @@ pub fn probe(cm: &mut CortexMAccess) -> Option<Rp2350Driver> {
         session: None,
         stubs: StubState::new(StubCaps::WRITE),
         qmi_fallback: false,
+        retry_with_reset: false,
+        env: None,
     })
 }
 
@@ -123,6 +140,18 @@ pub fn probe(cm: &mut CortexMAccess) -> Option<Rp2350Driver> {
 /// check `install()` would make at the first probe.
 const _: () = assert!(core::mem::size_of::<Rp2350Driver>() <= rsbmp::target::DRIVER_STORAGE_SIZE);
 
+impl Rp2350Driver {
+    /// Put the environment back as [`RegSnapshot::capture`] found it, once per session.
+    ///
+    /// Only a session that reset the core has anything to put back; the others never touch
+    /// the register file beyond what the stub runner itself restores per run.
+    fn restore_env(&mut self, cm: &CortexMAccess) {
+        if let Some(env) = self.env.take() {
+            env.restore(cm);
+        }
+    }
+}
+
 impl PartDescriptor for Rp2350Driver {
     fn name(&self) -> &'static str {
         DRIVER_NAME
@@ -130,6 +159,18 @@ impl PartDescriptor for Rp2350Driver {
 
     fn part_id(&self) -> u32 {
         self.part_id
+    }
+
+    /// `TOPT_INHIBIT_NRST`: the RP2350 must never be reset through the nRST (RUN) pin.
+    ///
+    /// The pin resets the debug port along with the chip, so after a pulse the SWD link is
+    /// gone: every later register and memory access answers `E01`, which is what a GDB
+    /// `run`/`R`/`k` turns into "Could not fetch register \"pc\"". With the flag set,
+    /// `cortexm_halt::reset()` skips the pin and asks `AIRCR.SYSRESETREQ` instead -- the
+    /// debug logic (and so the connection) survives a *system* reset. The RP2040 driver
+    /// carries the same flag for the same reason.
+    fn target_options(&self) -> u32 {
+        TOPT_INHIBIT_NRST
     }
 
     fn memory_map(&self, map: &mut MemoryMap) {
@@ -153,6 +194,20 @@ impl RustArmTargetDriver for Rp2350Driver {
         cm.cortexm_attach()
     }
 
+    /// The RP2350's own reset sequence: `AIRCR.SYSRESETREQ` with `DEMCR.VC_CORERESET` and
+    /// `DHCSR.C_HALT` armed, so the core comes back *halted at the reset vector*.
+    ///
+    /// `TOPT_INHIBIT_NRST` already keeps the generic sequence off the nRST pin, but that
+    /// sequence still only asks for a system reset and returns: the core is left *running*,
+    /// while GDB's `run`/`R`/`k` is told the target is stopped. Every register fetch after
+    /// that fails (`E01`), and on this part a badly timed bus access can leave the probe
+    /// itself stuck mid-transfer. `reset_and_halt()` is the sequence the flash session uses
+    /// for the same reason: the debug logic survives a system reset, so the core can be
+    /// caught at the vector and is responsive again the moment this returns.
+    fn custom_reset(&mut self, cm: &mut CortexMAccess) -> Option<bool> {
+        Some(cm.reset_and_halt())
+    }
+
     fn flash_prepare(&mut self, cm: &mut CortexMAccess, op: FlashOperation) -> bool {
         // The QMI and the QSPI pads are shared with the core: a core executing from XIP
         // faults as soon as the controller goes into direct mode, and the boot ROM (or the
@@ -168,22 +223,45 @@ impl RustArmTargetDriver for Rp2350Driver {
             }
         }
         if self.session.is_none() {
-            // Fresh session: put the core back at the reset vector (Secure Privileged, QSPI
-            // pads in their POR state) so the flashstub can drive the QMI, and re-detect the
-            // chip from that known state.
-            cm.reset_and_halt();
-            self.stubs.invalidate();
-            self.qmi_fallback = false;
+            // A fresh session decides how the chip gets programmed, and the question that
+            // decides it is which security domain the core is in: the QMI and the XIP-cache
+            // window are Secure-only, so only a Secure core can run the flashstub.
+            if !cm.in_secure_state() {
+                // Non-secure: the stub cannot reach the QMI, and resetting to get a Secure
+                // core would silently change the domain the application runs in -- no
+                // register write can put that back. Program from the probe instead: slower,
+                // but the target is left exactly as it was found.
+                self.stubs.invalidate();
+                self.qmi_fallback = true;
+            } else {
+                // Secure: the stub runs as the core stands, so leave the application's state
+                // alone. The one exception is the session after a stub that failed -- an
+                // unprivileged Thread mode cannot touch the QMI either -- where taking the
+                // core to the reset vector (Secure Privileged, QSPI pads in their POR state)
+                // is the second chance the driver gives the fast path.
+                if self.retry_with_reset {
+                    self.env = RegSnapshot::capture(cm, ENV_REGS);
+                    cm.reset_and_halt();
+                    self.retry_with_reset = false;
+                }
+                self.stubs.invalidate();
+                self.qmi_fallback = false;
+            }
             self.flash = flash::add_flash(cm);
         }
         self.session = self.flash.map(|flash| QmiEngine::engage(cm, flash));
         if self.session.is_none() {
+            // Nothing can program this part, so there is no session for `flash_done()` to
+            // close: put the environment back here instead of leaving the target at the
+            // reset vector with the core's own state lost.
+            self.restore_env(cm);
             return false;
         }
         // The stub is what makes programming fast (4 KiB chunks instead of two bytes per AP
         // write); it is uploaded once per session. Erase does not need it, but the upload is
-        // 358 bytes and it keeps a `load` (erase then write) on the stub throughout.
-        if !self.stubs.needs_upload(op) {
+        // 352 bytes and it keeps a `load` (erase then write) on the stub throughout. A
+        // session that is programming through the QMI FIFO skips the upload altogether.
+        if self.qmi_fallback || !self.stubs.needs_upload(op) {
             return true;
         }
         cm.mem_write(STUB_CODE_LOCATION_WRITE, RP2350_WRITE_ARM_BIN);
@@ -201,6 +279,9 @@ impl RustArmTargetDriver for Rp2350Driver {
         flash::flush_cache(cm, 0, 0);
         // The RAM the stub sits in belongs to the application again.
         self.stubs.invalidate();
+        // Hand the environment back last: the QMI has to be given up first so the target is
+        // out of direct mode before the core is presented to the debugger again.
+        self.restore_env(cm);
         true
     }
 
@@ -256,9 +337,11 @@ impl RustArmTargetDriver for Rp2350Driver {
                     continue;
                 }
                 // A failed run can leave the core mid-image: the next session uploads again,
-                // and this one finishes through the controller.
+                // and this one finishes through the controller. Remember that the stub did
+                // not get on with this core, so the next session can reset it first.
                 self.stubs.invalidate();
                 self.qmi_fallback = true;
+                self.retry_with_reset = true;
             }
             if !engine.write(cm, cur_dest, slice) {
                 return false;
