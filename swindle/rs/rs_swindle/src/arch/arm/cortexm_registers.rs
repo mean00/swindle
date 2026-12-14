@@ -58,6 +58,9 @@ pub(crate) const CORTEXM_DCRSR: u32 = CORTEXM_SCS_BASE + 0xdf4;
 #[allow(dead_code)]
 pub(crate) const CORTEXM_DCRDR: u32 = CORTEXM_SCS_BASE + 0xdf8;
 pub(crate) const CORTEXM_DEMCR: u32 = CORTEXM_SCS_BASE + 0xdfc;
+/// Debug Security Control and Status Register (ARMv8-M, Security extension only): which
+/// domain the processor is in and which banked debug registers are visible.
+pub(crate) const CORTEXM_DSCSR: u32 = CORTEXM_SCS_BASE + 0xe08;
 
 /* cache maintenance */
 pub(crate) const CORTEXM_ICIALLU: u32 = CORTEXM_SCS_BASE + 0xf50;
@@ -93,6 +96,11 @@ pub(crate) const CORTEXM_DFSR_HALTED: u32 = 1;
 /// ARMv8-M ID_PFR1 Security Extension (TrustZone) bits [7:4] mask.
 /// A non-zero value in this 4-bit field indicates TrustZone security extension is implemented.
 pub(crate) const CORTEXM_ID_PFR1_SECEXT_IMPL: u32 = 0x0f << 4;
+/// `DSCSR.CDS`: the processor is currently in the Secure state.
+///
+/// Bit 16 of the register: "Current domain Secure" (ARM CMSIS `DCB_DSCSR_CDS_Pos`, and
+/// table 253 of the RP2350 datasheet, which is the M33 half of the same definition).
+pub(crate) const CORTEXM_DSCSR_CDS: u32 = 1 << 16;
 pub(crate) const CORTEXM_DHCSR_DBGKEY: u32 = 0xa05f_0000;
 pub(crate) const CORTEXM_DHCSR_S_RESET_ST: u32 = 1 << 25;
 pub(crate) const CORTEXM_DHCSR_S_REGRDY: u32 = 1 << 16;

@@ -191,6 +191,24 @@ impl CortexMAccess {
                 != 0
     }
 
+    /// Whether the core is currently executing in the Secure state (`DSCSR.CDS`).
+    ///
+    /// This is the processor's own statement of its security domain, which is what a driver
+    /// whose flash controller sits behind the security attribution needs to know: the
+    /// RP2350's QMI can only be driven by a Secure core, and a debugger cannot move a core
+    /// between domains (there is no `DCRSR` for it) -- only a reset, which starts Secure.
+    ///
+    /// A part without the security extension has no `DSCSR` and no domain split, so it is
+    /// reported as Secure: the answer a driver really asks is "is there a split to worry
+    /// about", and on such a part there is not.
+    pub fn in_secure_state(&self) -> bool {
+        if !self.has_trustzone() {
+            return true;
+        }
+        use crate::arch::arm::cortexm_registers::{CORTEXM_DSCSR, CORTEXM_DSCSR_CDS};
+        self.read32(CORTEXM_DSCSR) & CORTEXM_DSCSR_CDS != 0
+    }
+
     /// Read `buf.len()` bytes of core register `reg` (`target_s::reg_read`), which is how
     /// a stub run reads its result back.
     pub fn reg_read(

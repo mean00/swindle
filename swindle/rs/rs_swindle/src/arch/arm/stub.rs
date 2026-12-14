@@ -53,6 +53,99 @@ const CORTEXM_STUB_SPECIAL: u32 = 1;
 /// immediate carries the stub's result, see [`run_stub`] / [`run_stub_ret`].
 const CORTEX_THUMB_BKPT: u16 = 0xbe00;
 
+/// Registers a stub run or a reset can destroy and must not leave changed if the core is to
+/// be resumed, in restore order.
+///
+/// [`run_stub_ret_internal`] programs `r0..r3`, `sp`, `msp`, the TrustZone stack pointers and
+/// limits, `pc`, `xpsr` and the special register (`CONTROL`), and the stub body is ordinary
+/// AAPCS code on top of that. A reset destroys the same set (the stack pointers and limits,
+/// `CONTROL` in both domains, `xpsr` and `pc` all come back as the reset vector leaves them),
+/// and the two explicit `StateNs`/`StateS` copies the runner does not write are here for that
+/// case -- a part with the security extension has them, a part without skips them
+/// ([`RegSnapshot`] records which entries were readable).
+///
+/// What is deliberately absent: the stub's result register (see [`STUB_RESULT_REG`], read by
+/// the caller *after* the run -- a restore would hand back the application's value instead)
+/// and `r0..r3`/`r12`/`lr`, whose clobbering matches what the RISC-V runner does with
+/// `a0..a7`/`t0..t6`; nothing resumes an interrupted context after a stub.
+///
+/// Without this, a stub that runs *outside* a flash session -- the `qCRC` stub behind
+/// `compare-sections` -- left the application resuming on the stub's stack, at the stub's
+/// `bkpt`, with the stub's `CONTROL`.
+///
+/// `Special` (the `DCRSR` selector for `CONTROL`) comes first because it is what decides
+/// which bank a write to `Sp` lands in.
+pub const ENV_REGS: &[RegId] = &[
+    RegId::Arm(ArmRegId::Special),
+    RegId::Sp,
+    RegId::Arm(ArmRegId::Msp),
+    RegId::Arm(ArmRegId::Psp),
+    RegId::Arm(ArmRegId::MspNs),
+    RegId::Arm(ArmRegId::PspNs),
+    RegId::Arm(ArmRegId::MsplimNs),
+    RegId::Arm(ArmRegId::PsplimNs),
+    RegId::Arm(ArmRegId::StateNs),
+    RegId::Arm(ArmRegId::MspS),
+    RegId::Arm(ArmRegId::PspS),
+    RegId::Arm(ArmRegId::MsplimS),
+    RegId::Arm(ArmRegId::PsplimS),
+    RegId::Arm(ArmRegId::StateS),
+    RegId::Pc,
+    RegId::Status,
+];
+
+/// A snapshot of a set of target registers: taken before something changes them, written back
+/// after.
+///
+/// `regs` is the list that is read and restored (see [`ENV_REGS`]). A register
+/// the core refuses to read -- a TrustZone bank on a part without the extension -- is simply
+/// not saved, so a part whose feature set differs between capture and restore cannot leave
+/// the snapshot half-applied.
+#[derive(Debug, Clone, Copy)]
+pub struct RegSnapshot {
+    /// The register list this snapshot was taken from, restored in the same order.
+    regs: &'static [RegId],
+    /// Values as read, indexed like `regs`.
+    values: [u32; RegSnapshot::CAPACITY],
+    /// Bit `n` set: `regs[n]` was read and is worth writing back.
+    saved: u32,
+}
+
+impl RegSnapshot {
+    /// Entries a snapshot can hold; the two users are 14 and 16 registers long.
+    pub const CAPACITY: usize = 24;
+
+    /// Read `regs` from the halted core, `None` when it is not halted or answered for none.
+    pub fn capture(cm: &CortexMAccess, regs: &'static [RegId]) -> Option<Self> {
+        if !cm.halted() || regs.len() > Self::CAPACITY {
+            return None;
+        }
+        let mut snapshot = Self {
+            regs,
+            values: [0; Self::CAPACITY],
+            saved: 0,
+        };
+        for (index, reg) in regs.iter().enumerate() {
+            let mut buf = [0u8; 4];
+            if cm.reg_read(*reg, &mut buf).is_ok() {
+                snapshot.values[index] = u32::from_le_bytes(buf);
+                snapshot.saved |= 1 << index;
+            }
+        }
+        (snapshot.saved != 0).then_some(snapshot)
+    }
+
+    /// Write the captured registers back, in the order they were read.
+    pub fn restore(&self, cm: &CortexMAccess) {
+        for (index, reg) in self.regs.iter().enumerate() {
+            if self.saved & (1 << index) == 0 {
+                continue;
+            }
+            let _ = cm.reg_write(*reg, &self.values[index].to_le_bytes());
+        }
+    }
+}
+
 /// Read the program counter (C `cortexm_pc_read()`): `DCRSR` selector `0x0f` through `DCRDR`,
 /// which is what a core register read of register 15 does.
 fn pc_read(cm: &CortexMAccess) -> Option<u32> {
@@ -200,6 +293,28 @@ fn report_stub_fault(cm: &CortexMAccess, what: &str, loadaddr: u32) {
 }
 
 fn run_stub_ret_internal(
+    cm: &CortexMAccess,
+    loadaddr: u32,
+    stack: Option<u32>,
+    r0: u32,
+    r1: u32,
+    r2: u32,
+    r3: u32,
+) -> Option<u8> {
+    // Take the environment first: everything below changes it, and `report_stub_fault()` wants
+    // to see the *post-run* core, so the snapshot cannot be taken any later than this.
+    let saved = RegSnapshot::capture(cm, ENV_REGS);
+    let result = run_stub_ret_body(cm, loadaddr, stack, r0, r1, r2, r3);
+    // The body keeps its own early returns (`?`); the restore happens on all of them here.
+    if let Some(saved) = saved {
+        saved.restore(cm);
+    }
+    result
+}
+
+/// The stub runner itself: everything [`run_stub_ret_internal`] does between the capture and
+/// the restore.
+fn run_stub_ret_body(
     cm: &CortexMAccess,
     loadaddr: u32,
     stack: Option<u32>,
