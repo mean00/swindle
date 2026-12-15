@@ -11,6 +11,7 @@
  */
 #include "lnGPIO.h"
 #include "ln_rp_pio.h"
+#include "lnRP2040_pio.h"
 #include "stdint.h"
 // Only the instruction array / wrap constants are needed from the pioasm
 // output (no hardware/pio.h structs): esprit drives the PIO directly.
@@ -39,6 +40,7 @@ extern "C" void target_list_free(void);
 // rs_swindle_board's rp2xxx::reset_pin (C ABI platform_nrst_set_val_internal),
 // so the build-time polarity option is still honored.
 #define SDI_DATA_PIN _mapping[TSWDIO_PIN]
+#define SDI_DIR_PIN _mapping[TDIRECTION_PIN]
 
 // ---------------------------------------------------------------------------
 // Platform transport: one whole DM frame as a PIO FIFO word.
@@ -68,13 +70,19 @@ static inline bool rp2040_sdi_consume_hw_timeout()
 #define sdiFrameRead(adr) sdi_read(xsm, (adr))
 #define sdiFrameWrite(adr, val) sdi_write(xsm, (adr), (val))
 /* §2.4(3): pull the wire low for @p ms, then let it float high again. The PIO
- * output value is already 0 here, so the direction bit alone drives the pulse. */
-#define sdiWireHoldLow(ms)                   \
-    do                                       \
-    {                                        \
-        xsm->setPinDir(SDI_DATA_PIN, true);  \
-        lnDelayMs(ms);                       \
-        xsm->setPinDir(SDI_DATA_PIN, false); \
+ * output value is already 0 here, so the direction bit alone drives the pulse;
+ * TDIRECTION_PIN is temporarily switched to SIO=1 (probe -> target) so the
+ * level shifter forwards the low pulse, then returned to PIO side-set. */
+#define sdiWireHoldLow(ms)                      \
+    do                                          \
+    {                                           \
+        lnDigitalWrite(SDI_DIR_PIN, 1);         \
+        lnPinMode(SDI_DIR_PIN, lnOUTPUT);       \
+        xsm->setPinDir(SDI_DATA_PIN, true);     \
+        lnDelayMs(ms);                          \
+        xsm->setPinDir(SDI_DATA_PIN, false);    \
+        lnDigitalWrite(SDI_DIR_PIN, 0);         \
+        lnPinModePIO(SDI_DIR_PIN, LN_SWD_PIO_ENGINE); \
     } while (0)
 
 /* The shared protocol layer (DMSTATUS/DMACCESS handling, §2.4 configuration,

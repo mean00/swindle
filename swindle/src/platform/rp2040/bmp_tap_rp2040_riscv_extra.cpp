@@ -50,10 +50,9 @@ static void setupSDI()
     xsm->reset();
     lnDigitalWrite(pin_clk, 1);
     lnPinMode(pin_clk, lnOUTPUT);
-    lnDigitalWrite(pin_dir, 1);
-    lnPinMode(pin_dir, lnOUTPUT);
 
     lnPinModePIO(pin_sdi, LN_SWD_PIO_ENGINE, true); // PIO0 + pull-up (idle high)
+    lnPinModePIO(pin_dir, LN_SWD_PIO_ENGINE);
     xsm->setSpeed(SDI_PIO_FREQUENCY_HZ);
     xsm->setBitOrder(false, false); // MSB-first: WCH SDI frames start at bit 31
 
@@ -66,12 +65,15 @@ static void setupSDI()
     pinConfig.inputs.startPin = pin_sdi;
     xsm->uploadCode(sizeof(sdi_program_instructions) / 2, sdi_program_instructions, sdi_wrap_target, sdi_wrap);
     xsm->configure(pinConfig);
+    xsm->configureSideSet(pin_dir, 1, 1, false);
 
-    // Pseudo open-drain baseline: output level 0 while the direction floats.
-    // pindirs=1 then drives a 0 (line low); pindirs=0 floats back high through
-    // the pad pull-up.
+    // Pseudo open-drain baseline: output level 0 while the direction floats,
+    // and level shifter DIR = 0 (target -> probe) when idle.
+    // pindirs=1 + side 1 then drives a 0 (line low); pindirs=0 + side 0 floats
+    // back high through the pull-up and lets the target drive the wire.
     xsm->setPinsValue(0);
     xsm->setPinDir(pin_sdi, false);
+    xsm->setPinDir(pin_dir, true);
     xsm->execute();
 }
 
