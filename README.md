@@ -173,54 +173,6 @@ Unlike the original Black Magic Probe (monolithic C firmware with single-threade
   <img src="assets/web/rp2040_ch32.png" alt="RP2040 debugging CH32V" width="400">
 </p>
 
-### System Block View
-
-```mermaid
-flowchart TD
-    classDef client fill:#f3e5f5,stroke:#7b1fa2,stroke-width:1.5px,color:#212121
-    classDef rust fill:#bbdefb,stroke:#0d47a1,stroke-width:2px,color:#0d1b2a
-    classDef cpp fill:#e1f5fe,stroke:#0288d1,stroke-width:1.5px,color:#0d1b2a
-    classDef hw fill:#eceff1,stroke:#455a64,stroke-width:1.5px,color:#212121
-    classDef grp fill:#f8fbff,stroke:#90caf9,stroke-width:1px
-
-    subgraph Clients ["Host & Transports"]
-        GDB["GDB / LLDB & RTT Terminal"]
-        Transports["USB CDC · TCP/IP (W5500 / CH32V307) · Hosted CBOR RPC"]
-    end
-
-    subgraph RustCore ["Swindle Rust Core (no_std · swindle/rs)"]
-        Engine["GDB / RTT Engine<br/>Packet I/O · FreeRTOS · SW Breakpoints · Read Cache · Session Arena"]
-        ArmLine["ARM Line<br/>SWD · ADIv5/6 · Cortex-M"]
-        RiscvLine["RISC-V 32 Line<br/>RVSWD · SDI · DM/DMI"]
-        Drivers["Target & Flash Drivers (rs_targets)<br/>STM32 · RP2040/RP2350 · nRF · CH32V · CRC32 Stubs"]
-    end
-
-    subgraph Platform ["Platform & TAP Layer (swindle/src + esprit)"]
-        HAL["FreeRTOS + HAL (esprit)<br/>USB · Net · Reset · VDD ADC"]
-        TAP["High-Speed Word/Transaction TAPs<br/>RP2xx PIO · Fast GPIO"]
-    end
-
-    Target["Target MCU<br/>ARM Cortex-M · RISC-V RV32"]
-
-    GDB <--> Transports
-    Transports <--> Engine
-    Engine --> ArmLine
-    Engine --> RiscvLine
-    ArmLine --> Drivers
-    RiscvLine --> Drivers
-    ArmLine --> TAP
-    RiscvLine --> TAP
-    Transports -.-> HAL
-    HAL --- TAP
-    TAP <-->|"SWD / RVSWD / SDI"| Target
-
-    class GDB,Transports client
-    class Engine,ArmLine,RiscvLine,Drivers rust
-    class HAL,TAP cpp
-    class Target hw
-    class Clients,RustCore,Platform grp
-```
-
 ---
 
 ## 🤝 Contributing
